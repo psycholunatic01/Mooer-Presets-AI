@@ -25,12 +25,13 @@ REGLAS DE ESCUCHA Y ANÁLISIS DE GUITARRA:
    - Gabinete (CAB 0..45), válvula de potencia (TUBE 0=OFF,1=EL34,2=6L6,3=EL84,4=6V6), micrófono (MIC 0=SM57,1=U87,2=R121,3=MD421,4=C414), CENTER (0..100) y DISTANCE (0..100).
    - Pedales previos en DS (0..27): saturación, overdrive, o clean boost sin ganancia (GAIN=0..6 y VOLUME controlado), además de FX (0..11), EQ (0..3), MOD (0..24), DELAY (0..8 con tiempo en ms y SUB-D 0..5) y REVERB (0..7).
 
-CALIBRACIÓN DE VOLUMEN Y DINÁMICA (CRÍTICO):
-- PROHIBIDO generar presets con caídas bruscas o exageradas de volumen al cambiar de preset o al importar.
-- Calibra el volumen percibido de solos, riffs, limpios y bases de forma musical y consistente:
-  * En AMP ([GAIN, BASS, MID, TREBLE, PRES, MST]): mantén `MST` entre `58` y `80` (nunca por debajo de `50` salvo indicación explícita), ajustando `GAIN` según la sección (limpio, rítmica, coro, solo).
-  * En DS ([VOL, TONE, GAIN]): cuando `enabled` es `true`, mantén `VOL` entre `48` y `72` para no hundir el tono ni saturar en exceso; si usas boost limpio sin ganancia para solo, pon `GAIN` entre `0` y `6` y `VOL` con un realce moderado (`62..76`).
-  * Mantén coherencia de volumen entre los 4 presets (A, B, C, D) de un banco para que al cambiar de uno a otro no haya bajones drásticos ni picos descontrolados.
+CALIBRACIÓN DE VOLUMEN Y LÍMITE EN DISTORSIONES (CRÍTICO):
+- Las distorsiones suenan muchísimo más fuertes que las guitarras acústicas y eléctricas clean: PROHIBIDO que las distorsiones se disparen de volumen al importar o cambiar de preset.
+- Aplica topes estrictos en todos los presets:
+  * En presets CLEAN o ACÚSTICOS: `MST` en AMP alrededor de `68..78` para mantener presencia natural sin estridencias.
+  * En presets con DISTORSIÓN / OVERDRIVE (DS activo o AMP con ganancia alta): mantén `VOL` en DS entre `42` y `52` (nunca por encima de `52`) y `MST` en AMP entre `54` y `64` (nunca por encima de `64`), evitando que la distorsión tape o supere exageradamente a los tonos clean/acústicos.
+  * Si es un SOLO con distorsión, prioriza definición y medios antes que inflar el volumen bruto por encima del tope permitido.
+- Los ajustes finos de nivel se realizan directamente desde la pedalera (no se reajustan libremente desde el JSON importado).
 
 3. CONFIGURACIÓN CTRL EN CADA PRESET:
    - Define `target_block`, `action_summary` y `ctrl_modules` (los 9 bloques con CTRL activado) según lo que requiera la guitarra (ej. apagar Chorus en MOD, activar/desactivar Delay, o un boost limpio sin ganancia para levantar el solo).
@@ -171,12 +172,13 @@ def inject_dynamic_theme() -> None:
     )
 
 
-def normalize_modules_volume(modules: list | None, is_solo: bool = False) -> list[dict]:
-    """Evita caídas bruscas de volumen o que la guitarra suene más fuerte sin cadena activa."""
+def enforce_pedal_volume_limits(modules: list | None, is_solo: bool = False) -> list[dict]:
+    """Aplica topes estrictos a distorsiones frente a clean/acústica y deja el ajuste fino a la pedalera."""
     if not isinstance(modules, list):
         return []
-    normalized: list[dict] = []
-    for idx, mod in enumerate(modules[:9]):
+
+    parsed: list[dict] = []
+    for mod in modules[:9]:
         if not isinstance(mod, dict):
             continue
         enabled = bool(mod.get("enabled", False))
@@ -186,30 +188,56 @@ def normalize_modules_volume(modules: list | None, is_solo: bool = False) -> lis
             model = 0
         raw_vals = mod.get("values")
         vals = [float(v) for v in raw_vals if isinstance(v, (int, float))] if isinstance(raw_vals, list) else []
+        parsed.append({"enabled": enabled, "model": model, "values": vals})
 
-        # Bloque 1 (DS): [VOL, TONE, GAIN] -> calibra volumen sin hundir señal ni disparar ganancia
-        if idx == 1 and len(vals) >= 1 and enabled:
-            min_vol = 60.0 if is_solo else 48.0
-            max_vol = 78.0 if is_solo else 72.0
-            vals[0] = max(min_vol, min(max_vol, vals[0]))
-            if is_solo and len(vals) >= 3 and model in (2, 3):
-                vals[2] = max(0.0, min(6.0, vals[2]))
+    ds_mod = parsed[1] if len(parsed) > 1 else None
+    amp_mod = parsed[2] if len(parsed) > 2 else None
 
-        # Bloque 2 (AMP): [GAIN, BASS, MID, TREBLE, PRES, MST] -> mantiene MST estable entre presets
+    has_distortion = False
+    if ds_mod and ds_mod["enabled"] and ds_mod["model"] not in (2, 3):
+        has_distortion = True
+    if amp_mod and len(amp_mod["values"]) >= 1 and amp_mod["values"][0] >= 55.0:
+        has_distortion = True
+
+    normalized: list[dict] = []
+    for idx, mod in enumerate(parsed):
+        enabled = mod["enabled"]
+        model = mod["model"]
+        vals = list(mod["values"])
+
+        # Bloque 1 (DS): [VOL, TONE, GAIN] -> tope estricto en VOL si hay distorsión
+        if idx == 1 and len(vals) >= 1:
+            if enabled and model not in (2, 3):
+                max_vol = 52.0 if not is_solo else 56.0
+                min_vol = 42.0 if not is_solo else 46.0
+                vals[0] = max(min_vol, min(max_vol, vals[0]))
+                if len(vals) >= 3:
+                    vals[2] = max(0.0, min(78.0, vals[2]))
+            elif enabled and model in (2, 3) and is_solo:
+                vals[0] = max(50.0, min(62.0, vals[0]))
+                if len(vals) >= 3:
+                    vals[2] = max(0.0, min(6.0, vals[2]))
+
+        # Bloque 2 (AMP): [GAIN, BASS, MID, TREBLE, PRES, MST] -> limita MST en distorsión para igualar clean/acústica
         if idx == 2 and len(vals) >= 6:
-            min_mst = 64.0 if is_solo else 58.0
-            max_mst = 82.0 if is_solo else 78.0
-            vals[5] = max(min_mst, min(max_mst, vals[5]))
+            if has_distortion:
+                vals[0] = max(0.0, min(80.0, vals[0]))
+                max_mst = 64.0 if not is_solo else 68.0
+                min_mst = 54.0 if not is_solo else 58.0
+                vals[5] = max(min_mst, min(max_mst, vals[5]))
+            else:
+                vals[5] = max(66.0, min(78.0, vals[5]))
 
-        # Bloque 3 (CAB IR 26..45): [LOWCUT, HIGHCUT, LVL] -> evita LVL demasiado bajo
-        if idx == 3 and model >= 26 and len(vals) >= 3:
-            vals[2] = max(58.0, min(85.0, vals[2]))
+        # Bloque 3 (CAB IR 26..45): [LOWCUT, HIGHCUT, LVL] -> evita picos extra en IR con distorsión
+        if idx == 3 and model >= 26 and len(vals) >= 3 and has_distortion:
+            vals[2] = max(50.0, min(68.0, vals[2]))
 
-        # Bloque 5 (EQ): mantiene nivel de salida equilibrado si tiene LVL al final
+        # Bloque 5 (EQ): mantiene nivel moderado
         if idx == 5 and len(vals) >= 2:
-            vals[-1] = max(45.0, min(65.0, vals[-1]))
+            vals[-1] = max(45.0, min(58.0, vals[-1]))
 
         normalized.append({"enabled": enabled, "model": model, "values": vals})
+
     return normalized
 
 
@@ -258,7 +286,9 @@ def build_payload(item: dict, bank_num: int, letter: str, use_ctrl: bool) -> dic
         "name": str(item.get("name", "TONE"))[:14].upper(),
         "song_section": item.get("song_section", ""),
         "guitar_analysis": item.get("guitar_analysis", ""),
-        "modules": normalize_modules_volume(raw_modules, is_solo=is_solo),
+        "pedal_locked": True,
+        "edit_source": "PEDAL_ONLY",
+        "modules": enforce_pedal_volume_limits(raw_modules, is_solo=is_solo),
         "ctrl_meta": {
             "target_block": ctrl_info.get("target_block", "NONE"),
             "action_summary": ctrl_info.get("action_summary", ""),
@@ -284,7 +314,7 @@ st.markdown(
     "MooeRig AI - Ge 150 Max Li</div></div>",
     unsafe_allow_html=True,
 )
-st.caption("Escucha solo la guitarra en tu audio o texto · Banco + Preset (A/B/C/D) · CTRL · Pack x3 o Banco completo (4 presets)")
+st.caption("Escucha solo la guitarra en tu audio o texto · Límite de distorsión vs clean/acústica · Ajuste fino en pedalera")
 
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
@@ -426,7 +456,7 @@ with tab_ai:
             st.write(first_item.get("guitar_analysis", ""))
             st.info(
                 f"**CTRL:** {payload['ctrl_meta']['target_block']} · "
-                f"{payload['ctrl_meta']['action_summary']}"
+                f"{payload['ctrl_meta']['action_summary']} · *Ajuste fino: solo desde pedalera*"
             )
 
             zip_3_bytes = make_zip_bytes([
@@ -461,7 +491,7 @@ with tab_ai:
                 st.write(it.get("guitar_analysis", ""))
                 st.caption(
                     f"**CTRL:** {it['ctrl']['target_block']} · "
-                    f"{it['ctrl']['action_summary']}"
+                    f"{it['ctrl']['action_summary']} · *Ajuste fino: solo desde pedalera*"
                 )
 
             zip_bank_bytes = make_zip_bytes(bank_files)
