@@ -4,6 +4,7 @@ import json
 import re
 import zipfile
 from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -207,18 +208,57 @@ def inject_dynamic_theme() -> None:
     )
 
 
+def _build_fallback_stage_image(idx: int, out_path: Path) -> None:
+    """Genera una escena artística de guitarrista en vivo sin copyright como respaldo local."""
+    w, h = 640, 400
+    palettes = [
+        ((16, 12, 28), (255, 110, 64), (255, 46, 147)),
+        ((8, 16, 30), (0, 229, 255), (138, 79, 255)),
+        ((24, 15, 10), (255, 184, 77), (224, 92, 48)),
+        ((10, 22, 26), (45, 212, 191), (99, 102, 241)),
+    ]
+    bg, glow1, glow2 = palettes[idx % len(palettes)]
+
+    img = Image.new("RGB", (w, h), bg)
+
+    fx_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fx_draw = ImageDraw.Draw(fx_layer, "RGBA")
+    fx_draw.ellipse([80, 30, 380, 330], fill=(*glow1, 95))
+    fx_draw.ellipse([280, 70, 590, 380], fill=(*glow2, 85))
+    fx_layer = fx_layer.filter(ImageFilter.GaussianBlur(radius=42))
+    img = Image.alpha_composite(img.convert("RGBA"), fx_layer).convert("RGB")
+
+    draw = ImageDraw.Draw(img, "RGBA")
+    cx = w // 2
+    draw.ellipse([cx - 26, 98, cx + 26, 150], fill=(12, 14, 24, 235))
+    draw.polygon(
+        [(cx - 58, 290), (cx - 34, 156), (cx + 34, 156), (cx + 58, 290)],
+        fill=(12, 14, 24, 235),
+    )
+    draw.ellipse(
+        [cx - 52, 175, cx + 18, 245],
+        fill=(*glow1, 215),
+        outline=(255, 255, 255, 90),
+        width=2,
+    )
+    draw.line([(cx - 18, 210), (cx + 125, 105)], fill=(235, 240, 250, 220), width=7)
+    draw.line([(cx - 10, 225), (cx, 255)], fill=(200, 210, 230, 150), width=2)
+
+    img.save(out_path, format="PNG")
+
+
 def generate_copyright_free_guitarist_photos(api_key: str) -> list[str]:
-    """Genera fotografías originales sin copyright y las guarda en disco para reutilizarlas."""
+    """Genera fotografías originales sin copyright y garantiza respaldo local si la API no entrega imagen."""
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     data_uris: list[str] = []
     client = genai.Client(api_key=api_key) if api_key else None
 
-    for slug, prompt in ARCHETYPE_PROMPTS:
+    for idx, (slug, prompt) in enumerate(ARCHETYPE_PROMPTS):
         img_path = ASSETS_DIR / f"{slug}.png"
         if not img_path.exists() and client is not None:
             try:
                 res = client.models.generate_content(
-                    model="gemini-2.5-flash-image",
+                    model="gemini-3.1-flash-image",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_modalities=["IMAGE"],
@@ -239,15 +279,22 @@ def generate_copyright_free_guitarist_photos(api_key: str) -> list[str]:
             except Exception:
                 pass
 
-        if img_path.exists():
-            b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-            data_uris.append(f"data:image/png;base64,{b64}")
+        if not img_path.exists():
+            _build_fallback_stage_image(idx, img_path)
+
+        b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+        data_uris.append(f"data:image/png;base64,{b64}")
 
     return data_uris
 
 
 def parse_json_response(raw_text: str) -> dict:
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE | re.MULTILINE)
+    cleaned = re.sub(
+        r"^```(?:json)?\s*|\s*```$",
+        "",
+        raw_text.strip(),
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
     decoder = json.JSONDecoder()
     start = cleaned.find("{")
     if start == -1:
@@ -494,8 +541,8 @@ with tab_ai:
                 st.markdown(f"### Preset {pl['bank']} — {pl['name']} · *{it.get('song_section', '')}*")
                 st.write(it.get("guitar_analysis", ""))
                 st.caption(
-                    f"**CTRL:** {pl['ctrl_meta']['target_block']} · "
-                    f"{pl['ctrl_meta']['action_summary']}"
+                    f"**CTRL:** {it['ctrl']['target_block']} · "
+                    f"{it['ctrl']['action_summary']}"
                 )
 
             zip_bank_bytes = make_zip_bytes(bank_files)
