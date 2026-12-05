@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import re
@@ -14,13 +15,33 @@ st.set_page_config(
 )
 
 PRESETS_ABCD = ["A", "B", "C", "D"]
+ASSETS_DIR = Path(__file__).with_name("assets") / "guitarists"
 
-# Fotografías reales de guitarristas tocando en vivo / escenario
-REAL_GUITARIST_PHOTOS = [
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Electric_guitarist_playing_on_stage.jpg/1280px-Electric_guitarist_playing_on_stage.jpg",
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Guitarist_performing_live_on_stage.jpg/1280px-Guitarist_performing_live_on_stage.jpg",
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Rock_guitarist_on_stage.jpg/1280px-Rock_guitarist_on_stage.jpg",
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Guitarist_playing_electric_guitar_in_concert.jpg/1280px-Guitarist_playing_electric_guitar_in_concert.jpg",
+REAL_GUITARIST_PROMPTS = [
+    (
+        "guitarist_stage_1",
+        "Candid live concert photography of an electric guitarist performing on stage, "
+        "warm amber and red stage lights, dramatic rim lighting, shallow depth of field, "
+        "high detail photograph, no text, no watermarks.",
+    ),
+    (
+        "guitarist_stage_2",
+        "Editorial concert photograph of a rock guitarist playing a solo under blue and cyan "
+        "stage spotlights, subtle stage haze, realistic camera grain, natural lighting, "
+        "no text, no logos.",
+    ),
+    (
+        "guitarist_stage_3",
+        "Live music photography of a guitarist in a small club venue, golden tungsten lights, "
+        "close up on hands and electric guitar body, rich contrast, realistic photo, "
+        "no text, no watermarks.",
+    ),
+    (
+        "guitarist_stage_4",
+        "Atmospheric live performance photograph of an electric guitarist silhouetted against "
+        "purple and magenta stage beams, lens flare, authentic concert photo, "
+        "no text, no logos.",
+    ),
 ]
 
 SYSTEM_PROMPT = """
@@ -196,7 +217,7 @@ def inject_dynamic_theme() -> None:
         }
         @keyframes bgPhotoFade {
             0%   { opacity: 0.03; transform: scale(0.97); }
-            25%  { opacity: 0.34; transform: scale(1.00); }
+            25%  { opacity: 0.36; transform: scale(1.00); }
             50%  { opacity: 0.14; transform: scale(1.02); }
             75%  { opacity: 0.04; transform: scale(0.98); }
             100% { opacity: 0.03; transform: scale(0.97); }
@@ -207,15 +228,97 @@ def inject_dynamic_theme() -> None:
     )
 
 
-def render_real_guitarists_background() -> None:
+def get_guitarist_photo_uris(api_key: str) -> list[str]:
+    """Obtiene fotos generadas por IA en caché de sesión y disco (sin URLs rotas)."""
+    cache = st.session_state.setdefault("guitarist_bg_uris", {})
+    if len(cache) == len(REAL_GUITARIST_PROMPTS):
+        return [cache[slug] for slug, _ in REAL_GUITARIST_PROMPTS if slug in cache]
+
+    try:
+        ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
+
+    client = genai.Client(api_key=api_key) if api_key else None
+
+    for slug, prompt in REAL_GUITARIST_PROMPTS:
+        if slug in cache:
+            continue
+        img_path = ASSETS_DIR / f"{slug}.png"
+        if img_path.exists():
+            b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+            cache[slug] = f"data:image/png;base64,{b64}"
+            continue
+
+        if client is not None:
+            for img_model in ("gemini-3.1-flash-image", "imagen-4.0-generate-001"):
+                try:
+                    if img_model.startswith("imagen-"):
+                        img_res = client.models.generate_images(
+                            model=img_model,
+                            prompt=prompt,
+                            config=types.GenerateImagesConfig(
+                                number_of_images=1,
+                                aspect_ratio="16:9",
+                            ),
+                        )
+                        generated = getattr(img_res, "generated_images", None) or []
+                        if generated and getattr(generated[0], "image", None):
+                            raw_img = getattr(generated[0].image, "image_bytes", None)
+                            if raw_img:
+                                b64 = base64.b64encode(raw_img).decode("ascii")
+                                cache[slug] = f"data:image/png;base64,{b64}"
+                                try:
+                                    img_path.write_bytes(raw_img)
+                                except Exception:
+                                    pass
+                                break
+                    else:
+                        res = client.models.generate_content(
+                            model=img_model,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(
+                                response_modalities=["IMAGE"],
+                            ),
+                        )
+                        saved = False
+                        for cand in getattr(res, "candidates", []) or []:
+                            content = getattr(cand, "content", None)
+                            for part in getattr(content, "parts", []) or []:
+                                inline = getattr(part, "inline_data", None)
+                                if inline and getattr(inline, "data", None):
+                                    raw_img = inline.data
+                                    if isinstance(raw_img, str):
+                                        raw_img = base64.b64decode(raw_img)
+                                    mime = getattr(inline, "mime_type", None) or "image/png"
+                                    b64 = base64.b64encode(raw_img).decode("ascii")
+                                    cache[slug] = f"data:{mime};base64,{b64}"
+                                    try:
+                                        img_path.write_bytes(raw_img)
+                                    except Exception:
+                                        pass
+                                    saved = True
+                                    break
+                            if saved:
+                                break
+                        if saved:
+                            break
+                except Exception:
+                    continue
+
+    return [cache[slug] for slug, _ in REAL_GUITARIST_PROMPTS if slug in cache]
+
+
+def render_real_guitarists_background(photo_uris: list[str]) -> None:
+    if not photo_uris:
+        return
     slots = ["p1", "p2", "p3", "p4"]
     items_html = []
-    for idx, url in enumerate(REAL_GUITARIST_PHOTOS):
+    for idx, uri in enumerate(photo_uris):
         cls = slots[idx % len(slots)]
         items_html.append(
             f'<div class="bg-guitarist-photo {cls}">'
-            f'<img src="{url}" alt="Guitarrista tocando en vivo" '
-            f'onerror="this.parentElement.style.display=\'none\';"/>'
+            f'<img src="{uri}" alt="" onerror="this.style.display=\'none\';"/>'
             f"</div>"
         )
     st.markdown(
@@ -284,7 +387,12 @@ def make_zip_bytes(files: list[tuple[str, str]]) -> bytes:
 
 
 inject_dynamic_theme()
-render_real_guitarists_background()
+
+api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
+model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
+
+photo_uris = get_guitarist_photo_uris(api_key)
+render_real_guitarists_background(photo_uris)
 
 st.markdown(
     '<div class="extruded-title-wrap"><div class="extruded-title">'
@@ -292,9 +400,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 st.caption("Escucha solo la guitarra en tu audio o texto · Banco + Preset (A/B/C/D) · CTRL · Pack x3 o Banco completo (4 presets)")
-
-api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
-model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
