@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import re
@@ -8,12 +9,38 @@ from google import genai
 from google.genai import types
 
 st.set_page_config(
-    page_title="Mooerig AI Studio — GE150 Max Li",
+    page_title="MooeRig AI - Ge 150 Max Li",
     page_icon="🎸",
     layout="wide",
 )
 
 PRESETS_ABCD = ["A", "B", "C", "D"]
+ASSETS_DIR = Path(__file__).with_name("assets") / "guitarists"
+
+ARCHETYPE_PROMPTS = [
+    (
+        "rock_stage",
+        "Photorealistic editorial live concert photograph of a passionate electric guitarist "
+        "on stage with warm amber and crimson spotlights, dramatic rim light, shallow depth of field, "
+        "no text, no logos, copyright-free original artwork.",
+    ),
+    (
+        "metal_prog",
+        "High-contrast editorial stage photograph of a modern rock and metal guitarist playing "
+        "a sleek electric guitar under moody cyan and violet stage beams, haze and light rays, "
+        "cinematic grain, no text, no watermarks, original artwork.",
+    ),
+    (
+        "blues_soul",
+        "Warm cinematic live session photograph of a soulful guitarist in a dimly lit studio club "
+        "with golden tungsten glow and soft bokeh lights, rich texture, no text or logos, original artwork.",
+    ),
+    (
+        "alt_indie",
+        "Atmospheric indie rock live performance photograph of a guitarist with dreamy pastel and teal "
+        "backlighting, subtle motion blur and lens flare, high resolution, no text or logos, original artwork.",
+    ),
+]
 
 SYSTEM_PROMPT = """
 Eres un guitarrista experto y sonidista profesional especializado en la pedalera Mooer GE150 Max Li y Mooerig Studio V2.
@@ -76,6 +103,149 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra antes ni después) con
 """
 
 
+def inject_dynamic_theme() -> None:
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background:
+                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.20), transparent 36%),
+                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.18), transparent 38%),
+                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.16), transparent 44%),
+                linear-gradient(135deg, #0b0d17 0%, #14182b 48%, #1a1028 100%);
+            background-attachment: fixed;
+            animation: bgShift 18s ease-in-out infinite alternate;
+        }
+        @keyframes bgShift {
+            0% { filter: hue-rotate(0deg) saturate(1.05); }
+            50% { filter: hue-rotate(24deg) saturate(1.22); }
+            100% { filter: hue-rotate(-18deg) saturate(1.12); }
+        }
+        .extruded-title-wrap {
+            margin: 0.25rem 0 0.75rem 0;
+            padding: 0.2rem 0;
+            overflow: visible;
+        }
+        .extruded-title {
+            font-family: Impact, "Arial Black", "Segoe UI Black", sans-serif;
+            font-size: clamp(2.1rem, 4.6vw, 3.8rem);
+            font-weight: 900;
+            letter-spacing: 0.03em;
+            line-height: 1.06;
+            color: #ffffff;
+            text-transform: none;
+            display: inline-block;
+            animation: shadowColorFade 9s ease-in-out infinite;
+        }
+        @keyframes shadowColorFade {
+            0%, 100% {
+                text-shadow:
+                    2px 2px 0px rgba(255, 46, 147, 0.08),
+                    4px 4px 0px rgba(255, 46, 147, 0.12),
+                    6px 6px 0px rgba(255, 46, 147, 0.16),
+                    8px 8px 0px rgba(255, 46, 147, 0.22);
+            }
+            33% {
+                text-shadow:
+                    2px 2px 0px rgba(0, 229, 255, 0.35),
+                    4px 4px 0px rgba(0, 229, 255, 0.55),
+                    6px 6px 0px rgba(0, 229, 255, 0.75),
+                    8px 8px 0px rgba(0, 229, 255, 0.90);
+            }
+            66% {
+                text-shadow:
+                    2px 2px 0px rgba(255, 196, 0, 0.20),
+                    4px 4px 0px rgba(124, 77, 255, 0.45),
+                    6px 6px 0px rgba(0, 230, 118, 0.65),
+                    8px 8px 0px rgba(255, 82, 82, 0.85);
+            }
+        }
+        .guitarist-stage-grid {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin: 0.5rem 0 1.2rem 0;
+            padding: 10px;
+            border-radius: 16px;
+            background: rgba(12, 16, 30, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(8px);
+        }
+        @media (max-width: 900px) {
+            .guitarist-stage-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        .guitarist-photo-card {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16 / 10;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+            animation: photoGhostCycle 12s ease-in-out infinite;
+        }
+        .guitarist-photo-card:nth-child(2) { animation-delay: -3s; }
+        .guitarist-photo-card:nth-child(3) { animation-delay: -6s; }
+        .guitarist-photo-card:nth-child(4) { animation-delay: -9s; }
+        .guitarist-photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        @keyframes photoGhostCycle {
+            0%   { opacity: 0.18; transform: scale(0.985) translateY(3px); }
+            25%  { opacity: 0.96; transform: scale(1.00)  translateY(0px); }
+            55%  { opacity: 0.72; transform: scale(1.01)  translateY(-2px); }
+            80%  { opacity: 0.22; transform: scale(0.99)  translateY(2px); }
+            100% { opacity: 0.18; transform: scale(0.985) translateY(3px); }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def generate_copyright_free_guitarist_photos(api_key: str) -> list[str]:
+    """Genera fotografías originales sin copyright y las guarda en disco para reutilizarlas."""
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    data_uris: list[str] = []
+    client = genai.Client(api_key=api_key) if api_key else None
+
+    for slug, prompt in ARCHETYPE_PROMPTS:
+        img_path = ASSETS_DIR / f"{slug}.png"
+        if not img_path.exists() and client is not None:
+            try:
+                res = client.models.generate_content(
+                    model="gemini-2.5-flash-image",
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_modalities=["IMAGE"],
+                    ),
+                )
+                for cand in getattr(res, "candidates", []) or []:
+                    content = getattr(cand, "content", None)
+                    for part in getattr(content, "parts", []) or []:
+                        inline = getattr(part, "inline_data", None)
+                        if inline and getattr(inline, "data", None):
+                            raw_img = inline.data
+                            if isinstance(raw_img, str):
+                                raw_img = base64.b64decode(raw_img)
+                            img_path.write_bytes(raw_img)
+                            break
+                    if img_path.exists():
+                        break
+            except Exception:
+                pass
+
+        if img_path.exists():
+            b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+            data_uris.append(f"data:image/png;base64,{b64}")
+
+    return data_uris
+
+
 def parse_json_response(raw_text: str) -> dict:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE | re.MULTILINE)
     decoder = json.JSONDecoder()
@@ -130,7 +300,13 @@ def make_zip_bytes(files: list[tuple[str, str]]) -> bytes:
     return buf.getvalue()
 
 
-st.title("🎸 Mooerig AI Studio — GE150 Max Li")
+inject_dynamic_theme()
+
+st.markdown(
+    '<div class="extruded-title-wrap"><div class="extruded-title">'
+    "MooeRig AI - Ge 150 Max Li</div></div>",
+    unsafe_allow_html=True,
+)
 st.caption("Escucha solo la guitarra en tu audio o texto · Banco + Preset (A/B/C/D) · CTRL · Pack x3 o Banco completo (4 presets)")
 
 api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
@@ -139,6 +315,14 @@ model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
 with tab_ai:
+    photo_uris = generate_copyright_free_guitarist_photos(api_key)
+    if photo_uris:
+        cards_html = "".join(
+            f'<div class="guitarist-photo-card"><img src="{uri}" alt="Estilo guitarrista en escena"/></div>'
+            for uri in photo_uris
+        )
+        st.markdown(f'<div class="guitarist-stage-grid">{cards_html}</div>', unsafe_allow_html=True)
+
     c_top1, c_top2, c_top3, c_top4 = st.columns([2.4, 1, 1, 1.3])
     with c_top1:
         text_query = st.text_input(
