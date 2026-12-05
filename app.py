@@ -48,9 +48,18 @@ REGLAS DE ESCUCHA Y ANÁLISIS DE GUITARRA:
 2. Identifica con exactitud milimétrica:
    - Amplificador (AMP 0..74) y su ganancia/ecualización.
    - Gabinete (CAB 0..45), válvula de potencia (TUBE 0=OFF,1=EL34,2=6L6,3=EL84,4=6V6), micrófono (MIC 0=SM57,1=U87,2=R121,3=MD421,4=C414), CENTER (0..100) y DISTANCE (0..100).
-   - Pedales previos en DS (0..27): saturación, overdrive, o clean boost sin ganancia (GAIN=0..8 y VOLUME=75..88), además de FX (0..11), EQ (0..3), MOD (0..24), DELAY (0..8 con tiempo en ms y SUB-D 0..5) y REVERB (0..7).
+   - Pedales previos en DS (0..27): saturación, overdrive, o clean boost sin ganancia (GAIN=0..6 y VOLUME controlado), además de FX (0..11), EQ (0..3), MOD (0..24), DELAY (0..8 con tiempo en ms y SUB-D 0..5) y REVERB (0..7).
+
+CALIBRACIÓN DE VOLUMEN Y DINÁMICA (CRÍTICO):
+- PROHIBIDO generar presets con caídas bruscas o exageradas de volumen al cambiar de preset o al importar.
+- Calibra el volumen percibido de solos, riffs, limpios y bases de forma musical y consistente:
+  * En AMP ([GAIN, BASS, MID, TREBLE, PRES, MST]): mantén `MST` entre `58` y `80` (nunca por debajo de `50` salvo indicación explícita), ajustando `GAIN` según la sección (limpio, rítmica, coro, solo).
+  * En DS ([VOL, TONE, GAIN]): cuando `enabled` es `true`, mantén `VOL` entre `48` y `72` para no hundir el tono ni saturar en exceso; si usas boost limpio sin ganancia para solo, pon `GAIN` entre `0` y `6` y `VOL` con un realce moderado (`62..76`).
+  * Mantén coherencia de volumen entre los 4 presets (A, B, C, D) de un banco para que al cambiar de uno a otro no haya bajones drásticos ni picos descontrolados.
+
 3. CONFIGURACIÓN CTRL EN CADA PRESET:
-   - Define `target_block`, `action_summary` y `ctrl_modules` (los 9 bloques con CTRL activado) según lo que requiera la guitarra (ej. apagar Chorus en MOD, activar/desactivar Delay, o un boost sin ganancia para levantar volumen).
+   - Define `target_block`, `action_summary` y `ctrl_modules` (los 9 bloques con CTRL activado) según lo que requiera la guitarra (ej. apagar Chorus en MOD, activar/desactivar Delay, o un boost limpio sin ganancia para levantar el solo).
+
 4. CANTIDAD DE PRESETS:
    - Si se piden 1 preset: devuelve 1 objeto en `presets`.
    - Si se piden 2 presets: devuelve 2 objetos en `presets` en orden según lo buscado.
@@ -311,6 +320,38 @@ def render_corner_pairs_background(uris_by_slug: dict[str, str]) -> None:
             )
 
 
+def normalize_modules_volume(modules: list | None) -> list[dict]:
+    """Evita caídas bruscas de volumen al importar/cambiar de preset en la GE150 Max Li."""
+    if not isinstance(modules, list):
+        return []
+    normalized: list[dict] = []
+    for idx, mod in enumerate(modules[:9]):
+        if not isinstance(mod, dict):
+            continue
+        enabled = bool(mod.get("enabled", False))
+        try:
+            model = max(0, int(mod.get("model", 0)))
+        except (TypeError, ValueError):
+            model = 0
+        raw_vals = mod.get("values")
+        vals = [float(v) for v in raw_vals if isinstance(v, (int, float))] if isinstance(raw_vals, list) else []
+
+        # Bloque 1 (DS): [VOL, TONE, GAIN] -> evita caída drástica de volumen si está activo
+        if idx == 1 and len(vals) >= 1 and enabled:
+            vals[0] = max(48.0, min(80.0, vals[0]))
+
+        # Bloque 2 (AMP): [GAIN, BASS, MID, TREBLE, PRES, MST] -> mantiene MST estable
+        if idx == 2 and len(vals) >= 6:
+            vals[5] = max(58.0, min(82.0, vals[5]))
+
+        # Bloque 3 (CAB IR 26..45): [LOWCUT, HIGHCUT, LVL] -> evita LVL demasiado bajo
+        if idx == 3 and model >= 26 and len(vals) >= 3:
+            vals[2] = max(55.0, min(85.0, vals[2]))
+
+        normalized.append({"enabled": enabled, "model": model, "values": vals})
+    return normalized
+
+
 def parse_json_response(raw_text: str) -> dict:
     cleaned = re.sub(
         r"^```(?:json)?\s*|\s*```$",
@@ -347,14 +388,14 @@ def load_studio_html() -> str:
 
 def build_payload(item: dict, bank_num: int, letter: str, use_ctrl: bool) -> dict:
     ctrl_info = item.get("ctrl") or {}
-    modules = ctrl_info.get("ctrl_modules") if use_ctrl else item.get("modules")
+    raw_modules = ctrl_info.get("ctrl_modules") if use_ctrl else item.get("modules")
     return {
         "slot": bank_preset_to_slot(bank_num, letter),
         "bank": format_bank_preset(bank_num, letter),
         "name": str(item.get("name", "TONE"))[:14].upper(),
         "song_section": item.get("song_section", ""),
         "guitar_analysis": item.get("guitar_analysis", ""),
-        "modules": modules or [],
+        "modules": normalize_modules_volume(raw_modules),
         "ctrl_meta": {
             "target_block": ctrl_info.get("target_block", "NONE"),
             "action_summary": ctrl_info.get("action_summary", ""),
