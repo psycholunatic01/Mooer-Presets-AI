@@ -1,4 +1,3 @@
-import base64
 import io
 import json
 import re
@@ -15,30 +14,6 @@ st.set_page_config(
 )
 
 PRESETS_ABCD = ["A", "B", "C", "D"]
-ASSETS_DIR = Path(__file__).with_name("assets") / "corner_pairs"
-
-CORNER_PAIR_PROMPTS = [
-    (
-        "top_left_rock_band",
-        "Photorealistic concert photograph of a classic rock band on stage with electric guitars "
-        "and warm golden spotlights, dramatic stage lighting, no text, no watermark.",
-    ),
-    (
-        "top_right_guitar_hero",
-        "Photorealistic live concert photo of an electric guitarist playing a solo under cool blue "
-        "and cyan stage lights, concert atmosphere, no text, no watermark.",
-    ),
-    (
-        "bottom_left_metal_band",
-        "Photorealistic live heavy metal concert photo with electric guitars under crimson and "
-        "purple stage lights, moody arena haze, no text, no watermark.",
-    ),
-    (
-        "bottom_right_rock_ballad",
-        "Photorealistic live performance photo of a guitarist playing a rock ballad under warm "
-        "amber stage lights, intimate concert mood, no text, no watermark.",
-    ),
-]
 
 SYSTEM_PROMPT = """
 Eres un guitarrista experto y sonidista profesional especializado en la pedalera Mooer GE150 Max Li y Mooerig Studio V2.
@@ -115,18 +90,42 @@ def inject_dynamic_theme() -> None:
         """
         <style>
         .stApp {
-            background:
-                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.20), transparent 38%),
-                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.18), transparent 40%),
-                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.16), transparent 45%),
-                linear-gradient(135deg, #090b14 0%, #12172b 50%, #1b1029 100%);
-            background-attachment: fixed;
-            animation: bgShift 20s ease-in-out infinite alternate;
+            position: relative;
+            overflow-x: hidden;
+            background-color: #090b14;
         }
-        @keyframes bgShift {
-            0% { filter: hue-rotate(0deg) saturate(1.06); }
-            50% { filter: hue-rotate(22deg) saturate(1.20); }
-            100% { filter: hue-rotate(-16deg) saturate(1.12); }
+        .stApp::before {
+            content: "";
+            position: fixed;
+            inset: -22%;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 68% 48% at 15% 25%, rgba(255, 46, 147, 0.34), transparent 62%),
+                radial-gradient(ellipse 64% 52% at 85% 28%, rgba(0, 229, 255, 0.32), transparent 62%),
+                radial-gradient(ellipse 72% 54% at 52% 78%, rgba(124, 77, 255, 0.30), transparent 65%),
+                radial-gradient(ellipse 58% 44% at 78% 82%, rgba(255, 196, 0, 0.24), transparent 60%),
+                linear-gradient(135deg, #090b14 0%, #11162a 50%, #190e27 100%);
+            animation: colorWavesDrift 16s ease-in-out infinite alternate;
+        }
+        @keyframes colorWavesDrift {
+            0% {
+                transform: translate3d(-2%, -2%, 0) scale(1.04) rotate(-1.5deg);
+                filter: hue-rotate(0deg) saturate(1.12);
+            }
+            50% {
+                transform: translate3d(2.5%, 1.5%, 0) scale(1.09) rotate(1.5deg);
+                filter: hue-rotate(36deg) saturate(1.28);
+            }
+            100% {
+                transform: translate3d(-1.5%, 2.5%, 0) scale(1.05) rotate(-1deg);
+                filter: hue-rotate(-24deg) saturate(1.18);
+            }
+        }
+        .stApp > div[data-testid="stAppViewContainer"] {
+            position: relative;
+            z-index: 1;
+            background: transparent;
         }
         .extruded-title-wrap {
             margin: 0.25rem 0 0.75rem 0;
@@ -166,123 +165,10 @@ def inject_dynamic_theme() -> None:
                     8px 8px 0px rgba(255, 82, 82, 0.85);
             }
         }
-        .corner-photo-img {
-            position: fixed;
-            width: clamp(170px, 21vw, 290px);
-            aspect-ratio: 16 / 10;
-            object-fit: cover;
-            border-radius: 12px;
-            pointer-events: none;
-            z-index: 4;
-        }
-        .corner-photo-img.c_top_left_rock_band {
-            top: 64px;
-            left: 16px;
-            animation: topPairFade 18s ease-in-out infinite;
-            animation-delay: 0s;
-        }
-        .corner-photo-img.c_top_right_guitar_hero {
-            top: 64px;
-            right: 16px;
-            animation: topPairFade 18s ease-in-out infinite;
-            animation-delay: 0s;
-        }
-        .corner-photo-img.c_bottom_left_metal_band {
-            bottom: 18px;
-            left: 16px;
-            animation: bottomPairFade 18s ease-in-out infinite;
-            animation-delay: -9s;
-        }
-        .corner-photo-img.c_bottom_right_rock_ballad {
-            bottom: 18px;
-            right: 16px;
-            animation: bottomPairFade 18s ease-in-out infinite;
-            animation-delay: -9s;
-        }
-        @keyframes topPairFade {
-            0%   { opacity: 0; }
-            25%  { opacity: 0.36; }
-            50%  { opacity: 0; }
-            100% { opacity: 0; }
-        }
-        @keyframes bottomPairFade {
-            0%   { opacity: 0; }
-            25%  { opacity: 0.36; }
-            50%  { opacity: 0; }
-            100% { opacity: 0; }
-        }
         </style>
         """,
         unsafe_allow_html=True,
     )
-
-
-def _generate_one_photo_uri(api_key: str, slug: str, prompt: str) -> str:
-    """Genera una fotografía con Gemini Image y la guarda en disco/caché."""
-    try:
-        ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    except Exception:
-        pass
-    img_path = ASSETS_DIR / f"{slug}.png"
-    if img_path.exists() and img_path.stat().st_size > 500:
-        b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-        return f"data:image/png;base64,{b64}"
-
-    if not api_key:
-        return ""
-
-    client = genai.Client(api_key=api_key)
-    for model_id in ("gemini-2.5-flash-image", "gemini-3.1-flash-image"):
-        try:
-            res = client.models.generate_content(
-                model=model_id,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_modalities=["IMAGE"],
-                ),
-            )
-            for cand in getattr(res, "candidates", []) or []:
-                content = getattr(cand, "content", None)
-                for part in getattr(content, "parts", []) or []:
-                    inline = getattr(part, "inline_data", None)
-                    if inline and getattr(inline, "data", None):
-                        raw_img = inline.data
-                        if isinstance(raw_img, str):
-                            raw_img = base64.b64decode(raw_img)
-                        mime = getattr(inline, "mime_type", None) or "image/png"
-                        try:
-                            img_path.write_bytes(raw_img)
-                        except Exception:
-                            pass
-                        b64 = base64.b64encode(raw_img).decode("ascii")
-                        return f"data:{mime};base64,{b64}"
-        except Exception:
-            continue
-    return ""
-
-
-def get_corner_pair_uris(api_key: str) -> dict[str, str]:
-    """Obtiene únicamente las fotografías reales generadas; si no hay foto, no crea marcos vacíos."""
-    cache = st.session_state.setdefault("corner_pair_uris", {})
-    for slug, prompt in CORNER_PAIR_PROMPTS:
-        if slug not in cache:
-            uri = _generate_one_photo_uri(api_key, slug, prompt)
-            if uri:
-                cache[slug] = uri
-    return cache
-
-
-def render_corner_pairs_background(uris_by_slug: dict[str, str]) -> None:
-    """Renderiza solo las imágenes <img> que existen de verdad, sin cajas ni marcos vacíos."""
-    if not uris_by_slug:
-        return
-    html_imgs = "".join(
-        f'<img class="corner-photo-img c_{slug}" src="{uris_by_slug[slug]}" alt="" onerror="this.remove();"/>'
-        for slug, _ in CORNER_PAIR_PROMPTS
-        if uris_by_slug.get(slug)
-    )
-    if html_imgs:
-        st.markdown(html_imgs, unsafe_allow_html=True)
 
 
 def normalize_modules_volume(modules: list | None, is_solo: bool = False) -> list[dict]:
@@ -392,9 +278,6 @@ inject_dynamic_theme()
 
 api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
 model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
-
-corner_uris = get_corner_pair_uris(api_key)
-render_corner_pairs_background(corner_uris)
 
 st.markdown(
     '<div class="extruded-title-wrap"><div class="extruded-title">'
