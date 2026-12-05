@@ -1,9 +1,12 @@
 import base64
 import io
 import json
+import math
+import random
 import re
 import zipfile
 from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -17,7 +20,6 @@ st.set_page_config(
 PRESETS_ABCD = ["A", "B", "C", "D"]
 ASSETS_DIR = Path(__file__).with_name("assets") / "corner_pairs"
 
-# Selección temática inspirada en las 4 referencias (sin URLs externas bloqueadas ni copyright)
 CORNER_PAIR_PROMPTS = [
     (
         "top_left_rock_band",
@@ -115,10 +117,10 @@ def inject_dynamic_theme() -> None:
             background-attachment: fixed;
             animation: bgShift 20s ease-in-out infinite alternate;
         }
-        .stApp > header,
-        .stApp [data-testid="stAppViewContainer"] {
+        [data-testid="stAppViewContainer"] > .main {
             position: relative;
-            z-index: 1;
+            z-index: 2;
+            background: transparent;
         }
         @keyframes bgShift {
             0% { filter: hue-rotate(0deg) saturate(1.06); }
@@ -166,7 +168,7 @@ def inject_dynamic_theme() -> None:
         .corner-pairs-bg {
             position: fixed;
             inset: 0;
-            z-index: 0;
+            z-index: 1;
             pointer-events: none;
             overflow: hidden;
         }
@@ -176,8 +178,8 @@ def inject_dynamic_theme() -> None:
             aspect-ratio: 16 / 10;
             border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
-            animation: slowCornerPairFade 18s ease-in-out infinite;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
         .corner-pair-card img {
             width: 100%;
@@ -185,43 +187,41 @@ def inject_dynamic_theme() -> None:
             object-fit: cover;
             display: block;
         }
-        /* Par superior (esquina superior izquierda y derecha) */
         .corner-pair-card.c_top_left_rock_band {
-            top: 24px;
-            left: 20px;
-            animation-name: slowTopPairFade;
+            top: 56px;
+            left: 18px;
+            animation: slowTopPairFade 18s ease-in-out infinite;
             animation-delay: 0s;
         }
         .corner-pair-card.c_top_right_guitar_hero {
-            top: 24px;
-            right: 20px;
-            animation-name: slowTopPairFade;
+            top: 56px;
+            right: 18px;
+            animation: slowTopPairFade 18s ease-in-out infinite;
             animation-delay: 0s;
         }
-        /* Par inferior (esquina inferior izquierda y derecha) */
         .corner-pair-card.c_bottom_left_metal_band {
-            bottom: 24px;
-            left: 20px;
-            animation-name: slowBottomPairFade;
+            bottom: 20px;
+            left: 18px;
+            animation: slowBottomPairFade 18s ease-in-out infinite;
             animation-delay: -9s;
         }
         .corner-pair-card.c_bottom_right_rock_ballad {
-            bottom: 24px;
-            right: 20px;
-            animation-name: slowBottomPairFade;
+            bottom: 20px;
+            right: 18px;
+            animation: slowBottomPairFade 18s ease-in-out infinite;
             animation-delay: -9s;
         }
         @keyframes slowTopPairFade {
-            0%   { opacity: 0.02; transform: translateY(4px) scale(0.98); }
-            25%  { opacity: 0.34; transform: translateY(0px) scale(1.00); }
-            50%  { opacity: 0.03; transform: translateY(-3px) scale(0.99); }
-            100% { opacity: 0.02; transform: translateY(4px) scale(0.98); }
+            0%   { opacity: 0.04; transform: translateY(4px) scale(0.98); }
+            25%  { opacity: 0.36; transform: translateY(0px) scale(1.00); }
+            50%  { opacity: 0.04; transform: translateY(-3px) scale(0.99); }
+            100% { opacity: 0.04; transform: translateY(4px) scale(0.98); }
         }
         @keyframes slowBottomPairFade {
-            0%   { opacity: 0.02; transform: translateY(-4px) scale(0.98); }
-            25%  { opacity: 0.34; transform: translateY(0px) scale(1.00); }
-            50%  { opacity: 0.03; transform: translateY(3px) scale(0.99); }
-            100% { opacity: 0.02; transform: translateY(-4px) scale(0.98); }
+            0%   { opacity: 0.04; transform: translateY(-4px) scale(0.98); }
+            25%  { opacity: 0.36; transform: translateY(0px) scale(1.00); }
+            50%  { opacity: 0.04; transform: translateY(3px) scale(0.99); }
+            100% { opacity: 0.04; transform: translateY(-4px) scale(0.98); }
         }
         </style>
         """,
@@ -229,8 +229,63 @@ def inject_dynamic_theme() -> None:
     )
 
 
+def _render_atmospheric_stage_photo(idx: int, out_path: Path) -> None:
+    """Genera una textura atmosférica de luces de concierto y grano fotográfico (sin figuras geométricas)."""
+    w, h = 640, 400
+    rng = random.Random(101 + idx * 37)
+    themes = [
+        ((14, 10, 22), (255, 155, 45), (225, 45, 95)),
+        ((8, 16, 28), (0, 220, 255), (40, 110, 255)),
+        ((20, 8, 22), (255, 40, 110), (145, 45, 255)),
+        ((22, 14, 10), (255, 180, 70), (180, 95, 55)),
+    ]
+    base_rgb, beam_a, beam_b = themes[idx % len(themes)]
+    img = Image.new("RGB", (w, h), base_rgb)
+
+    rays = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rdraw = ImageDraw.Draw(rays, "RGBA")
+    for k in range(7):
+        x_top = int(w * (0.08 + k * 0.14 + rng.uniform(-0.04, 0.04)))
+        spread = int(w * rng.uniform(0.14, 0.26))
+        col = beam_a if k % 2 == 0 else beam_b
+        alpha = rng.randint(24, 52)
+        rdraw.polygon(
+            [(x_top - 16, 0), (x_top + 16, 0), (x_top + spread, h), (x_top - spread, h)],
+            fill=(*col, alpha),
+        )
+    rays = rays.filter(ImageFilter.GaussianBlur(radius=34))
+    img = Image.alpha_composite(img.convert("RGBA"), rays).convert("RGB")
+
+    # Bokeh de luces de escenario
+    bokeh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    bdraw = ImageDraw.Draw(bokeh, "RGBA")
+    for _ in range(28):
+        bx = rng.randint(20, w - 20)
+        by = rng.randint(20, h - 20)
+        rad = rng.randint(14, 58)
+        col = beam_a if rng.random() > 0.45 else beam_b
+        bdraw.ellipse([bx - rad, by - rad, bx + rad, by + rad], fill=(*col, rng.randint(18, 48)))
+    bokeh = bokeh.filter(ImageFilter.GaussianBlur(radius=18))
+    img = Image.alpha_composite(img.convert("RGBA"), bokeh).convert("RGB")
+
+    # Grano sutil tipo película
+    px = img.load()
+    for y in range(h):
+        wave = int(6 * math.sin(y * 0.08 + idx))
+        for x in range(w):
+            r, g, b = px[x, y]
+            g_noise = rng.randint(-7, 7) + wave
+            px[x, y] = (
+                max(0, min(255, r + g_noise)),
+                max(0, min(255, g + g_noise)),
+                max(0, min(255, b + g_noise)),
+            )
+
+    img.save(out_path, format="PNG")
+
+
 def get_corner_pair_uris(api_key: str) -> dict[str, str]:
-    """Genera y cachea las 4 imágenes de las esquinas superiores e inferiores."""
+    """Obtiene las 4 imágenes de las esquinas: primero API de imagen, luego caché/respaldo atmosférico."""
     cache = st.session_state.setdefault("corner_pair_uris", {})
     if len(cache) == len(CORNER_PAIR_PROMPTS):
         return cache
@@ -242,7 +297,7 @@ def get_corner_pair_uris(api_key: str) -> dict[str, str]:
 
     client = genai.Client(api_key=api_key) if api_key else None
 
-    for slug, prompt in CORNER_PAIR_PROMPTS:
+    for idx, (slug, prompt) in enumerate(CORNER_PAIR_PROMPTS):
         if slug in cache:
             continue
         img_path = ASSETS_DIR / f"{slug}.png"
@@ -252,7 +307,7 @@ def get_corner_pair_uris(api_key: str) -> dict[str, str]:
             continue
 
         if client is not None:
-            for img_model in ("gemini-3.1-flash-image", "imagen-4.0-generate-001"):
+            for img_model in ("imagen-4.0-generate-001", "gemini-3.1-flash-image"):
                 try:
                     if img_model.startswith("imagen-"):
                         img_res = client.models.generate_images(
@@ -307,6 +362,14 @@ def get_corner_pair_uris(api_key: str) -> dict[str, str]:
                 except Exception:
                     continue
 
+        if slug not in cache:
+            try:
+                _render_atmospheric_stage_photo(idx, img_path)
+                b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+                cache[slug] = f"data:image/png;base64,{b64}"
+            except Exception:
+                pass
+
     return cache
 
 
@@ -319,7 +382,7 @@ def render_corner_pairs_background(uris_by_slug: dict[str, str]) -> None:
         if uri:
             cards.append(
                 f'<div class="corner-pair-card c_{slug}">'
-                f'<img src="{uri}" alt="" onerror="this.parentElement.style.display=\'none\';"/>'
+                f'<img src="{uri}" alt="" onerror="this.style.display=\'none\';"/>'
                 f"</div>"
             )
     if cards:
