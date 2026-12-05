@@ -15,32 +15,29 @@ st.set_page_config(
 )
 
 PRESETS_ABCD = ["A", "B", "C", "D"]
-ASSETS_DIR = Path(__file__).with_name("assets") / "guitarists"
+ASSETS_DIR = Path(__file__).with_name("assets") / "corner_pairs"
 
-REAL_GUITARIST_PROMPTS = [
+# Selección temática inspirada en las 4 referencias (sin URLs externas bloqueadas ni copyright)
+CORNER_PAIR_PROMPTS = [
     (
-        "guitarist_stage_1",
-        "Candid live concert photography of an electric guitarist performing on stage, "
-        "warm amber and red stage lights, dramatic rim lighting, shallow depth of field, "
-        "high detail photograph, no text, no watermarks.",
+        "top_left_rock_band",
+        "Dramatic live concert photography of a classic rock band silhouette with electric guitars "
+        "under warm golden and red arena lights, atmospheric stage haze, no text, no logos.",
     ),
     (
-        "guitarist_stage_2",
-        "Editorial concert photograph of a rock guitarist playing a solo under blue and cyan "
-        "stage spotlights, subtle stage haze, realistic camera grain, natural lighting, "
-        "no text, no logos.",
+        "top_right_guitar_hero",
+        "High-contrast live stage photograph of an iconic electric guitarist playing a solo "
+        "under cool cyan and electric blue spotlights, subtle lens flare, no text, no logos.",
     ),
     (
-        "guitarist_stage_3",
-        "Live music photography of a guitarist in a small club venue, golden tungsten lights, "
-        "close up on hands and electric guitar body, rich contrast, realistic photo, "
-        "no text, no watermarks.",
+        "bottom_left_metal_band",
+        "Intense live metal band stage photograph with heavy electric guitars, deep crimson and violet "
+        "backlighting, dramatic stage beams and smoke, no text, no watermarks.",
     ),
     (
-        "guitarist_stage_4",
-        "Atmospheric live performance photograph of an electric guitarist silhouetted against "
-        "purple and magenta stage beams, lens flare, authentic concert photo, "
-        "no text, no logos.",
+        "bottom_right_rock_ballad",
+        "Emotional rock ballad live performance photograph of a guitarist with warm amber and "
+        "soft twilight stage lighting, intimate concert atmosphere, no text, no logos.",
     ),
 ]
 
@@ -111,12 +108,12 @@ def inject_dynamic_theme() -> None:
         <style>
         .stApp {
             background:
-                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.22), transparent 38%),
-                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.20), transparent 40%),
-                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.18), transparent 45%),
+                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.20), transparent 38%),
+                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.18), transparent 40%),
+                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.16), transparent 45%),
                 linear-gradient(135deg, #090b14 0%, #12172b 50%, #1b1029 100%);
             background-attachment: fixed;
-            animation: bgShift 18s ease-in-out infinite alternate;
+            animation: bgShift 20s ease-in-out infinite alternate;
         }
         .stApp > header,
         .stApp [data-testid="stAppViewContainer"] {
@@ -125,8 +122,8 @@ def inject_dynamic_theme() -> None:
         }
         @keyframes bgShift {
             0% { filter: hue-rotate(0deg) saturate(1.06); }
-            50% { filter: hue-rotate(24deg) saturate(1.22); }
-            100% { filter: hue-rotate(-18deg) saturate(1.12); }
+            50% { filter: hue-rotate(22deg) saturate(1.20); }
+            100% { filter: hue-rotate(-16deg) saturate(1.12); }
         }
         .extruded-title-wrap {
             margin: 0.25rem 0 0.75rem 0;
@@ -141,7 +138,7 @@ def inject_dynamic_theme() -> None:
             line-height: 1.06;
             color: #ffffff;
             display: inline-block;
-            animation: shadowColorFade 9s ease-in-out infinite;
+            animation: shadowColorFade 10s ease-in-out infinite;
         }
         @keyframes shadowColorFade {
             0%, 100% {
@@ -166,61 +163,65 @@ def inject_dynamic_theme() -> None:
                     8px 8px 0px rgba(255, 82, 82, 0.85);
             }
         }
-        .real-guitarists-bg {
+        .corner-pairs-bg {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
             overflow: hidden;
         }
-        .bg-guitarist-photo {
-            position: absolute;
-            border-radius: 18px;
+        .corner-pair-card {
+            position: fixed;
+            width: clamp(190px, 24vw, 340px);
+            aspect-ratio: 16 / 10;
+            border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
-            animation: bgPhotoFade 16s ease-in-out infinite;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
+            animation: slowCornerPairFade 18s ease-in-out infinite;
         }
-        .bg-guitarist-photo img {
+        .corner-pair-card img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
-            filter: contrast(1.06) saturate(1.15);
         }
-        .bg-guitarist-photo.p1 {
-            top: 8%;
-            left: 3%;
-            width: 34vw;
-            height: 36vh;
+        /* Par superior (esquina superior izquierda y derecha) */
+        .corner-pair-card.c_top_left_rock_band {
+            top: 24px;
+            left: 20px;
+            animation-name: slowTopPairFade;
             animation-delay: 0s;
         }
-        .bg-guitarist-photo.p2 {
-            top: 14%;
-            right: 3%;
-            width: 35vw;
-            height: 38vh;
-            animation-delay: -4s;
+        .corner-pair-card.c_top_right_guitar_hero {
+            top: 24px;
+            right: 20px;
+            animation-name: slowTopPairFade;
+            animation-delay: 0s;
         }
-        .bg-guitarist-photo.p3 {
-            bottom: 8%;
-            left: 6%;
-            width: 36vw;
-            height: 36vh;
-            animation-delay: -8s;
+        /* Par inferior (esquina inferior izquierda y derecha) */
+        .corner-pair-card.c_bottom_left_metal_band {
+            bottom: 24px;
+            left: 20px;
+            animation-name: slowBottomPairFade;
+            animation-delay: -9s;
         }
-        .bg-guitarist-photo.p4 {
-            bottom: 10%;
-            right: 5%;
-            width: 34vw;
-            height: 35vh;
-            animation-delay: -12s;
+        .corner-pair-card.c_bottom_right_rock_ballad {
+            bottom: 24px;
+            right: 20px;
+            animation-name: slowBottomPairFade;
+            animation-delay: -9s;
         }
-        @keyframes bgPhotoFade {
-            0%   { opacity: 0.03; transform: scale(0.97); }
-            25%  { opacity: 0.36; transform: scale(1.00); }
-            50%  { opacity: 0.14; transform: scale(1.02); }
-            75%  { opacity: 0.04; transform: scale(0.98); }
-            100% { opacity: 0.03; transform: scale(0.97); }
+        @keyframes slowTopPairFade {
+            0%   { opacity: 0.02; transform: translateY(4px) scale(0.98); }
+            25%  { opacity: 0.34; transform: translateY(0px) scale(1.00); }
+            50%  { opacity: 0.03; transform: translateY(-3px) scale(0.99); }
+            100% { opacity: 0.02; transform: translateY(4px) scale(0.98); }
+        }
+        @keyframes slowBottomPairFade {
+            0%   { opacity: 0.02; transform: translateY(-4px) scale(0.98); }
+            25%  { opacity: 0.34; transform: translateY(0px) scale(1.00); }
+            50%  { opacity: 0.03; transform: translateY(3px) scale(0.99); }
+            100% { opacity: 0.02; transform: translateY(-4px) scale(0.98); }
         }
         </style>
         """,
@@ -228,11 +229,11 @@ def inject_dynamic_theme() -> None:
     )
 
 
-def get_guitarist_photo_uris(api_key: str) -> list[str]:
-    """Obtiene fotos generadas por IA en caché de sesión y disco (sin URLs rotas)."""
-    cache = st.session_state.setdefault("guitarist_bg_uris", {})
-    if len(cache) == len(REAL_GUITARIST_PROMPTS):
-        return [cache[slug] for slug, _ in REAL_GUITARIST_PROMPTS if slug in cache]
+def get_corner_pair_uris(api_key: str) -> dict[str, str]:
+    """Genera y cachea las 4 imágenes de las esquinas superiores e inferiores."""
+    cache = st.session_state.setdefault("corner_pair_uris", {})
+    if len(cache) == len(CORNER_PAIR_PROMPTS):
+        return cache
 
     try:
         ASSETS_DIR.mkdir(parents=True, exist_ok=True)
@@ -241,7 +242,7 @@ def get_guitarist_photo_uris(api_key: str) -> list[str]:
 
     client = genai.Client(api_key=api_key) if api_key else None
 
-    for slug, prompt in REAL_GUITARIST_PROMPTS:
+    for slug, prompt in CORNER_PAIR_PROMPTS:
         if slug in cache:
             continue
         img_path = ASSETS_DIR / f"{slug}.png"
@@ -306,25 +307,26 @@ def get_guitarist_photo_uris(api_key: str) -> list[str]:
                 except Exception:
                     continue
 
-    return [cache[slug] for slug, _ in REAL_GUITARIST_PROMPTS if slug in cache]
+    return cache
 
 
-def render_real_guitarists_background(photo_uris: list[str]) -> None:
-    if not photo_uris:
+def render_corner_pairs_background(uris_by_slug: dict[str, str]) -> None:
+    if not uris_by_slug:
         return
-    slots = ["p1", "p2", "p3", "p4"]
-    items_html = []
-    for idx, uri in enumerate(photo_uris):
-        cls = slots[idx % len(slots)]
-        items_html.append(
-            f'<div class="bg-guitarist-photo {cls}">'
-            f'<img src="{uri}" alt="" onerror="this.style.display=\'none\';"/>'
-            f"</div>"
+    cards = []
+    for slug, _ in CORNER_PAIR_PROMPTS:
+        uri = uris_by_slug.get(slug)
+        if uri:
+            cards.append(
+                f'<div class="corner-pair-card c_{slug}">'
+                f'<img src="{uri}" alt="" onerror="this.parentElement.style.display=\'none\';"/>'
+                f"</div>"
+            )
+    if cards:
+        st.markdown(
+            f'<div class="corner-pairs-bg">{"".join(cards)}</div>',
+            unsafe_allow_html=True,
         )
-    st.markdown(
-        f'<div class="real-guitarists-bg">{"".join(items_html)}</div>',
-        unsafe_allow_html=True,
-    )
 
 
 def parse_json_response(raw_text: str) -> dict:
@@ -391,8 +393,8 @@ inject_dynamic_theme()
 api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
 model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
 
-photo_uris = get_guitarist_photo_uris(api_key)
-render_real_guitarists_background(photo_uris)
+corner_uris = get_corner_pair_uris(api_key)
+render_corner_pairs_background(corner_uris)
 
 st.markdown(
     '<div class="extruded-title-wrap"><div class="extruded-title">'
