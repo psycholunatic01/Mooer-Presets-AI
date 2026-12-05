@@ -20,23 +20,23 @@ ASSETS_DIR = Path(__file__).with_name("assets") / "corner_pairs"
 CORNER_PAIR_PROMPTS = [
     (
         "top_left_rock_band",
-        "Dramatic live concert photography of a classic rock band silhouette with electric guitars "
-        "under warm golden and red arena lights, atmospheric stage haze, no text, no logos.",
+        "Photorealistic concert photograph of a classic rock band on stage with electric guitars "
+        "and warm golden spotlights, dramatic stage lighting, no text, no watermark.",
     ),
     (
         "top_right_guitar_hero",
-        "High-contrast live stage photograph of an iconic electric guitarist playing a solo "
-        "under cool cyan and electric blue spotlights, subtle lens flare, no text, no logos.",
+        "Photorealistic live concert photo of an electric guitarist playing a solo under cool blue "
+        "and cyan stage lights, concert atmosphere, no text, no watermark.",
     ),
     (
         "bottom_left_metal_band",
-        "Intense live metal band stage photograph with heavy electric guitars, deep crimson and violet "
-        "backlighting, dramatic stage beams and smoke, no text, no watermarks.",
+        "Photorealistic live heavy metal concert photo with electric guitars under crimson and "
+        "purple stage lights, moody arena haze, no text, no watermark.",
     ),
     (
         "bottom_right_rock_ballad",
-        "Emotional rock ballad live performance photograph of a guitarist with warm amber and "
-        "soft twilight stage lighting, intimate concert atmosphere, no text, no logos.",
+        "Photorealistic live performance photo of a guitarist playing a rock ballad under warm "
+        "amber stage lights, intimate concert mood, no text, no watermark.",
     ),
 ]
 
@@ -166,57 +166,50 @@ def inject_dynamic_theme() -> None:
                     8px 8px 0px rgba(255, 82, 82, 0.85);
             }
         }
-        .corner-pair-card {
+        .corner-photo-img {
             position: fixed;
-            width: clamp(180px, 22vw, 310px);
+            width: clamp(170px, 21vw, 290px);
             aspect-ratio: 16 / 10;
-            border-radius: 14px;
-            overflow: hidden;
-            pointer-events: none;
-            z-index: 5;
-            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-        }
-        .corner-pair-card img {
-            width: 100%;
-            height: 100%;
             object-fit: cover;
-            display: block;
+            border-radius: 12px;
+            pointer-events: none;
+            z-index: 4;
         }
-        .corner-pair-card.c_top_left_rock_band {
+        .corner-photo-img.c_top_left_rock_band {
             top: 64px;
             left: 16px;
-            animation: slowTopPairFade 18s ease-in-out infinite;
+            animation: topPairFade 18s ease-in-out infinite;
             animation-delay: 0s;
         }
-        .corner-pair-card.c_top_right_guitar_hero {
+        .corner-photo-img.c_top_right_guitar_hero {
             top: 64px;
             right: 16px;
-            animation: slowTopPairFade 18s ease-in-out infinite;
+            animation: topPairFade 18s ease-in-out infinite;
             animation-delay: 0s;
         }
-        .corner-pair-card.c_bottom_left_metal_band {
+        .corner-photo-img.c_bottom_left_metal_band {
             bottom: 18px;
             left: 16px;
-            animation: slowBottomPairFade 18s ease-in-out infinite;
+            animation: bottomPairFade 18s ease-in-out infinite;
             animation-delay: -9s;
         }
-        .corner-pair-card.c_bottom_right_rock_ballad {
+        .corner-photo-img.c_bottom_right_rock_ballad {
             bottom: 18px;
             right: 16px;
-            animation: slowBottomPairFade 18s ease-in-out infinite;
+            animation: bottomPairFade 18s ease-in-out infinite;
             animation-delay: -9s;
         }
-        @keyframes slowTopPairFade {
-            0%   { opacity: 0.0; transform: translateY(4px) scale(0.98); }
-            25%  { opacity: 0.36; transform: translateY(0px) scale(1.00); }
-            50%  { opacity: 0.0; transform: translateY(-3px) scale(0.99); }
-            100% { opacity: 0.0; transform: translateY(4px) scale(0.98); }
+        @keyframes topPairFade {
+            0%   { opacity: 0; }
+            25%  { opacity: 0.36; }
+            50%  { opacity: 0; }
+            100% { opacity: 0; }
         }
-        @keyframes slowBottomPairFade {
-            0%   { opacity: 0.0; transform: translateY(-4px) scale(0.98); }
-            25%  { opacity: 0.36; transform: translateY(0px) scale(1.00); }
-            50%  { opacity: 0.0; transform: translateY(3px) scale(0.99); }
-            100% { opacity: 0.0; transform: translateY(-4px) scale(0.98); }
+        @keyframes bottomPairFade {
+            0%   { opacity: 0; }
+            25%  { opacity: 0.36; }
+            50%  { opacity: 0; }
+            100% { opacity: 0; }
         }
         </style>
         """,
@@ -224,104 +217,76 @@ def inject_dynamic_theme() -> None:
     )
 
 
-def get_corner_pair_uris(api_key: str) -> dict[str, str]:
-    """Genera y cachea las imágenes en pares de esquinas superiores e inferiores."""
-    cache = st.session_state.setdefault("corner_pair_uris", {})
-    if len(cache) == len(CORNER_PAIR_PROMPTS):
-        return cache
-
+def _generate_one_photo_uri(api_key: str, slug: str, prompt: str) -> str:
+    """Genera una fotografía con Gemini Image y la guarda en disco/caché."""
     try:
         ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     except Exception:
         pass
+    img_path = ASSETS_DIR / f"{slug}.png"
+    if img_path.exists() and img_path.stat().st_size > 500:
+        b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
 
-    client = genai.Client(api_key=api_key) if api_key else None
+    if not api_key:
+        return ""
 
+    client = genai.Client(api_key=api_key)
+    for model_id in ("gemini-2.5-flash-image", "gemini-3.1-flash-image"):
+        try:
+            res = client.models.generate_content(
+                model=model_id,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
+                ),
+            )
+            for cand in getattr(res, "candidates", []) or []:
+                content = getattr(cand, "content", None)
+                for part in getattr(content, "parts", []) or []:
+                    inline = getattr(part, "inline_data", None)
+                    if inline and getattr(inline, "data", None):
+                        raw_img = inline.data
+                        if isinstance(raw_img, str):
+                            raw_img = base64.b64decode(raw_img)
+                        mime = getattr(inline, "mime_type", None) or "image/png"
+                        try:
+                            img_path.write_bytes(raw_img)
+                        except Exception:
+                            pass
+                        b64 = base64.b64encode(raw_img).decode("ascii")
+                        return f"data:{mime};base64,{b64}"
+        except Exception:
+            continue
+    return ""
+
+
+def get_corner_pair_uris(api_key: str) -> dict[str, str]:
+    """Obtiene únicamente las fotografías reales generadas; si no hay foto, no crea marcos vacíos."""
+    cache = st.session_state.setdefault("corner_pair_uris", {})
     for slug, prompt in CORNER_PAIR_PROMPTS:
-        if slug in cache:
-            continue
-        img_path = ASSETS_DIR / f"{slug}.png"
-        if img_path.exists():
-            b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-            cache[slug] = f"data:image/png;base64,{b64}"
-            continue
-
-        if client is not None:
-            for img_model in ("gemini-3.1-flash-image", "imagen-4.0-generate-001"):
-                try:
-                    if img_model.startswith("imagen-"):
-                        img_res = client.models.generate_images(
-                            model=img_model,
-                            prompt=prompt,
-                            config=types.GenerateImagesConfig(
-                                number_of_images=1,
-                                aspect_ratio="16:9",
-                            ),
-                        )
-                        generated = getattr(img_res, "generated_images", None) or []
-                        if generated and getattr(generated[0], "image", None):
-                            raw_img = getattr(generated[0].image, "image_bytes", None)
-                            if raw_img:
-                                b64 = base64.b64encode(raw_img).decode("ascii")
-                                cache[slug] = f"data:image/png;base64,{b64}"
-                                try:
-                                    img_path.write_bytes(raw_img)
-                                except Exception:
-                                    pass
-                                break
-                    else:
-                        res = client.models.generate_content(
-                            model=img_model,
-                            contents=prompt,
-                            config=types.GenerateContentConfig(
-                                response_modalities=["IMAGE"],
-                            ),
-                        )
-                        saved = False
-                        for cand in getattr(res, "candidates", []) or []:
-                            content = getattr(cand, "content", None)
-                            for part in getattr(content, "parts", []) or []:
-                                inline = getattr(part, "inline_data", None)
-                                if inline and getattr(inline, "data", None):
-                                    raw_img = inline.data
-                                    if isinstance(raw_img, str):
-                                        raw_img = base64.b64decode(raw_img)
-                                    mime = getattr(inline, "mime_type", None) or "image/png"
-                                    b64 = base64.b64encode(raw_img).decode("ascii")
-                                    cache[slug] = f"data:{mime};base64,{b64}"
-                                    try:
-                                        img_path.write_bytes(raw_img)
-                                    except Exception:
-                                        pass
-                                    saved = True
-                                    break
-                            if saved:
-                                break
-                        if saved:
-                            break
-                except Exception:
-                    continue
-
+        if slug not in cache:
+            uri = _generate_one_photo_uri(api_key, slug, prompt)
+            if uri:
+                cache[slug] = uri
     return cache
 
 
 def render_corner_pairs_background(uris_by_slug: dict[str, str]) -> None:
-    """Solo renderiza tarjetas con imagen válida; nunca deja marcos invisibles vacíos."""
+    """Renderiza solo las imágenes <img> que existen de verdad, sin cajas ni marcos vacíos."""
     if not uris_by_slug:
         return
-    for slug, _ in CORNER_PAIR_PROMPTS:
-        uri = uris_by_slug.get(slug)
-        if uri:
-            st.markdown(
-                f'<div class="corner-pair-card c_{slug}">'
-                f'<img src="{uri}" alt="" onerror="this.parentElement.remove();"/>'
-                f"</div>",
-                unsafe_allow_html=True,
-            )
+    html_imgs = "".join(
+        f'<img class="corner-photo-img c_{slug}" src="{uris_by_slug[slug]}" alt="" onerror="this.remove();"/>'
+        for slug, _ in CORNER_PAIR_PROMPTS
+        if uris_by_slug.get(slug)
+    )
+    if html_imgs:
+        st.markdown(html_imgs, unsafe_allow_html=True)
 
 
-def normalize_modules_volume(modules: list | None) -> list[dict]:
-    """Evita caídas bruscas de volumen al importar/cambiar de preset en la GE150 Max Li."""
+def normalize_modules_volume(modules: list | None, is_solo: bool = False) -> list[dict]:
+    """Evita caídas bruscas de volumen o que la guitarra suene más fuerte sin cadena activa."""
     if not isinstance(modules, list):
         return []
     normalized: list[dict] = []
@@ -336,17 +301,27 @@ def normalize_modules_volume(modules: list | None) -> list[dict]:
         raw_vals = mod.get("values")
         vals = [float(v) for v in raw_vals if isinstance(v, (int, float))] if isinstance(raw_vals, list) else []
 
-        # Bloque 1 (DS): [VOL, TONE, GAIN] -> evita caída drástica de volumen si está activo
+        # Bloque 1 (DS): [VOL, TONE, GAIN] -> calibra volumen sin hundir señal ni disparar ganancia
         if idx == 1 and len(vals) >= 1 and enabled:
-            vals[0] = max(48.0, min(80.0, vals[0]))
+            min_vol = 60.0 if is_solo else 48.0
+            max_vol = 78.0 if is_solo else 72.0
+            vals[0] = max(min_vol, min(max_vol, vals[0]))
+            if is_solo and len(vals) >= 3 and model in (2, 3):
+                vals[2] = max(0.0, min(6.0, vals[2]))
 
-        # Bloque 2 (AMP): [GAIN, BASS, MID, TREBLE, PRES, MST] -> mantiene MST estable
+        # Bloque 2 (AMP): [GAIN, BASS, MID, TREBLE, PRES, MST] -> mantiene MST estable entre presets
         if idx == 2 and len(vals) >= 6:
-            vals[5] = max(58.0, min(82.0, vals[5]))
+            min_mst = 64.0 if is_solo else 58.0
+            max_mst = 82.0 if is_solo else 78.0
+            vals[5] = max(min_mst, min(max_mst, vals[5]))
 
         # Bloque 3 (CAB IR 26..45): [LOWCUT, HIGHCUT, LVL] -> evita LVL demasiado bajo
         if idx == 3 and model >= 26 and len(vals) >= 3:
-            vals[2] = max(55.0, min(85.0, vals[2]))
+            vals[2] = max(58.0, min(85.0, vals[2]))
+
+        # Bloque 5 (EQ): mantiene nivel de salida equilibrado si tiene LVL al final
+        if idx == 5 and len(vals) >= 2:
+            vals[-1] = max(45.0, min(65.0, vals[-1]))
 
         normalized.append({"enabled": enabled, "model": model, "values": vals})
     return normalized
@@ -389,13 +364,15 @@ def load_studio_html() -> str:
 def build_payload(item: dict, bank_num: int, letter: str, use_ctrl: bool) -> dict:
     ctrl_info = item.get("ctrl") or {}
     raw_modules = ctrl_info.get("ctrl_modules") if use_ctrl else item.get("modules")
+    section_text = f"{item.get('song_section', '')} {item.get('name', '')}".lower()
+    is_solo = "solo" in section_text or "lead" in section_text
     return {
         "slot": bank_preset_to_slot(bank_num, letter),
         "bank": format_bank_preset(bank_num, letter),
         "name": str(item.get("name", "TONE"))[:14].upper(),
         "song_section": item.get("song_section", ""),
         "guitar_analysis": item.get("guitar_analysis", ""),
-        "modules": normalize_modules_volume(raw_modules),
+        "modules": normalize_modules_volume(raw_modules, is_solo=is_solo),
         "ctrl_meta": {
             "target_block": ctrl_info.get("target_block", "NONE"),
             "action_summary": ctrl_info.get("action_summary", ""),
