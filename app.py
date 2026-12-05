@@ -1,10 +1,8 @@
-import base64
 import io
 import json
 import re
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -16,31 +14,13 @@ st.set_page_config(
 )
 
 PRESETS_ABCD = ["A", "B", "C", "D"]
-ASSETS_DIR = Path(__file__).with_name("assets") / "guitarists"
 
-ARCHETYPE_PROMPTS = [
-    (
-        "rock_stage",
-        "Photorealistic editorial live concert photograph of a passionate electric guitarist "
-        "on stage with warm amber and crimson spotlights, dramatic rim light, shallow depth of field, "
-        "no text, no logos, copyright-free original artwork.",
-    ),
-    (
-        "metal_prog",
-        "High-contrast editorial stage photograph of a modern rock and metal guitarist playing "
-        "a sleek electric guitar under moody cyan and violet stage beams, haze and light rays, "
-        "cinematic grain, no text, no watermarks, original artwork.",
-    ),
-    (
-        "blues_soul",
-        "Warm cinematic live session photograph of a soulful guitarist in a dimly lit studio club "
-        "with golden tungsten glow and soft bokeh lights, rich texture, no text or logos, original artwork.",
-    ),
-    (
-        "alt_indie",
-        "Atmospheric indie rock live performance photograph of a guitarist with dreamy pastel and teal "
-        "backlighting, subtle motion blur and lens flare, high resolution, no text or logos, original artwork.",
-    ),
+# Fotografías reales de guitarristas tocando en vivo / escenario
+REAL_GUITARIST_PHOTOS = [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Electric_guitarist_playing_on_stage.jpg/1280px-Electric_guitarist_playing_on_stage.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Guitarist_performing_live_on_stage.jpg/1280px-Guitarist_performing_live_on_stage.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Rock_guitarist_on_stage.jpg/1280px-Rock_guitarist_on_stage.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Guitarist_playing_electric_guitar_in_concert.jpg/1280px-Guitarist_playing_electric_guitar_in_concert.jpg",
 ]
 
 SYSTEM_PROMPT = """
@@ -110,15 +90,20 @@ def inject_dynamic_theme() -> None:
         <style>
         .stApp {
             background:
-                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.20), transparent 36%),
-                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.18), transparent 38%),
-                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.16), transparent 44%),
-                linear-gradient(135deg, #0b0d17 0%, #14182b 48%, #1a1028 100%);
+                radial-gradient(circle at 12% 18%, rgba(255, 64, 129, 0.22), transparent 38%),
+                radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.20), transparent 40%),
+                radial-gradient(circle at 50% 88%, rgba(255, 193, 7, 0.18), transparent 45%),
+                linear-gradient(135deg, #090b14 0%, #12172b 50%, #1b1029 100%);
             background-attachment: fixed;
             animation: bgShift 18s ease-in-out infinite alternate;
         }
+        .stApp > header,
+        .stApp [data-testid="stAppViewContainer"] {
+            position: relative;
+            z-index: 1;
+        }
         @keyframes bgShift {
-            0% { filter: hue-rotate(0deg) saturate(1.05); }
+            0% { filter: hue-rotate(0deg) saturate(1.06); }
             50% { filter: hue-rotate(24deg) saturate(1.22); }
             100% { filter: hue-rotate(-18deg) saturate(1.12); }
         }
@@ -134,7 +119,6 @@ def inject_dynamic_theme() -> None:
             letter-spacing: 0.03em;
             line-height: 1.06;
             color: #ffffff;
-            text-transform: none;
             display: inline-block;
             animation: shadowColorFade 9s ease-in-out infinite;
         }
@@ -161,46 +145,61 @@ def inject_dynamic_theme() -> None:
                     8px 8px 0px rgba(255, 82, 82, 0.85);
             }
         }
-        .guitarist-stage-grid {
-            position: relative;
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 12px;
-            margin: 0.5rem 0 1.2rem 0;
-            padding: 10px;
-            border-radius: 16px;
-            background: rgba(12, 16, 30, 0.52);
-            border: 1px solid rgba(255, 255, 255, 0.10);
-            backdrop-filter: blur(8px);
-        }
-        @media (max-width: 900px) {
-            .guitarist-stage-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-        .guitarist-photo-card {
-            position: relative;
-            border-radius: 12px;
+        .real-guitarists-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
             overflow: hidden;
-            aspect-ratio: 16 / 10;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-            animation: photoGhostCycle 12s ease-in-out infinite;
         }
-        .guitarist-photo-card:nth-child(2) { animation-delay: -3s; }
-        .guitarist-photo-card:nth-child(3) { animation-delay: -6s; }
-        .guitarist-photo-card:nth-child(4) { animation-delay: -9s; }
-        .guitarist-photo-card img {
+        .bg-guitarist-photo {
+            position: absolute;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+            animation: bgPhotoFade 16s ease-in-out infinite;
+        }
+        .bg-guitarist-photo img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
+            filter: contrast(1.06) saturate(1.15);
         }
-        @keyframes photoGhostCycle {
-            0%   { opacity: 0.18; transform: scale(0.985) translateY(3px); }
-            25%  { opacity: 0.96; transform: scale(1.00)  translateY(0px); }
-            55%  { opacity: 0.72; transform: scale(1.01)  translateY(-2px); }
-            80%  { opacity: 0.22; transform: scale(0.99)  translateY(2px); }
-            100% { opacity: 0.18; transform: scale(0.985) translateY(3px); }
+        .bg-guitarist-photo.p1 {
+            top: 8%;
+            left: 3%;
+            width: 34vw;
+            height: 36vh;
+            animation-delay: 0s;
+        }
+        .bg-guitarist-photo.p2 {
+            top: 14%;
+            right: 3%;
+            width: 35vw;
+            height: 38vh;
+            animation-delay: -4s;
+        }
+        .bg-guitarist-photo.p3 {
+            bottom: 8%;
+            left: 6%;
+            width: 36vw;
+            height: 36vh;
+            animation-delay: -8s;
+        }
+        .bg-guitarist-photo.p4 {
+            bottom: 10%;
+            right: 5%;
+            width: 34vw;
+            height: 35vh;
+            animation-delay: -12s;
+        }
+        @keyframes bgPhotoFade {
+            0%   { opacity: 0.03; transform: scale(0.97); }
+            25%  { opacity: 0.34; transform: scale(1.00); }
+            50%  { opacity: 0.14; transform: scale(1.02); }
+            75%  { opacity: 0.04; transform: scale(0.98); }
+            100% { opacity: 0.03; transform: scale(0.97); }
         }
         </style>
         """,
@@ -208,84 +207,21 @@ def inject_dynamic_theme() -> None:
     )
 
 
-def _build_fallback_stage_image(idx: int, out_path: Path) -> None:
-    """Genera una escena artística de guitarrista en vivo sin copyright como respaldo local."""
-    w, h = 640, 400
-    palettes = [
-        ((16, 12, 28), (255, 110, 64), (255, 46, 147)),
-        ((8, 16, 30), (0, 229, 255), (138, 79, 255)),
-        ((24, 15, 10), (255, 184, 77), (224, 92, 48)),
-        ((10, 22, 26), (45, 212, 191), (99, 102, 241)),
-    ]
-    bg, glow1, glow2 = palettes[idx % len(palettes)]
-
-    img = Image.new("RGB", (w, h), bg)
-
-    fx_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    fx_draw = ImageDraw.Draw(fx_layer, "RGBA")
-    fx_draw.ellipse([80, 30, 380, 330], fill=(*glow1, 95))
-    fx_draw.ellipse([280, 70, 590, 380], fill=(*glow2, 85))
-    fx_layer = fx_layer.filter(ImageFilter.GaussianBlur(radius=42))
-    img = Image.alpha_composite(img.convert("RGBA"), fx_layer).convert("RGB")
-
-    draw = ImageDraw.Draw(img, "RGBA")
-    cx = w // 2
-    draw.ellipse([cx - 26, 98, cx + 26, 150], fill=(12, 14, 24, 235))
-    draw.polygon(
-        [(cx - 58, 290), (cx - 34, 156), (cx + 34, 156), (cx + 58, 290)],
-        fill=(12, 14, 24, 235),
+def render_real_guitarists_background() -> None:
+    slots = ["p1", "p2", "p3", "p4"]
+    items_html = []
+    for idx, url in enumerate(REAL_GUITARIST_PHOTOS):
+        cls = slots[idx % len(slots)]
+        items_html.append(
+            f'<div class="bg-guitarist-photo {cls}">'
+            f'<img src="{url}" alt="Guitarrista tocando en vivo" '
+            f'onerror="this.parentElement.style.display=\'none\';"/>'
+            f"</div>"
+        )
+    st.markdown(
+        f'<div class="real-guitarists-bg">{"".join(items_html)}</div>',
+        unsafe_allow_html=True,
     )
-    draw.ellipse(
-        [cx - 52, 175, cx + 18, 245],
-        fill=(*glow1, 215),
-        outline=(255, 255, 255, 90),
-        width=2,
-    )
-    draw.line([(cx - 18, 210), (cx + 125, 105)], fill=(235, 240, 250, 220), width=7)
-    draw.line([(cx - 10, 225), (cx, 255)], fill=(200, 210, 230, 150), width=2)
-
-    img.save(out_path, format="PNG")
-
-
-def generate_copyright_free_guitarist_photos(api_key: str) -> list[str]:
-    """Genera fotografías originales sin copyright y garantiza respaldo local si la API no entrega imagen."""
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    data_uris: list[str] = []
-    client = genai.Client(api_key=api_key) if api_key else None
-
-    for idx, (slug, prompt) in enumerate(ARCHETYPE_PROMPTS):
-        img_path = ASSETS_DIR / f"{slug}.png"
-        if not img_path.exists() and client is not None:
-            try:
-                res = client.models.generate_content(
-                    model="gemini-3.1-flash-image",
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_modalities=["IMAGE"],
-                    ),
-                )
-                for cand in getattr(res, "candidates", []) or []:
-                    content = getattr(cand, "content", None)
-                    for part in getattr(content, "parts", []) or []:
-                        inline = getattr(part, "inline_data", None)
-                        if inline and getattr(inline, "data", None):
-                            raw_img = inline.data
-                            if isinstance(raw_img, str):
-                                raw_img = base64.b64decode(raw_img)
-                            img_path.write_bytes(raw_img)
-                            break
-                    if img_path.exists():
-                        break
-            except Exception:
-                pass
-
-        if not img_path.exists():
-            _build_fallback_stage_image(idx, img_path)
-
-        b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-        data_uris.append(f"data:image/png;base64,{b64}")
-
-    return data_uris
 
 
 def parse_json_response(raw_text: str) -> dict:
@@ -348,6 +284,7 @@ def make_zip_bytes(files: list[tuple[str, str]]) -> bytes:
 
 
 inject_dynamic_theme()
+render_real_guitarists_background()
 
 st.markdown(
     '<div class="extruded-title-wrap"><div class="extruded-title">'
@@ -362,14 +299,6 @@ model_name = st.secrets.get("GEMINI_MODEL", "gemini-2.5-flash")
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
 with tab_ai:
-    photo_uris = generate_copyright_free_guitarist_photos(api_key)
-    if photo_uris:
-        cards_html = "".join(
-            f'<div class="guitarist-photo-card"><img src="{uri}" alt="Estilo guitarrista en escena"/></div>'
-            for uri in photo_uris
-        )
-        st.markdown(f'<div class="guitarist-stage-grid">{cards_html}</div>', unsafe_allow_html=True)
-
     c_top1, c_top2, c_top3, c_top4 = st.columns([2.4, 1, 1, 1.3])
     with c_top1:
         text_query = st.text_input(
