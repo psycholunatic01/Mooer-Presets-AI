@@ -98,85 +98,194 @@
     .status-pill.connected { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.3); }
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 
-    /* Modal de secuencia bloqueada A -> B -> C -> D */
-    .wizard-backdrop {
+    /* Modal de secuencia bloqueada A -> B -> C -> D con 4 switches */
+    .mo-modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 999;
+      z-index: 1200;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: rgba(2, 6, 14, 0.88);
+      background: rgba(2, 6, 15, 0.88);
       backdrop-filter: blur(8px);
     }
-    .wizard-backdrop.open { display: flex; }
-    .wizard-card {
+    .mo-modal-backdrop.open { display: flex; }
+
+    .mo-modal-card {
       width: 100%;
-      max-width: 660px;
-      background: linear-gradient(180deg, #131d33 0%, #090e1a 100%);
-      border: 2px solid rgba(56, 189, 248, 0.75);
+      max-width: 680px;
+      background: linear-gradient(180deg, #131d33 0%, #070b14 100%);
+      border: 2px solid rgba(56, 189, 248, 0.72);
       border-radius: 18px;
-      padding: 22px;
+      padding: 20px;
+      color: #f8fafc;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92);
     }
-    .seq-strip {
+
+    .mo-reboot-reason {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #fde68a;
+      line-height: 1.45;
+    }
+
+    .mo-preset-queue {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
-    .seq-slot-card {
+    .mo-queue-pill {
       border-radius: 10px;
-      padding: 9px 10px;
-      background: rgba(9, 14, 26, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      font-size: 0.76rem;
+      padding: 8px;
+      background: #0b111e;
+      border: 1px solid #26344d;
+      font-size: 0.75rem;
     }
-    .seq-slot-card.current {
+    .mo-queue-pill.active {
       border-color: #38bdf8;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
-      background: rgba(14, 116, 144, 0.22);
+      background: rgba(14, 165, 233, 0.18);
     }
-    .seq-slot-card.done {
+    .mo-queue-pill.done {
       border-color: #22c55e;
-      background: rgba(21, 128, 61, 0.18);
+      background: rgba(34, 197, 94, 0.15);
     }
-    .seq-slot-card.locked {
+    .mo-queue-pill.locked {
       opacity: 0.45;
       border-style: dashed;
     }
-    .wizard-box {
-      background: rgba(5, 8, 15, 0.94);
+
+    .mo-confirm-box {
+      background: #050811;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 12px;
       padding: 14px;
     }
-    .wizard-title { font-size: 1.08rem; font-weight: 900; color: #7dd3fc; }
-    .wizard-question { font-size: 1rem; font-weight: 800; color: #f8fafc; margin-top: 6px; }
-    .wizard-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 6px; font-family: monospace; }
-    .dest-controls {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: end;
+    .mo-confirm-title { font-size: 1.04rem; font-weight: 900; color: #7dd3fc; }
+    .mo-confirm-question { font-size: 0.98rem; font-weight: 800; color: #ffffff; margin-top: 6px; }
+    .mo-confirm-detail { font-size: 0.78rem; color: #cbd5e1; margin-top: 6px; font-family: monospace; }
+
+    .mo-footswitches-board {
+      background: linear-gradient(180deg, #16181f 0%, #090b0f 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 14px 12px;
     }
-    .progress-track {
+    .mo-footswitches-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .mo-sw-btn {
+      --sw-glow: #38bdf8;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 6px;
+      border-radius: 12px;
+      background: #0e131f;
+      border: 2px solid #2b3850;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .mo-sw-btn[data-sw="A"] { --sw-glow: #fb923c; }
+    .mo-sw-btn[data-sw="B"] { --sw-glow: #38bdf8; }
+    .mo-sw-btn[data-sw="C"] { --sw-glow: #c084fc; }
+    .mo-sw-btn[data-sw="D"] { --sw-glow: #4ade80; }
+
+    .mo-sw-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #475569 0%, #0f172a 78%);
+      border: 3px solid #334155;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #f8fafc;
+    }
+    .mo-sw-btn.selected .mo-sw-ring {
+      border-color: var(--sw-glow);
+      box-shadow: 0 0 18px var(--sw-glow), inset 0 0 10px var(--sw-glow);
+    }
+    .mo-sw-btn.selected {
+      border-color: var(--sw-glow);
+      background: color-mix(in srgb, var(--sw-glow) 18%, #0e131f);
+      transform: translateY(-2px);
+    }
+    .mo-sw-btn.done-sw {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .mo-sw-btn.locked-sw {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .mo-sw-slot { font-family: monospace; font-size: 0.78rem; font-weight: 800; color: #94a3b8; }
+
+    .mo-progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .mo-progress-top { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; }
+    .mo-progress-track {
       width: 100%;
-      height: 10px;
+      height: 11px;
       border-radius: 999px;
-      background: #060911;
+      background: #050811;
       border: 1px solid #334155;
       overflow: hidden;
     }
-    .progress-fill {
+    .mo-progress-bar {
       width: 0%;
       height: 100%;
-      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      background: linear-gradient(90deg, #fb923c, #38bdf8, #4ade80);
       transition: width 0.25s ease;
     }
+
+    .mo-actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .mo-slot-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .mo-slot-picker input {
+      width: 82px;
+      background: #070b14;
+      color: #4ade80;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 1rem;
+      text-align: center;
+    }
+    .mo-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mo-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .mo-btn-cancel { background: #334155; color: #f8fafc; }
+    .mo-btn-skip { background: #f59e0b; color: #1c1917; }
+    .mo-btn-accept { background: #22c55e; color: #052e16; }
 
     .telemetry-grid { display: grid; grid-template-columns: 1fr 0.9fr 1.8fr; gap: 10px; }
     .metric-card {
@@ -387,54 +496,66 @@
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
     @media (max-width: 900px) { .knobs-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 820px) {
-      .telemetry-grid, .mini-editor-wrap, .dest-controls { grid-template-columns: 1fr; }
+      .telemetry-grid, .mini-editor-wrap { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
-      .seq-strip { grid-template-columns: repeat(2, 1fr); }
+      .mo-preset-queue, .mo-footswitches-row { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
-  <div id="importWizardModal" class="wizard-backdrop" aria-live="polite">
-    <div class="wizard-card">
+  <div id="moStepModal" class="mo-modal-backdrop" aria-live="polite">
+    <div class="mo-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">SECUENCIA BLOQUEADA A &rarr; B &rarr; C &rarr; D · REEMPLAZO EN FLASH</span>
-        <span id="wizCounter" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Paso 1 / 4</span>
+        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">CARGA UNO POR UNO · MOOER GE150 MAX LI</span>
+        <span id="moStepBadge" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Preset 1 / 4</span>
       </div>
 
-      <div id="wizSeqStrip" class="seq-strip"></div>
-
-      <div class="wizard-box">
-        <div id="wizPresetName" class="wizard-title">Preset: --</div>
-        <div id="wizQuestion" class="wizard-question">Este va al canal A. ¿Aceptas reemplazar y guardar?</div>
-        <div id="wizStatus" class="wizard-sub">Los pasos siguientes (B, C, D) están bloqueados hasta que aceptes este.</div>
-      </div>
-
-      <div class="dest-controls">
-        <div style="display:flex; flex-direction:column; gap:5px;">
-          <label for="wizTargetSelect" style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Canal / banco destino (reemplaza el preset anterior):</label>
-          <select id="wizTargetSelect"></select>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:5px;">
-          <label for="wizSlotNumber" style="font-size:0.8rem; font-weight:800; color:#4ade80;">Número de slot (1-200):</label>
-          <input id="wizSlotNumber" class="slot-box" type="number" min="1" max="200" value="1">
-        </div>
+      <div class="mo-reboot-reason">
+        <strong>¿Por qué se reinicia la pedalera si se envía todo junto?</strong> El procesador y la flash de la GE150 Max Li necesitan tiempo para escribir cada preset y actualizar el banco activo; enviar varios presets de golpe satura el canal HID y provoca reinicio o pérdida de guardado. Por eso se cargan <strong>uno por uno</strong> con confirmación.
       </div>
 
       <div>
-        <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:5px;">
-          <span id="wizBarLabel" style="color:#7dd3fc; font-weight:800;">Estado de escritura</span>
-          <span id="wizBarPct" style="font-family:monospace;">0%</span>
+        <div style="font-size:0.72rem; font-weight:800; color:#94a3b8; text-transform:uppercase; margin-bottom:6px;">Presets en cola de carga:</div>
+        <div id="moQueueList" class="mo-preset-queue"></div>
+      </div>
+
+      <div class="mo-confirm-box">
+        <div id="moCurrentPresetTitle" class="mo-confirm-title">Preset actual: --</div>
+        <div id="moQuestionText" class="mo-confirm-question">¿Seguro que deseas importar el preset?</div>
+        <div id="moStepDetail" class="mo-confirm-detail">Selecciona el switch y el slot, luego pulsa Aceptar para desbloquear el siguiente.</div>
+      </div>
+
+      <div class="mo-footswitches-board">
+        <div style="font-size:0.72rem; font-weight:800; color:#94a3b8; text-transform:uppercase; margin-bottom:8px;">
+          Switches A · B · C · D de la pedalera (elige dónde irá este preset en orden):
         </div>
-        <div class="progress-track">
-          <div id="wizBarFill" class="progress-fill"></div>
+        <div id="moSwitchesRow" class="mo-footswitches-row">
+          <button type="button" class="mo-sw-btn" data-sw="A"><span class="mo-sw-ring">A</span><span id="moSwSlotA" class="mo-sw-slot">Slot #--</span></button>
+          <button type="button" class="mo-sw-btn" data-sw="B"><span class="mo-sw-ring">B</span><span id="moSwSlotB" class="mo-sw-slot">Slot #--</span></button>
+          <button type="button" class="mo-sw-btn" data-sw="C"><span class="mo-sw-ring">C</span><span id="moSwSlotC" class="mo-sw-slot">Slot #--</span></button>
+          <button type="button" class="mo-sw-btn" data-sw="D"><span class="mo-sw-ring">D</span><span id="moSwSlotD" class="mo-sw-slot">Slot #--</span></button>
         </div>
       </div>
 
-      <div class="btn-row" style="justify-content:space-between;">
-        <button id="btnWizCancel" type="button" class="btn-clear">Cancelar secuencia</button>
-        <div class="btn-row">
-          <button id="btnWizSkip" type="button" class="btn-warn">Omitir este</button>
-          <button id="btnWizConfirm" type="button" class="btn-save">Aceptar y cargar este preset</button>
+      <div class="mo-progress-wrap">
+        <div class="mo-progress-top">
+          <span id="moProgressLabel" style="color:#7dd3fc;">Barra de carga lista para confirmar</span>
+          <span id="moProgressPct" style="font-family:monospace;">0%</span>
+        </div>
+        <div class="mo-progress-track">
+          <div id="moProgressBar" class="mo-progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="mo-actions-row">
+        <div class="mo-slot-picker">
+          <label for="moTargetSlotInput">Número de slot (1-200):</label>
+          <input id="moTargetSlotInput" type="number" min="1" max="200" value="1">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="moBtnCancel" type="button" class="mo-btn mo-btn-cancel">Cerrar</button>
+          <button id="moBtnSkip" type="button" class="mo-btn mo-btn-skip">Omitir este</button>
+          <button id="moBtnAccept" type="button" class="mo-btn mo-btn-accept">Aceptar y cargar este preset</button>
         </div>
       </div>
     </div>
@@ -447,7 +568,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Selección de hasta 4 JSON · Confirmación paso a paso A &rarr; B &rarr; C &rarr; D · Reemplazo en pedalera</p>
+        <p class="brand-sub">Carga secuencial A &rarr; B &rarr; C &rarr; D · Reemplazo en flash · Sincronización por evento</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -545,7 +666,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo · Selecciona hasta 4 JSON y confirma A &rarr; B &rarr; C &rarr; D uno por uno.</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo · Importación uno por uno con switches A, B, C, D y barra de carga.</div>
       </div>
     </section>
   </main>
@@ -802,11 +923,14 @@
     let isDraggingDial = false;
     let suppressLiveSync = false;
     let lastHandledSeq = 0;
-    let queueItems = [];
-    let queueBank = 1;
-    let queueIndex = 0;
-    let completedSteps = [];
-    let isImportingStep = false;
+
+    let moQueue = [];
+    let moIndex = 0;
+    let moBaseBank = 50;
+    let moSelectedSwitch = 'A';
+    let moDoneMap = {};
+    let moBusy = false;
+
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
     const $ = (id) => document.getElementById(id);
@@ -1238,116 +1362,125 @@
       renderMiniEditor();
     }
 
-    function getDefaultSlotForStep(stepIdx, bankNum) {
-      const baseBank = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
-      const startSlot = (baseBank - 1) * 4 + 1;
-      return Math.max(1, Math.min(200, startSlot + stepIdx));
+    function swToSlot(bankNum, swLetter) {
+      const b = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
+      const idx = Math.max(0, CHANNELS.indexOf(swLetter));
+      return (b - 1) * 4 + 1 + idx;
     }
 
-    function populateTargetControls(bankNum, stepIdx) {
-      const defaultSlot = getDefaultSlotForStep(stepIdx, bankNum);
-      const baseBank = Math.floor((defaultSlot - 1) / 4) + 1;
-      const startSlot = (baseBank - 1) * 4 + 1;
-      const sel = $('wizTargetSelect');
-      let opts = '';
-      for (let i = 0; i < 4; i++) {
-        const s = startSlot + i;
-        const ch = CHANNELS[i];
-        opts += `<option value="${s}" ${s === defaultSlot ? 'selected' : ''}>Canal ${baseBank}${ch} · Slot #${s} (reemplaza anterior)</option>`;
-      }
-      for (let s = 1; s <= 200; s++) {
-        if (s >= startSlot && s <= startSlot + 3) continue;
-        opts += `<option value="${s}">${formatBankName(s)} · Slot #${s} (reemplaza anterior)</option>`;
-      }
-      sel.innerHTML = opts;
-      $('wizSlotNumber').value = String(defaultSlot);
+    function slotToBankAndSw(slot1Based) {
+      const s = Math.max(1, Math.min(200, parseInt(slot1Based, 10) || 1));
+      const z = s - 1;
+      return { bank: Math.floor(z / 4) + 1, sw: CHANNELS[z % 4], slot: s };
     }
 
-    function renderSequenceStrip() {
-      const strip = $('wizSeqStrip');
-      const baseBank = Math.max(1, Math.min(50, parseInt(queueBank, 10) || 1));
-      const startSlot = (baseBank - 1) * 4 + 1;
-      let html = '';
-      for (let i = 0; i < queueItems.length; i++) {
-        const letter = CHANNELS[i % 4];
-        const slotNum = Math.min(200, startSlot + i);
-        const pName = String(queueItems[i].name || `JSON ${i + 1}`).slice(0, 12);
-        let cls = 'locked';
-        let stateTxt = 'BLOQUEADO';
-        if (completedSteps[i]) {
-          cls = 'done';
-          stateTxt = `GUARDADO (${completedSteps[i]})`;
-        } else if (i === queueIndex) {
-          cls = 'current';
-          stateTxt = 'ESPERANDO ACEPTAR';
+    function setMoBar(pct, text) {
+      const p = Math.max(0, Math.min(100, Math.round(pct)));
+      $('moProgressBar').style.width = `${p}%`;
+      $('moProgressPct').textContent = `${p}%`;
+      if (text) $('moProgressLabel').textContent = text;
+    }
+
+    function refreshSwitchesAndQueueUI() {
+      const baseStart = (moBaseBank - 1) * 4 + 1;
+      const activeSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || swToSlot(moBaseBank, moSelectedSwitch)));
+      const activeInfo = slotToBankAndSw(activeSlot);
+      const activeBankStart = (activeInfo.bank - 1) * 4 + 1;
+
+      CHANNELS.forEach((letter, i) => {
+        const slotForSw = activeBankStart + i;
+        const btn = document.querySelector(`.mo-sw-btn[data-sw="${letter}"]`);
+        const slotEl = $(`moSwSlot${letter}`);
+        if (slotEl) slotEl.textContent = `Slot #${slotForSw}`;
+        if (!btn) return;
+
+        btn.classList.remove('selected', 'done-sw', 'locked-sw');
+        const isAllowedHere = i >= moIndex;
+        if (moDoneMap[i]) {
+          btn.classList.add('done-sw');
+        } else if (letter === activeInfo.sw) {
+          btn.classList.add('selected');
         }
-        html += `
-          <div class="seq-slot-card ${cls}">
-            <div style="font-weight:900; color:#f8fafc;">${i + 1}. Canal ${letter} (#${slotNum})</div>
-            <div style="color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pName}</div>
-            <div style="font-size:0.68rem; font-weight:800; margin-top:3px; color:${cls === 'done' ? '#4ade80' : cls === 'current' ? '#7dd3fc' : '#94a3b8'};">${stateTxt}</div>
+        if (!isAllowedHere || moBusy) {
+          btn.classList.add('locked-sw');
+          btn.disabled = true;
+        } else {
+          btn.disabled = false;
+        }
+      });
+
+      $('moQueueList').innerHTML = moQueue.map((item, i) => {
+        const letter = CHANNELS[i % 4];
+        const slotNum = Math.min(200, baseStart + i);
+        const name = String(item.name || `Preset ${i + 1}`).slice(0, 14);
+        let cls = 'locked';
+        let tag = `Bloqueado (${letter})`;
+        if (moDoneMap[i]) {
+          cls = 'done';
+          tag = `Listo -> ${moDoneMap[i]}`;
+        } else if (i === moIndex) {
+          cls = 'active';
+          tag = `Turno actual -> ${letter}`;
+        }
+        return `
+          <div class="mo-queue-pill ${cls}">
+            <div style="font-weight:900;">${i + 1}. ${name}</div>
+            <div style="font-size:0.68rem; color:#94a3b8;">Destino: ${letter} (#${slotNum})</div>
+            <div style="font-size:0.68rem; font-weight:800; margin-top:2px;">${tag}</div>
           </div>`;
-      }
-      strip.innerHTML = html;
+      }).join('');
     }
 
-    function setWizardProgress(pct, label) {
-      const safe = Math.max(0, Math.min(100, Math.round(pct)));
-      $('wizBarFill').style.width = `${safe}%`;
-      $('wizBarPct').textContent = `${safe}%`;
-      if (label) $('wizBarLabel').textContent = label;
-    }
+    function renderCurrentMoStep() {
+      $('moStepModal').classList.add('open');
 
-    function renderWizardStep() {
-      $('importWizardModal').classList.add('open');
-      renderSequenceStrip();
-
-      if (queueIndex >= queueItems.length) {
-        $('wizCounter').textContent = `Completado (${queueItems.length} / ${queueItems.length})`;
-        $('wizPresetName').textContent = 'Secuencia finalizada';
-        $('wizQuestion').textContent = 'Todos los presets aceptados fueron guardados y reemplazados en la pedalera.';
-        $('wizStatus').textContent = 'Puedes cerrar esta ventana y probar los canales en tu GE150 Max Li.';
-        $('wizTargetSelect').disabled = true;
-        $('wizSlotNumber').disabled = true;
-        $('btnWizConfirm').disabled = true;
-        $('btnWizSkip').disabled = true;
-        setWizardProgress(100, 'Completado');
+      if (moIndex >= moQueue.length) {
+        $('moStepBadge').textContent = `Completado (${moQueue.length} / ${moQueue.length})`;
+        $('moCurrentPresetTitle').textContent = 'Todos los presets cargados uno por uno';
+        $('moQuestionText').textContent = 'Secuencia finalizada. Los presets anteriores en los slots elegidos fueron reemplazados.';
+        $('moStepDetail').textContent = 'Puedes cerrar esta ventana y probar los switches A, B, C y D en la GE150 Max Li.';
+        $('moBtnAccept').disabled = true;
+        $('moBtnSkip').disabled = true;
+        $('moTargetSlotInput').disabled = true;
+        setMoBar(100, 'Secuencia A -> B -> C -> D completada');
+        refreshSwitchesAndQueueUI();
         return;
       }
 
-      const item = queueItems[queueIndex];
-      const pName = String(item.name || `PRESET_${queueIndex + 1}`).slice(0, 14);
-      const letter = CHANNELS[queueIndex % 4];
-      const nextLetter = queueIndex + 1 < queueItems.length ? CHANNELS[(queueIndex + 1) % 4] : null;
-      const defaultSlot = getDefaultSlotForStep(queueIndex, queueBank);
+      const item = moQueue[moIndex];
+      const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
+      const expectedSw = CHANNELS[moIndex % 4];
+      const expectedSlot = Math.max(1, Math.min(200, (moBaseBank - 1) * 4 + 1 + moIndex));
+      const nextSw = moIndex + 1 < moQueue.length ? CHANNELS[(moIndex + 1) % 4] : null;
+
+      moSelectedSwitch = expectedSw;
+      $('moTargetSlotInput').value = String(expectedSlot);
+      $('moTargetSlotInput').disabled = moBusy;
+      $('moBtnAccept').disabled = moBusy;
+      $('moBtnSkip').disabled = moBusy;
 
       applyPresetObjectToEditor(item);
 
-      $('wizCounter').textContent = `Paso ${queueIndex + 1} de ${queueItems.length}`;
-      $('wizPresetName').textContent = `Preset ${queueIndex + 1}: "${pName}"`;
-      $('wizQuestion').textContent = `Este va al ${letter} (Slot #${defaultSlot}). ¿Aceptas reemplazar lo que había y guardarlo?`;
-      $('wizStatus').textContent = nextLetter
-        ? `El canal ${nextLetter} está BLOQUEADO hasta que pulses "Aceptar y cargar este preset".`
-        : 'Último preset de la selección. Pulsa "Aceptar y cargar este preset" para guardarlo.';
+      $('moStepBadge').textContent = `Preset ${moIndex + 1} de ${moQueue.length}`;
+      $('moCurrentPresetTitle').textContent = `Preset en turno: "${pName}"`;
+      $('moQuestionText').textContent = `¿Seguro que deseas importar el preset "${pName}" en el switch ${expectedSw} (Slot #${expectedSlot})?`;
+      $('moStepDetail').textContent = nextSw
+        ? `Reemplazará el preset previo del Slot #${expectedSlot}. El switch ${nextSw} seguirá bloqueado hasta que aceptes este.`
+        : `Reemplazará el preset previo del Slot #${expectedSlot}. Último preset de la cola.`;
 
-      populateTargetControls(queueBank, queueIndex);
-      $('wizTargetSelect').disabled = isImportingStep;
-      $('wizSlotNumber').disabled = isImportingStep;
-      $('btnWizConfirm').disabled = isImportingStep;
-      $('btnWizSkip').disabled = isImportingStep;
-      if (!isImportingStep) setWizardProgress(15, `Listo para ${letter} (#${defaultSlot})`);
+      if (!moBusy) setMoBar(12, `Esperando aceptación para ${expectedSw} (#${expectedSlot})`);
+      refreshSwitchesAndQueueUI();
     }
 
-    function startGuidedImport(presets, bankNum = 1) {
-      const list = Array.isArray(presets) ? presets.slice(0, 4) : [];
-      if (!list.length) return;
-      queueItems = list;
-      queueBank = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
-      queueIndex = 0;
-      completedSteps = new Array(list.length).fill(null);
-      isImportingStep = false;
-      logHTML(`Iniciada secuencia de ${list.length} preset(s) con confirmación bloqueada paso a paso.`, 'log-sys');
-      renderWizardStep();
+    function openMooerStepImporter(presetsList, bankNum = 50) {
+      const arr = Array.isArray(presetsList) ? presetsList.slice(0, 4) : [];
+      if (!arr.length) return;
+      moQueue = arr;
+      moIndex = 0;
+      moBaseBank = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 50));
+      moDoneMap = {};
+      moBusy = false;
+      renderCurrentMoStep();
     }
 
     async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true) {
@@ -1359,17 +1492,17 @@
       if (!device?.opened) return;
       suppressLiveSync = true;
       try {
-        setWizardProgress(25, `Seleccionando ${formatBankName(slot)} (#${slot}) para reemplazar...`);
+        setMoBar(25, `Seleccionando ${formatBankName(slot)} (#${slot}) para reemplazar...`);
         await sendProtocolCommand(0x96, [slot & 0xFF], `Seleccionar ${formatBankName(slot)} (#${slot})`, 450);
 
         for (let i = 0; i < MODULES.length; i++) {
           await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code}`, 180);
-          setWizardProgress(28 + Math.round(((i + 1) / MODULES.length) * 38), `Escribiendo bloque ${MODULES[i].code} (${i + 1}/9)...`);
+          setMoBar(28 + Math.round(((i + 1) / MODULES.length) * 38), `Escribiendo bloque ${MODULES[i].code} (${i + 1}/9)...`);
           await sleep(140);
         }
 
         if (savePermanent) {
-          setWizardProgress(74, `Abriendo menú SAVE para reemplazar #${slot}...`);
+          setMoBar(74, `Abriendo menú SAVE para reemplazar #${slot}...`);
           await sleep(400);
           await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 550);
 
@@ -1377,79 +1510,93 @@
           for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
           for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
 
-          setWizardProgress(88, `Grabando "${name}" en memoria flash #${slot}...`);
+          setMoBar(88, `Grabando "${name}" en memoria flash #${slot}...`);
           await sleep(400);
           await sendProtocolCommand(0xC3, body, `Reemplazar y guardar #${slot} (${name})`, 900);
           await sleep(800);
         }
 
-        setWizardProgress(96, 'Verificando estado guardado en pedalera...');
+        setMoBar(96, 'Verificando estado guardado en pedalera...');
         await sendProtocolCommand(0xB0, [0x01], 'Leer preset guardado', 350);
       } finally {
         suppressLiveSync = false;
       }
     }
 
-    async function confirmCurrentGuidedPreset() {
-      if (isImportingStep || queueIndex >= queueItems.length) return;
-      if (!device?.opened) {
-        $('wizStatus').textContent = 'Conecta primero la pedalera por USB/WebHID para escribir y guardar.';
-        logHTML('Conecta la pedalera antes de aceptar y guardar el preset.', 'log-err');
-        return;
-      }
+    document.querySelectorAll('.mo-sw-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (moBusy) return;
+        const letter = btn.dataset.sw;
+        const idx = CHANNELS.indexOf(letter);
+        if (idx < moIndex) return;
+        moSelectedSwitch = letter;
+        const info = slotToBankAndSw(parseInt($('moTargetSlotInput').value, 10) || swToSlot(moBaseBank, letter));
+        const newSlot = swToSlot(info.bank, letter);
+        $('moTargetSlotInput').value = String(newSlot);
+        const item = moQueue[moIndex] || {};
+        const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
+        $('moQuestionText').textContent = `¿Seguro que deseas importar el preset "${pName}" en el switch ${letter} (Slot #${newSlot})?`;
+        refreshSwitchesAndQueueUI();
+      });
+    });
 
-      isImportingStep = true;
-      $('wizTargetSelect').disabled = true;
-      $('wizSlotNumber').disabled = true;
-      $('btnWizConfirm').disabled = true;
-      $('btnWizSkip').disabled = true;
+    $('moTargetSlotInput').addEventListener('input', () => {
+      if (moBusy) return;
+      const s = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
+      const info = slotToBankAndSw(s);
+      moSelectedSwitch = info.sw;
+      const item = moQueue[moIndex] || {};
+      const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
+      $('moQuestionText').textContent = `¿Seguro que deseas importar el preset "${pName}" en el switch ${info.sw} (Slot #${s})?`;
+      refreshSwitchesAndQueueUI();
+    });
 
-      const targetSlot = Math.max(1, Math.min(200, parseInt($('wizSlotNumber').value || $('wizTargetSelect').value, 10) || 1));
-      const pName = String(queueItems[queueIndex].name || 'MOOORIG').slice(0, 14);
-      const destLabel = formatBankName(targetSlot);
+    $('moBtnAccept').addEventListener('click', async () => {
+      if (moBusy || moIndex >= moQueue.length) return;
+      moBusy = true;
+      refreshSwitchesAndQueueUI();
+      $('moBtnAccept').disabled = true;
+      $('moBtnSkip').disabled = true;
+      $('moTargetSlotInput').disabled = true;
+
+      const targetSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
+      const info = slotToBankAndSw(targetSlot);
+      const item = moQueue[moIndex];
+      const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
 
       try {
-        $('wizStatus').textContent = `Reemplazando y guardando "${pName}" en ${destLabel} (Slot #${targetSlot})...`;
+        setMoBar(30, `Reemplazando slot #${targetSlot} (${info.bank}${info.sw})...`);
         await pushCurrentEditorToPedalSlot(targetSlot, true);
-        completedSteps[queueIndex] = `${destLabel} #${targetSlot}`;
-        setWizardProgress(100, `Guardado en ${destLabel} (#${targetSlot})`);
-        logHTML(`REGISTRO OK: "${pName}" guardado y reemplazado en ${destLabel} (Slot #${targetSlot}).`, 'log-ok');
-        queueIndex += 1;
-        await sleep(450);
-        isImportingStep = false;
-        renderWizardStep();
+        setMoBar(100, `Guardado en ${info.bank}${info.sw} (Slot #${targetSlot})`);
+        moDoneMap[moIndex] = `${info.bank}${info.sw} #${targetSlot}`;
+        logHTML(`REGISTRO OK: "${pName}" guardado y reemplazado en ${info.bank}${info.sw} (Slot #${targetSlot}).`, 'log-ok');
+        moIndex += 1;
+        await sleep(400);
+        moBusy = false;
+        renderCurrentMoStep();
       } catch (err) {
-        isImportingStep = false;
-        $('wizStatus').textContent = `Error al guardar en ${destLabel}: ${err.message}`;
-        logHTML(`ERROR al guardar "${pName}" en ${destLabel}: ${err.message}`, 'log-err');
-        $('wizTargetSelect').disabled = false;
-        $('wizSlotNumber').disabled = false;
-        $('btnWizConfirm').disabled = false;
-        $('btnWizSkip').disabled = false;
+        moBusy = false;
+        setMoBar(0, 'Error al escribir en pedalera');
+        $('moStepDetail').textContent = `Error en Slot #${targetSlot}: ${err.message || err}`;
+        logHTML(`ERROR al guardar "${pName}" en Slot #${targetSlot}: ${err.message || err}`, 'log-err');
+        refreshSwitchesAndQueueUI();
+        $('moBtnAccept').disabled = false;
+        $('moBtnSkip').disabled = false;
+        $('moTargetSlotInput').disabled = false;
       }
-    }
+    });
 
-    $('wizTargetSelect').onchange = (e) => {
-      $('wizSlotNumber').value = e.target.value;
-    };
-    $('wizSlotNumber').oninput = (e) => {
-      const s = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || 1));
-      const opt = Array.from($('wizTargetSelect').options).find(o => parseInt(o.value, 10) === s);
-      if (opt) $('wizTargetSelect').value = String(s);
-    };
+    $('moBtnSkip').addEventListener('click', () => {
+      if (moBusy || moIndex >= moQueue.length) return;
+      moDoneMap[moIndex] = 'OMITIDO';
+      moIndex += 1;
+      renderCurrentMoStep();
+    });
 
-    $('btnWizConfirm').onclick = confirmCurrentGuidedPreset;
-    $('btnWizSkip').onclick = () => {
-      if (isImportingStep || queueIndex >= queueItems.length) return;
-      completedSteps[queueIndex] = 'OMITIDO';
-      queueIndex += 1;
-      renderWizardStep();
-    };
-    $('btnWizCancel').onclick = () => {
-      isImportingStep = false;
-      $('importWizardModal').classList.remove('open');
-      logHTML('Secuencia de importación cancelada por el usuario.', 'log-sys');
-    };
+    $('moBtnCancel').addEventListener('click', () => {
+      if (moBusy) return;
+      $('moStepModal').classList.remove('open');
+    });
 
     async function toggleSelectedModule() {
       if (!device?.opened) return;
@@ -1629,7 +1776,8 @@
           const seq = parseInt(p.seq || 0, 10);
           if (seq > 0 && seq === lastHandledSeq) return;
           if (seq > 0) lastHandledSeq = seq;
-          startGuidedImport(p.presets.slice(0, 4), p.bank || 1);
+          window.pendingMooerigAiBank = p;
+          openMooerStepImporter(p.presets.slice(0, 4), p.bank || 50);
         } else if (ev.data.type === 'REQUEST_HID_STATUS') {
           emitConnectionState();
         }
@@ -1681,9 +1829,7 @@
       if (!files.length) return;
       try {
         const parsedList = [];
-        for (const f of files) {
-          parsedList.push(JSON.parse(await f.text()));
-        }
+        for (const f of files) parsedList.push(JSON.parse(await f.text()));
         const presets = parseUploadedPresets(parsedList);
         if (!presets.length) {
           logHTML('No se encontraron presets válidos en los JSON seleccionados.', 'log-err');
@@ -1692,7 +1838,7 @@
         }
         const startBank = Math.floor((currentSlot - 1) / 4) + 1;
         logHTML(`Cargados ${presets.length} preset(s) desde ${files.length} archivo(s) JSON.`, 'log-ok');
-        startGuidedImport(presets, startBank);
+        openMooerStepImporter(presets, startBank);
       } catch (err) {
         logHTML(`Error al leer JSON: ${err.message}`, 'log-err');
       }
