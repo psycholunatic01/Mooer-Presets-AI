@@ -165,7 +165,7 @@
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #38bdf8, #2dd4bf, #c084fc);
-      transition: width 0.22s ease;
+      transition: width 0.3s ease;
     }
     .preset-progress-fill.done {
       background: linear-gradient(90deg, #22c55e, #4ade80);
@@ -552,7 +552,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Sincronización instantánea por evento (RX 02..0A) · Carga segura 1 a 1 con barras de progreso</p>
+        <p class="brand-sub">Carga lenta y estrictamente 1 a 1 · Pausas amplias para proteger la memoria de la pedalera</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -563,14 +563,14 @@
           <div id="aiBridgeText" style="font-size:0.92rem; font-weight:800; color:#f8fafc; margin-top:2px;">--</div>
         </div>
         <div class="btn-row">
-          <button id="btnApplyAiTransfer" type="button" class="btn-save">Cargar 1 a 1 en pedalera</button>
+          <button id="btnApplyAiTransfer" type="button" class="btn-save">Cargar 1 a 1 lento</button>
           <button id="btnDismissAiTransfer" type="button" class="btn-clear">Ocultar</button>
         </div>
       </div>
 
       <div id="safeQueuePanel" class="safe-queue-panel">
         <div class="safe-queue-head">
-          <span id="safeQueueTitle" class="safe-queue-title">Carga segura paso a paso (1 preset a la vez)</span>
+          <span id="safeQueueTitle" class="safe-queue-title">Carga lenta 1 a 1 (un preset cada vez)</span>
           <span id="safeQueueMeta" class="safe-queue-meta">0%</span>
         </div>
         <div id="safeQueueBars"></div>
@@ -668,7 +668,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo (carga segura 1 a 1 para proteger la GE150 Max Li).</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo · Modo lento y seguro 1 a 1 activado.</div>
       </div>
     </section>
   </main>
@@ -1121,6 +1121,7 @@
     let tapBlinkTimer = null;
     let isDraggingDial = false;
     let isWritingQueue = false;
+    let lastHandledSeq = 0;
     let pendingAiPayload = null;
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
@@ -1186,7 +1187,7 @@
       if (!panel || !barsWrap) return;
 
       panel.classList.add('visible');
-      titleEl.textContent = `Carga segura 1 a 1 → Banco ${bankNum} (${items.length} preset${items.length > 1 ? 's' : ''})`;
+      titleEl.textContent = `Carga lenta 1 a 1 → Banco ${bankNum} (${items.length} preset${items.length > 1 ? 's' : ''}, pausas de seguridad)`;
       metaEl.textContent = `0/${items.length} listos`;
 
       barsWrap.innerHTML = items.map((item, idx) => {
@@ -1653,7 +1654,7 @@
       emitConnectionState();
     }
 
-    async function sendProtocolCommand(opcode, data, label) {
+    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 110) {
       if (!device || !device.opened) return;
       const frame = encodeFrame(opcode, data);
       const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
@@ -1664,9 +1665,12 @@
         report[0] = chunk.length;
         report.set(chunk, 1);
         await device.sendReport(reportId, report);
+        if (offset + 63 < frame.length) {
+          await sleep(45);
+        }
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
-      await sleep(35);
+      await sleep(stepPauseMs);
     }
 
     function encodeSpecWord(spec, val) {
@@ -1725,26 +1729,31 @@
 
       if (device?.opened) {
         for (let i = 0; i < MODULES.length; i++) {
-          await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Enviar ${MODULES[i].code} a #${slot}`);
+          await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Enviar ${MODULES[i].code} a #${slot}`, 130);
           if (progressCb) {
-            const pct = 20 + Math.round(((i + 1) / MODULES.length) * 45);
-            progressCb(pct, `Enviando bloque ${MODULES[i].code}...`);
+            const pct = 15 + Math.round(((i + 1) / MODULES.length) * 45);
+            progressCb(pct, `Bloque ${MODULES[i].code} (${i + 1}/9)...`);
           }
-          await sleep(45);
+          await sleep(140);
         }
         if (savePermanent) {
           const body = [slot & 0xFF];
           for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
           for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
-          if (progressCb) progressCb(75, 'Preparando guardado en flash...');
-          await sendProtocolCommand(0xB4, [0x05, 0x00], 'Preparar guardado');
-          await sleep(160);
-          if (progressCb) progressCb(88, `Guardando #${slot} (${name})...`);
-          await sendProtocolCommand(0xC3, body, `Guardar preset #${slot} (${name})`);
-          await sleep(220);
+
+          if (progressCb) progressCb(72, 'Pausa antes de preparar guardado...');
+          await sleep(350);
+          await sendProtocolCommand(0xB4, [0x05, 0x00], 'Preparar guardado', 300);
+
+          if (progressCb) progressCb(84, `Escribiendo en flash #${slot} (${name})...`);
+          await sleep(350);
+          await sendProtocolCommand(0xC3, body, `Guardar preset #${slot} (${name})`, 450);
+
+          if (progressCb) progressCb(93, 'Esperando confirmación de memoria...');
+          await sleep(550);
         }
-        await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset');
-        if (progressCb) progressCb(96, 'Sincronizando estado...');
+        await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 200);
+        if (progressCb) progressCb(97, 'Sincronización lista');
       }
     }
 
@@ -1766,6 +1775,7 @@
 
         initSafeQueueBars(list, bankNum);
 
+        // Estrictamente uno por uno y lento para evitar reinicios en la GE150 Max Li
         for (let i = 0; i < list.length; i++) {
           const item = list[i];
           const chLet = CHANNELS[i] || 'A';
@@ -1774,28 +1784,30 @@
             : (startSlot + i);
           const pName = String(item.name || 'MOOORIG').slice(0, 14);
 
-          $('safeQueueMeta').textContent = `Preset ${i + 1} de ${list.length} · ${bankNum}${chLet} (#${destSlot})`;
-          updateSafeQueueItem(i, bankNum, pName, 10, `Preparando ${bankNum}${chLet}...`, false);
+          $('safeQueueMeta').textContent = `Turno ${i + 1} de ${list.length} · ${bankNum}${chLet} (#${destSlot}) · Modo lento`;
+          updateSafeQueueItem(i, bankNum, pName, 8, `Preparando ${bankNum}${chLet}...`, false);
 
           applyPresetObjectToEditor(item);
           setDisplayedPreset(destSlot);
-          await sleep(180);
+          await sleep(450);
 
           await pushCurrentEditorToPedalSlot(destSlot, true, (pct, statusMsg) => {
             updateSafeQueueItem(i, bankNum, pName, pct, statusMsg, false);
           });
 
-          await sleep(250);
+          await sleep(550);
           updateSafeQueueItem(i, bankNum, pName, 100, `Guardado seguro en ${bankNum}${chLet}`, true);
           $('safeQueueMeta').textContent = `${i + 1}/${list.length} listos`;
 
           if (i < list.length - 1) {
-            await sleep(550);
+            const nextCh = CHANNELS[i + 1] || '';
+            updateSafeQueueItem(i, bankNum, pName, 100, `Guardado en ${bankNum}${chLet} · Descanso antes de ${bankNum}${nextCh}...`, true);
+            await sleep(1600);
           }
         }
 
-        $('safeQueueMeta').textContent = `Completado (${list.length}/${list.length} al 100%)`;
-        logHTML(`Carga segura 1 a 1 completada en Banco ${bankNum} (${list.length} preset${list.length > 1 ? 's' : ''}).`, 'log-ok');
+        $('safeQueueMeta').textContent = `Completado lento (${list.length}/${list.length} al 100%)`;
+        logHTML(`Carga lenta 1 a 1 completada en Banco ${bankNum} (${list.length} preset${list.length > 1 ? 's' : ''}).`, 'log-ok');
       } finally {
         isWritingQueue = false;
       }
@@ -1803,6 +1815,10 @@
 
     function handleIncomingAiPayload(payload) {
       if (!payload || !Array.isArray(payload.presets) || payload.presets.length === 0) return;
+      const seqNum = parseInt(payload.seq || 0, 10);
+      if (seqNum > 0 && seqNum === lastHandledSeq) return;
+      if (seqNum > 0) lastHandledSeq = seqNum;
+
       pendingAiPayload = payload;
       const banner = $('aiBridgeBanner');
       const txt = $('aiBridgeText');
@@ -1818,7 +1834,7 @@
       banner.classList.add('visible');
       logHTML(`Recibido desde MoooRig AI: ${txt.textContent}`, 'log-ok');
 
-      if (device && device.opened) {
+      if (device && device.opened && !isWritingQueue) {
         runOneByOneBankTransfer(payload);
       }
     }
@@ -2112,9 +2128,9 @@
       const parsed = JSON.parse(await file.text());
       applyPresetObjectToEditor(parsed);
       for (let i = 0; i < MODULES.length; i++) {
-        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`);
+        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`, 130);
       }
-      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset');
+      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 200);
       logHTML(`Preset importado desde ${file.name}.`, 'log-ok');
     };
 
