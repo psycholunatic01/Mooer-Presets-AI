@@ -1917,7 +1917,7 @@
     renderChain();
     renderMiniEditor();
     restartTapBlink();
-    (function() {
+ (function() {
   function mooerigIsConnected() {
     try {
       if (typeof device !== 'undefined' && device && device.opened) return true;
@@ -1961,52 +1961,75 @@
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function mooerigFillEditorFromPreset(presetItem, targetSlot) {
-    if (!presetItem) return;
+  function mooerigApplyPresetData(presetObj, slotZeroBased) {
+    if (!presetObj) return;
+    const cleanName = String(presetObj.name || 'MOOORIG').slice(0, 14);
+
+    if (typeof presets !== 'undefined' && Array.isArray(presets) && presets[slotZeroBased]) {
+      presets[slotZeroBased].name = cleanName.padEnd(14, ' ');
+      if (Array.isArray(presetObj.modules)) {
+        presets[slotZeroBased].modules = JSON.parse(JSON.stringify(presetObj.modules));
+      }
+    }
+
+    if (typeof currentPreset !== 'undefined' && currentPreset) {
+      currentPreset.name = cleanName.padEnd(14, ' ');
+      if (Array.isArray(presetObj.modules)) {
+        currentPreset.modules = JSON.parse(JSON.stringify(presetObj.modules));
+      }
+    }
 
     const nameInput =
-      document.querySelector('input[placeholder*="Nombre del preset"]') ||
       document.querySelector('#presetNameInput') ||
+      document.querySelector('input[placeholder*="Nombre"]') ||
       document.querySelector('input[type="text"]');
-    if (nameInput && presetItem.name) {
-      nameInput.value = String(presetItem.name).slice(0, 14);
+    if (nameInput) {
+      nameInput.value = cleanName;
       nameInput.dispatchEvent(new Event('input', { bubbles: true }));
       nameInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    const slotInput =
-      document.querySelector('#slotInput') ||
-      document.querySelector('input[type="number"]');
-    if (slotInput && targetSlot) {
-      slotInput.value = String(targetSlot);
-      slotInput.dispatchEvent(new Event('input', { bubbles: true }));
-      slotInput.dispatchEvent(new Event('change', { bubbles: true }));
+    if (typeof renderAll === 'function') {
+      try { renderAll(); } catch (e) {}
+    } else {
+      if (typeof renderChain === 'function') try { renderChain(); } catch (e) {}
+      if (typeof renderMiniEditor === 'function') try { renderMiniEditor(); } catch (e) {}
     }
-
-    try {
-      if (typeof applyPresetObjectToEditor === 'function') {
-        applyPresetObjectToEditor(presetItem);
-      } else if (typeof loadPresetData === 'function') {
-        loadPresetData(presetItem);
-      }
-    } catch (e) {}
   }
 
-  async function mooerigTriggerSaveForSlot(targetSlot) {
-    try {
-      if (typeof pushCurrentEditorToPedalSlot === 'function') {
-        await pushCurrentEditorToPedalSlot(targetSlot, true);
-        return;
-      }
-    } catch (e) {}
+  async function mooerigDirectWriteSlot(presetObj, bankNum, channelIndex) {
+    const b = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
+    const ch = Math.max(0, Math.min(3, parseInt(channelIndex, 10) || 0));
+    const slotZeroBased = (b - 1) * 4 + ch;
+    const slotOneBased = slotZeroBased + 1;
+    const chLetter = ['A', 'B', 'C', 'D'][ch];
 
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const saveBtn = buttons.find((b) => {
-      const t = (b.innerText || b.textContent || '').trim().toLowerCase();
-      return t.includes('guardar en slot') || t.includes('importar preset') || t.includes('enviar');
-    });
-    if (saveBtn) {
-      saveBtn.click();
+    if (typeof selectSlot === 'function') {
+      try { await selectSlot(slotZeroBased); } catch (e) {}
+    } else if (typeof currentSlot !== 'undefined') {
+      try { currentSlot = slotZeroBased; } catch (e) {}
+    }
+
+    mooerigApplyPresetData(presetObj, slotZeroBased);
+    await mooerigSleep(80);
+
+    if (typeof sendPresetToSlot === 'function') {
+      await sendPresetToSlot(slotZeroBased, true);
+    } else if (typeof writePresetToPedal === 'function') {
+      await writePresetToPedal(slotZeroBased, true);
+    } else if (typeof savePresetToDevice === 'function') {
+      await savePresetToDevice(slotZeroBased, true);
+    } else {
+      const buttons = Array.from(document.querySelectorAll('button'));
+      const saveBtn = buttons.find((btn) => {
+        const t = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+        return t.includes('guardar en slot') || t.includes('guardar') || t.includes('enviar') || t.includes('write');
+      });
+      if (saveBtn) saveBtn.click();
+    }
+
+    if (typeof logHTML === 'function') {
+      logHTML(`Guardado directo en ${b}${chLetter} (slot #${slotOneBased})`, 'log-ok');
     }
   }
 
@@ -2015,20 +2038,18 @@
     mooerigEmitConnectionState();
 
     if (!mooerigIsConnected()) {
-      console.warn('MoooRig: pedalera no conectada en WebHID.');
+      if (typeof logHTML === 'function') {
+        logHTML('No se puede guardar: la pedalera no está conectada en WebHID.', 'log-err');
+      }
       return;
     }
 
     const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
-    const startSlot = (bankNum - 1) * 4 + 1;
     const list = payload.presets.slice(0, 4);
 
-    for (let i = 0; i < list.length; i++) {
-      const slotNum = startSlot + i;
-      mooerigFillEditorFromPreset(list[i], slotNum);
-      await mooerigSleep(90);
-      await mooerigTriggerSaveForSlot(slotNum);
-      await mooerigSleep(160);
+    for (let ch = 0; ch < list.length; ch++) {
+      await mooerigDirectWriteSlot(list[ch], bankNum, ch);
+      await mooerigSleep(240);
     }
   }
 
