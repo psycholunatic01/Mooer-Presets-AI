@@ -11,37 +11,164 @@ st.set_page_config(page_title="MoooRig AI - Ge 150 Max Li", layout="wide")
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,700;1,700&family=Syne:wght@800&display=swap');
+
+@keyframes ledTrailCycle {
+    0% {
+        text-shadow:
+            0 0 10px rgba(56, 189, 248, 0.85),
+            6px 5px 18px rgba(56, 189, 248, 0.65),
+            12px 9px 28px rgba(192, 132, 252, 0.25);
+        transform: translateX(0px);
+    }
+    25% {
+        text-shadow:
+            0 0 12px rgba(192, 132, 252, 0.85),
+            -6px 6px 20px rgba(192, 132, 252, 0.70),
+            -12px 10px 30px rgba(45, 212, 191, 0.28);
+        transform: translateX(2px);
+    }
+    50% {
+        text-shadow:
+            0 0 12px rgba(45, 212, 191, 0.85),
+            7px -4px 20px rgba(45, 212, 191, 0.68),
+            14px -7px 30px rgba(163, 230, 53, 0.25);
+        transform: translateX(0px);
+    }
+    75% {
+        text-shadow:
+            0 0 12px rgba(163, 230, 53, 0.85),
+            -6px -5px 20px rgba(163, 230, 53, 0.68),
+            -12px -9px 30px rgba(250, 204, 21, 0.25);
+        transform: translateX(-2px);
+    }
+    100% {
+        text-shadow:
+            0 0 10px rgba(56, 189, 248, 0.85),
+            6px 5px 18px rgba(56, 189, 248, 0.65),
+            12px 9px 28px rgba(192, 132, 252, 0.25);
+        transform: translateX(0px);
+    }
+}
+
+@keyframes ledButtonGlow {
+    0% {
+        box-shadow:
+            0 0 14px rgba(56, 189, 248, 0.55),
+            0 0 26px rgba(192, 132, 252, 0.28);
+        border-color: rgba(56, 189, 248, 0.85);
+    }
+    33% {
+        box-shadow:
+            0 0 16px rgba(45, 212, 191, 0.65),
+            0 0 28px rgba(163, 230, 53, 0.32);
+        border-color: rgba(45, 212, 191, 0.88);
+    }
+    66% {
+        box-shadow:
+            0 0 16px rgba(192, 132, 252, 0.65),
+            0 0 28px rgba(56, 189, 248, 0.35);
+        border-color: rgba(192, 132, 252, 0.88);
+    }
+    100% {
+        box-shadow:
+            0 0 14px rgba(56, 189, 248, 0.55),
+            0 0 26px rgba(192, 132, 252, 0.28);
+        border-color: rgba(56, 189, 248, 0.85);
+    }
+}
+
+@keyframes lavaLampFlow {
+    0% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
 .stApp {
     background: radial-gradient(circle at 18% 20%, rgba(168, 85, 247, 0.22), transparent 38%),
                 radial-gradient(circle at 82% 25%, rgba(56, 189, 248, 0.18), transparent 40%),
                 #0b0f19;
 }
+
 .hero-title {
-    font-size: 2.4rem;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #ff7eb3, #7afcff, #ffe66d);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 0.2rem;
+    font-family: 'Syne', 'Chakra Petch', sans-serif;
+    font-size: 3.45rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    color: #f8fafc;
+    margin-bottom: 0.35rem;
+    animation: ledTrailCycle 7.5s ease-in-out infinite;
 }
+
 .hero-sub {
     color: #94a3b8;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     margin-bottom: 1.2rem;
 }
-/* Barra de compensación de volumen mejorada */
+
+.led-section-heading {
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+.led-section-text {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #e2e8f0;
+}
+
+.lava-bar {
+    height: 4px;
+    width: 100%;
+    margin-top: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #2dd4bf, #a3e635, #38bdf8);
+    background-size: 260% 260%;
+    animation: lavaLampFlow 6s ease-in-out infinite;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+}
+
+/* Boton principal Generar preset sin rojo, con estetica de titulo y luces LED */
+div.stButton > button[kind="primary"] {
+    font-family: 'Syne', 'Chakra Petch', sans-serif !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.03em !important;
+    padding: 0.65rem 1.4rem !important;
+    color: #06101d !important;
+    background: linear-gradient(120deg, #7dd3fc 0%, #5eead4 50%, #d8b4fe 100%) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.85) !important;
+    border-radius: 12px !important;
+    animation: ledButtonGlow 5.5s ease-in-out infinite !important;
+    transition: transform 0.16s ease, filter 0.16s ease !important;
+}
+
+div.stButton > button[kind="primary"]:hover {
+    transform: translateY(-2px) scale(1.015) !important;
+    filter: brightness(1.08) !important;
+}
+
+/* Barra de compensacion de volumen mejorada */
 div[data-testid="stSlider"] > div > div > div > div {
-    background: linear-gradient(90deg, #38bdf8 0%, #22c55e 50%, #f59e0b 100%) !important;
+    background: linear-gradient(90deg, #38bdf8 0%, #2dd4bf 50%, #c084fc 100%) !important;
     height: 8px !important;
     border-radius: 999px !important;
 }
 div[data-testid="stSlider"] [role="slider"] {
     background-color: #f8fafc !important;
-    border: 3px solid #22c55e !important;
+    border: 3px solid #38bdf8 !important;
     width: 20px !important;
     height: 20px !important;
-    box-shadow: 0 0 12px rgba(34, 197, 94, 0.75) !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.8) !important;
 }
 .comp-badge {
     display: flex;
@@ -61,9 +188,7 @@ div[data-testid="stSlider"] [role="slider"] {
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 
-# Catálogo amplio de referencias aleatorias (prompt, etiqueta_corta, rol)
 RANDOM_CATALOG = [
-    # Rock & derivados
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
     ("Hard rock ochentero tipo Van Halen con presencia", "VH HARD RK", "crunch"),
     ("Rock progresivo estilo Pink Floyd con espacialidad", "FLOYD PROG", "ambient"),
@@ -71,25 +196,20 @@ RANDOM_CATALOG = [
     ("Rock en español estilo Soda Stereo / Cerati", "SODA CLEAN", "clean"),
     ("Rock argentino tipo Spinetta / Charly con calidez", "SPINETTA", "blues"),
     ("Surf rock brillante con spring reverb", "SURF SPRNG", "surf"),
-    # Metal & Djent
     ("Thrash metal agresivo estilo Metallica / Megadeth", "THRASH MTL", "heavy"),
     ("Metal melódico y solos estilo Avenged Sevenfold", "A7X METAL", "heavy"),
     ("Metal progresivo técnico estilo Dream Theater / Gojira", "PROG METAL", "djent"),
     ("Djent moderno y graves definidos estilo Periphery / Meshuggah", "DJENT CORE", "djent"),
     ("Doom / stoner metal pesado y denso", "STONER DOOM", "doom"),
-    # Blues, Country & Raíces
     ("Texas blues eléctrico estilo Stevie Ray Vaughan", "SRV BLUES", "blues"),
     ("Blues rock moderno expresivo estilo John Mayer / Bonamassa", "BLUES ROCK", "blues"),
     ("Country / bluegrass limpio y ágil estilo Brad Paisley", "COUNTRY TW", "country"),
-    # Jazz, Fusión & Gypsy Jazz
     ("Jazz tradicional cálido estilo Wes Montgomery / Jim Hall", "JAZZ WARM", "jazz"),
     ("Jazz fusión articulado estilo Guthrie Govan / Scott Henderson", "FUSION LD", "fusion"),
     ("Gypsy jazz manouche estilo Django Reinhardt", "GYPSY JAZZ", "acoustic"),
-    # Funk, Soul, R&B & Neo-Soul
     ("Funk limpio percusivo estilo Nile Rodgers / Cory Wong", "FUNK GROOVE", "funk"),
     ("Neo-soul y R&B suave estilo Tom Misch / Mateus Asato", "NEOSOUL RB", "neosoul"),
     ("Reggae / ska limpio con offbeat y calidez", "REGGAE DUB", "reggae"),
-    # Virtuosos & Acústica
     ("Shred y guitarra instrumental estilo Satriani / Vai", "SHRED LEAD", "lead"),
     ("Flamenco y acústica expresiva estilo Paco de Lucía", "FLAMENCO", "acoustic"),
     ("Fingerstyle moderno y folclor latinoamericano cálido", "FOLK LATAM", "acoustic"),
@@ -101,6 +221,18 @@ if "placeholder_idx" not in st.session_state:
     st.session_state["placeholder_idx"] = random.randint(0, len(DYNAMIC_PLACEHOLDERS) - 1)
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
+
+
+def lava_title(text: str):
+    st.markdown(
+        f"""
+        <div class="led-section-heading">
+            <div class="led-section-text">{text}</div>
+            <div class="lava-bar"></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def estimate_wav_rms_db(audio_bytes: bytes):
@@ -139,19 +271,14 @@ def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
 def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
     txt = (prompt_text or "").lower()
 
-    # Metal & Djent
     if any(k in txt for k in ["djent", "meshuggah", "periphery", "animals as leaders", "tesseract", "gojira"]):
         return "djent"
     if any(k in txt for k in ["doom", "stoner", "fuzz", "queens of the stone", "kyuss"]):
         return "doom"
     if any(k in txt for k in ["metal", "thrash", "avenged", "metallica", "megadeth", "slayer", "pantera", "dream theater", "opeth", "killswitch", "trivium"]):
         return "heavy"
-
-    # Virtuosos / Lead
     if any(k in txt for k in ["shred", "vai", "satriani", "malmsteen", "gilbert", "solo", "lead", "guthrie", "fusion", "fusión"]):
         return "fusion" if any(k in txt for k in ["fusion", "fusión", "guthrie", "henderson", "mclaughlin"]) else "lead"
-
-    # Jazz & Neo-soul
     if any(k in txt for k in ["jazz", "bebop", "montgomery", "metheny", "bossa", "manouche", "django"]):
         return "jazz"
     if any(k in txt for k in ["neo-soul", "neosoul", "r&b", "tom misch", "mateus asato", "isaiah sharkey"]):
@@ -160,14 +287,10 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
         return "funk"
     if any(k in txt for k in ["reggae", "ska", "dub"]):
         return "reggae"
-
-    # Acústica, Flamenco, Folclor & Country
     if any(k in txt for k in ["acust", "acúst", "flamenco", "paco", "clásica", "clasica", "fingerstyle", "bolero", "tango", "vallenato", "folclor"]):
         return "acoustic"
     if any(k in txt for k in ["country", "bluegrass", "brad paisley", "chet atkins", "folk"]):
         return "country"
-
-    # Blues & Rock
     if any(k in txt for k in ["blues", "srv", "stevie ray", "mayer", "bonamassa", "clapton", "gary moore", "bb king"]):
         return "blues"
     if any(k in txt for k in ["surf", "dick dale"]):
@@ -286,7 +409,7 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
                 lead_boost = 4 if role in ("lead", "fusion") else 0
                 vals[5] = clamp_val(vals[5] - 6 + lead_boost - delta * 0.6 - audio_offset * 0.5)
 
-        else:  # blues / crunch
+        else:
             if i == 2 and len(vals) >= 6:
                 vals[5] = clamp_val(vals[5] + 5 + delta * 0.5 + audio_offset * 0.5)
 
@@ -300,7 +423,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
 
 
 def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None) -> list:
-    txt = (prompt_text or "").lower()
     primary_role = detect_role_from_prompt(prompt_text, measured_db)
 
     if is_random:
@@ -575,6 +697,7 @@ st.markdown(
 tab1, tab2 = st.tabs(["1. IA de Presets & Audio", "2. Mooerig Studio V2 (WebHID)"])
 
 with tab1:
+    lava_title("Búsqueda y configuración del tono")
     c1, c_dice, c2 = st.columns([2.6, 0.45, 1.35])
     with c1:
         current_placeholder = DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]]
@@ -598,6 +721,7 @@ with tab1:
             index=0,
         )
 
+    lava_title("Guitarra y compensación de volumen")
     g_col, b_col = st.columns([1.45, 1.55])
     with g_col:
         guitar_val = st.text_input(
@@ -617,10 +741,10 @@ with tab1:
             comp_color = "#38bdf8"
         elif balance_val >= 0:
             comp_label = "Balance equilibrado entre estilos"
-            comp_color = "#22c55e"
+            comp_color = "#2dd4bf"
         else:
             comp_label = "Prioridad de salida en Metal / Djent / Lead"
-            comp_color = "#f59e0b"
+            comp_color = "#c084fc"
 
         st.markdown(
             f"""
@@ -632,7 +756,7 @@ with tab1:
             unsafe_allow_html=True,
         )
 
-    st.markdown("#### Muestra de audio (opcional): graba ahora o sube desde tus documentos")
+    lava_title("Muestra de audio (opcional): graba ahora o sube desde tus documentos")
     a1, a2 = st.columns(2)
     with a1:
         rec_audio = st.audio_input("Grabar muestra de audio")
@@ -669,6 +793,7 @@ with tab1:
         run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
 
     if "generated_presets" in st.session_state:
+        lava_title("Presets generados")
         presets = st.session_state["generated_presets"]
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
         st.success(f"Generado: {', '.join(resumen_items)}")
@@ -703,4 +828,5 @@ with tab1:
             )
 
 with tab2:
+    lava_title("Conexión WebHID y carga de presets")
     st.info("Usa el editor HTML de Mooerig Studio V2 para enviar por WebHID y cargar los archivos .json descargados.")
