@@ -573,7 +573,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Perillas exactas por modelo (FX · DS · AMP · CAB · NS · EQ · MOD · DLY · REV) · Tap Tempo · Control CTRL</p>
+        <p class="brand-sub">Sincronización instantánea por evento (RX 02..0A · 2A · 34) · Sin reinicio de 5 segundos</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -590,7 +590,7 @@
           <button id="btnConnect" class="btn-connect">Conectar pedalera</button>
           <button id="btnConnectAll" class="btn-all">Todos los dispositivos</button>
           <button id="btnDisconnect" class="btn-disc" disabled>Desconectar</button>
-          <button id="btnSyncNow" class="btn-read" disabled>Sincronizar ahora</button>
+          <button id="btnSyncNow" class="btn-read" disabled>Leer estado ahora</button>
           <button id="btnPrev" class="btn-nav" disabled>&larr; Anterior</button>
           <input id="slotInput" class="slot-box" type="number" min="1" max="200" value="1" disabled>
           <button id="btnNext" class="btn-nav" disabled>Siguiente &rarr;</button>
@@ -618,7 +618,7 @@
               <option value="off">Apagar seleccionados</option>
               <option value="on">Encender seleccionados</option>
             </select>
-            <span id="ctrlSummaryText" style="font-size:0.74rem; color:#94a3b8;">Azul: normal · Rosa: prender/apagar</span>
+            <span id="ctrlSummaryText" style="font-size:0.74rem; color:#94a3b8;">Azul: normal · Rosa: CTRL activo</span>
           </div>
 
           <div class="mini-cab-box">
@@ -706,13 +706,13 @@
             <button id="btnSendRhythm" class="btn-nav" disabled>Aplicar ritmo</button>
           </div>
           <div class="btn-row">
-            <span id="autoSyncStatus" style="font-size:0.8rem; color:#94a3b8;">Auto-actualización de bloques desactivada para captura manual.</span>
+            <span id="autoSyncStatus" style="font-size:0.8rem; color:#4ade80;">Sincronización por evento en tiempo real (sin temporizador de 5s).</span>
           </div>
         </div>
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo (sin auto-actualización de bloques). Conecta la GE150 Max Li para comenzar.</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo (sincronización instantánea por evento). Conecta la GE150 Max Li.</div>
       </div>
     </section>
   </main>
@@ -1167,7 +1167,7 @@
     let isDraggingDial = false;
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
-    // CTRL: azul = normal (desactivado), rosa = activar/desactivar bloques en el preset
+    // CTRL: azul = normal (desactivado), rosa = modo CTRL activo / editando bloques
     let ctrlPinkActive = false;
     let ctrlActionMode = 'off';
     let ctrlSelectedBlocks = [false, false, false, false, false, false, false, true, false];
@@ -1269,12 +1269,16 @@
       }
     }
 
-    function setModuleEnabledManual(modIdx, enabled) {
+    function setModuleEnabledLive(modIdx, enabled, sourceLabel = '') {
       if (modIdx < 0 || modIdx >= MODULES.length) return;
-      modStates[modIdx].enabled = Boolean(enabled);
+      const boolVal = Boolean(enabled);
+      modStates[modIdx].enabled = boolVal;
       renderChain();
       renderCtrlMiniCabin();
       if (!isDraggingDial) renderMiniEditor();
+      if (sourceLabel) {
+        logHTML(`SYNC [${MODULES[modIdx].code}] &rarr; ${boolVal ? 'ACTIVO' : 'APAGADO'} (${sourceLabel})`, 'log-ok');
+      }
     }
 
     function renderCtrlMiniCabin() {
@@ -1292,7 +1296,7 @@
 
       swBtn.classList.toggle('is-blue', !ctrlPinkActive);
       swBtn.classList.toggle('is-pink', ctrlPinkActive);
-      swBtn.textContent = ctrlPinkActive ? 'CTRL · ROSA (EDIT/ON-OFF)' : 'CTRL · AZUL (NORMAL)';
+      swBtn.textContent = ctrlPinkActive ? 'CTRL · ROSA (CTRL ACTIVO)' : 'CTRL · AZUL (NORMAL)';
 
       selAct.value = ctrlActionMode;
 
@@ -1787,7 +1791,7 @@
       if (!device?.opened) return;
       const mod = MODULES[selectedModIdx];
       const nextState = !modStates[selectedModIdx].enabled;
-      setModuleEnabledManual(selectedModIdx, nextState);
+      setModuleEnabledLive(selectedModIdx, nextState, 'App Web');
       await sendProtocolCommand(mod.writeOp, buildModulePayload(selectedModIdx), `${mod.code} ${nextState ? 'ON' : 'OFF'}`);
     }
 
@@ -1796,6 +1800,25 @@
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
       await sendProtocolCommand(0x8C, [0x01], 'Leer ritmo');
       await sendProtocolCommand(0x31, [0x01], 'Leer ajustes globales');
+    }
+
+    function syncChainStatesFromPresetDump(data) {
+      if (!Array.isArray(data) || data.length < 9) return;
+      for (let start = 0; start <= data.length - 9; start++) {
+        const candidate = [];
+        let allBool = true;
+        for (let i = 0; i < 9; i++) {
+          const b = data[start + i];
+          if (b !== 0 && b !== 1) { allBool = false; break; }
+          candidate.push(b);
+        }
+        if (allBool) {
+          for (let i = 0; i < 9; i++) {
+            modStates[i].enabled = Boolean(candidate[i]);
+          }
+          return;
+        }
+      }
     }
 
     function syncSystemFromPedal(opcode, data) {
@@ -1826,11 +1849,15 @@
       }
     }
 
-    function applyOpcodePayload(opcode, data) {
+    async function applyOpcodePayload(opcode, data) {
       if (opcode === 0x16 && data.length > 0) {
+        // Cambio de preset desde la pedalera
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
+        ctrlPinkActive = false;
+        ctrlSavedBaseEnabled = null;
         setDisplayedPreset(slot);
+        await sendProtocolCommand(0xB0, [0x01], `Sincronizar cambio a #${slot}`);
       } else if (opcode === 0x17 && data.length > 0) {
         const extracted = extractPresetName(data);
         if (extracted) setPresetNameDisplay(extracted);
@@ -1842,8 +1869,29 @@
         }
         const pName = extractPresetName(data);
         if (pName) setPresetNameDisplay(pName);
+        syncChainStatesFromPresetDump(data);
+      } else if (opcode === 0x2A && data.length >= 9) {
+        // RX [2A]: seleccion de bloques CTRL con SELECT -> pasa a ROSA
+        for (let i = 0; i < 9; i++) {
+          ctrlSelectedBlocks[i] = Boolean(data[i]);
+        }
+        ctrlPinkActive = true;
+        const selectedNames = MODULES.filter((_, i) => ctrlSelectedBlocks[i]).map(m => m.code);
+        logHTML(`CTRL ROSA [2A] &rarr; bloques asignados: ${selectedNames.length ? selectedNames.join(', ') : 'ninguno'}`, 'log-ok');
+      } else if (opcode === 0x34 && data.length >= 1) {
+        // RX [34]: 1F = entrar menu CTRL, 05 = volver a cadena con AZUL encendido
+        if (data[0] === 0x1F) {
+          logHTML('PEDALERA [34 1F] &rarr; menú CTRL abierto', 'log-sys');
+        } else if (data[0] === 0x05) {
+          ctrlPinkActive = false;
+          logHTML('PEDALERA [34 05] &rarr; regreso a cadena (CTRL AZUL)', 'log-ok');
+        }
       } else if (opcode >= 0x02 && opcode <= 0x0A && data.length >= 1) {
+        // RX [02..0A]: encendido/apagado o giro de perilla/modelo en tiempo real
         const mIdx = opcode - 0x02;
+        if (data[0] === 0 || data[0] === 1) {
+          setModuleEnabledLive(mIdx, Boolean(data[0]), 'Pedalera');
+        }
         if (data.length >= 3) {
           const mNum = readUint16LE(data, 2);
           if (mNum < MODULES[mIdx].models.length && modStates[mIdx].model !== mNum) {
@@ -1881,7 +1929,7 @@
       if (!isDraggingDial) renderMiniEditor();
     }
 
-    function drainIncomingStream() {
+    async function drainIncomingStream() {
       while (rxBuffer.length >= 7) {
         const start = rxBuffer.findIndex((_, idx) => idx + 1 < rxBuffer.length && rxBuffer[idx] === 0xAA && rxBuffer[idx + 1] === 0x55);
         if (start === -1) {
@@ -1905,8 +1953,8 @@
         if (actualCrc === expectedCrc) {
           const opcode = fullFrame[4];
           const data = fullFrame.slice(5, 4 + len);
-          applyOpcodePayload(opcode, data);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
+          await applyOpcodePayload(opcode, data);
         } else {
           logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
         }
