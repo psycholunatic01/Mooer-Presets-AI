@@ -540,6 +540,7 @@
       text-align: center;
     }
 
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 0.86rem; }
     button { border: none; border-radius: 8px; padding: 9px 13px; font-weight: 700; color: #fff; cursor: pointer; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -559,7 +560,7 @@
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
     @media (max-width: 900px) { .knobs-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 820px) {
-      .telemetry-grid, .mini-editor-wrap, .ctrl-dock { grid-template-columns: 1fr; }
+      .telemetry-grid, .mini-editor-wrap, .grid-2, .ctrl-dock { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
@@ -572,7 +573,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Sincronización instantánea por evento (RX 02..0A · 2A · 34) · Sin temporizador de 5s</p>
+        <p class="brand-sub">Perillas exactas por modelo (FX · DS · AMP · CAB · NS · EQ · MOD · DLY · REV) · Tap Tempo · Control CTRL</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -589,7 +590,7 @@
           <button id="btnConnect" class="btn-connect">Conectar pedalera</button>
           <button id="btnConnectAll" class="btn-all">Todos los dispositivos</button>
           <button id="btnDisconnect" class="btn-disc" disabled>Desconectar</button>
-          <button id="btnSyncNow" class="btn-read" disabled>Leer estado ahora</button>
+          <button id="btnSyncNow" class="btn-read" disabled>Sincronizar ahora</button>
           <button id="btnPrev" class="btn-nav" disabled>&larr; Anterior</button>
           <input id="slotInput" class="slot-box" type="number" min="1" max="200" value="1" disabled>
           <button id="btnNext" class="btn-nav" disabled>Siguiente &rarr;</button>
@@ -612,12 +613,12 @@
 
         <div id="ctrlDock" class="ctrl-dock">
           <div class="ctrl-switch-box">
-            <button id="btnCtrlSwitch" type="button" class="ctrl-pill-btn is-blue" disabled>CTRL (SELECT / CADENA)</button>
+            <button id="btnCtrlSwitch" type="button" class="ctrl-pill-btn is-blue" disabled>CTRL · AZUL (NORMAL)</button>
             <select id="selCtrlAction" disabled>
-              <option value="off">Desactivar seleccionados</option>
-              <option value="on">Activar seleccionados</option>
+              <option value="off">Apagar seleccionados</option>
+              <option value="on">Encender seleccionados</option>
             </select>
-            <span id="ctrlSummaryText" style="font-size:0.74rem; color:#94a3b8;">Nota: el cambio físico del LED a rosa lo emite la pedalera al recibir eventos/SELECT.</span>
+            <span id="ctrlSummaryText" style="font-size:0.74rem; color:#94a3b8;">Azul: normal · Rosa: prender/apagar</span>
           </div>
 
           <div class="mini-cab-box">
@@ -649,43 +650,69 @@
         </div>
       </div>
 
-      <div class="section-box">
-        <div class="section-label">Ajustes globales de la pedalera (SYSTEM)</div>
-        <div class="ctrl-row">
-          <span>Nivel de entrada</span>
-          <input id="rngInputLvl" type="range" min="0" max="100" value="50" disabled>
-          <span id="valInputLvl">50</span>
+      <div class="grid-2">
+        <div class="section-box">
+          <div class="section-label">Ajustes globales de la pedalera (SYSTEM)</div>
+          <div class="ctrl-row">
+            <span>Nivel de entrada</span>
+            <input id="rngInputLvl" type="range" min="0" max="100" value="50" disabled>
+            <span id="valInputLvl">50</span>
+          </div>
+          <div class="ctrl-row">
+            <span>Brillo de pantalla (1-20)</span>
+            <input id="rngScreen" type="range" min="1" max="20" value="10" disabled>
+            <span id="valScreen">10</span>
+          </div>
+          <div class="ctrl-row">
+            <span>Volumen USB / OTG</span>
+            <input id="rngOtg" type="range" min="0" max="100" value="50" disabled>
+            <span id="valOtg">50</span>
+          </div>
+          <div class="ctrl-row">
+            <span>CAB SIM THRU</span>
+            <select id="selCabThru" disabled>
+              <option value="0">Desactivada</option>
+              <option value="1">Canal Izquierdo</option>
+              <option value="2">Canal Derecho</option>
+              <option value="3">Ambos canales</option>
+            </select>
+          </div>
+          <div class="ctrl-row" style="margin-bottom:0;">
+            <span>Spillover (Colas)</span>
+            <select id="selSpillover" disabled>
+              <option value="0">OFF</option>
+              <option value="1">ON</option>
+            </select>
+          </div>
         </div>
-        <div class="ctrl-row">
-          <span>Brillo de pantalla (1-20)</span>
-          <input id="rngScreen" type="range" min="1" max="20" value="10" disabled>
-          <span id="valScreen">10</span>
-        </div>
-        <div class="ctrl-row">
-          <span>Volumen USB / OTG</span>
-          <input id="rngOtg" type="range" min="0" max="100" value="50" disabled>
-          <span id="valOtg">50</span>
-        </div>
-        <div class="ctrl-row">
-          <span>CAB SIM THRU</span>
-          <select id="selCabThru" disabled>
-            <option value="0">Desactivada</option>
-            <option value="1">Canal Izquierdo</option>
-            <option value="2">Canal Derecho</option>
-            <option value="3">Ambos canales</option>
-          </select>
-        </div>
-        <div class="ctrl-row" style="margin-bottom:0;">
-          <span>Spillover (Colas)</span>
-          <select id="selSpillover" disabled>
-            <option value="0">OFF</option>
-            <option value="1">ON</option>
-          </select>
+
+        <div class="section-box">
+          <div class="section-label">Caja de ritmos, metrónomo y sincronización</div>
+          <div class="ctrl-row">
+            <span>Modo de ritmo</span>
+            <select id="selRhythmMode" disabled>
+              <option value="RHYTHM">RHYTHM (40 estilos)</option>
+              <option value="METRONOME">METRONOME (10 modos)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <span>Estilo / Patrón</span>
+            <input id="rhythmStyle" type="number" min="1" max="40" value="1" style="width:78px;" disabled>
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button id="btnReadRhythm" class="btn-read" disabled>Leer ritmo</button>
+            <button id="btnRhythmToggle" class="btn-save" disabled>Iniciar / Detener</button>
+            <input id="rhythmBpm" type="number" min="40" max="260" value="120" style="width:78px;" disabled>
+            <button id="btnSendRhythm" class="btn-nav" disabled>Aplicar ritmo</button>
+          </div>
+          <div class="btn-row">
+            <span id="autoSyncStatus" style="font-size:0.8rem; color:#94a3b8;">Auto-sincronización en espera de conexión.</span>
+          </div>
         </div>
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo (sincronización instantánea por evento). Conecta la GE150 Max Li.</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo. Conecta la GE150 Max Li para comenzar.</div>
       </div>
     </section>
   </main>
@@ -1133,14 +1160,19 @@
     let popoverOpen = false;
     let rxBuffer = [];
     let inputDebounce = null;
+    let rhythmPlaying = false;
     let tapDelayMs = 500;
     let lastTapTime = 0;
     let tapBlinkTimer = null;
+    let autoSyncTimer = null;
     let isDraggingDial = false;
+    let lastLocalEditAt = 0;
+    let lastLiveToggleAt = new Array(9).fill(0);
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
+    // CTRL: azul = normal (desactivado), rosa = activar/desactivar bloques en el preset
     let ctrlPinkActive = false;
-    let ctrlActionMode = 'off';
+    let ctrlActionMode = 'off'; // 'off' | 'on'
     let ctrlSelectedBlocks = [false, false, false, false, false, false, false, true, false];
     let ctrlSavedBaseEnabled = null;
 
@@ -1244,6 +1276,7 @@
       if (modIdx < 0 || modIdx >= MODULES.length) return;
       const boolVal = Boolean(enabled);
       modStates[modIdx].enabled = boolVal;
+      lastLiveToggleAt[modIdx] = performance.now();
       renderChain();
       renderCtrlMiniCabin();
       if (!isDraggingDial) renderMiniEditor();
@@ -1267,7 +1300,7 @@
 
       swBtn.classList.toggle('is-blue', !ctrlPinkActive);
       swBtn.classList.toggle('is-pink', ctrlPinkActive);
-      swBtn.textContent = ctrlPinkActive ? 'CTRL · MODO SELECT (RESTAURAR)' : 'CTRL · APLICAR SELECT';
+      swBtn.textContent = ctrlPinkActive ? 'CTRL · ROSA (EDIT/ON-OFF)' : 'CTRL · AZUL (NORMAL)';
 
       selAct.value = ctrlActionMode;
 
@@ -1293,15 +1326,16 @@
         container.appendChild(chip);
       });
 
-      const verb = ctrlActionMode === 'on' ? 'activar' : 'desactivar';
+      const verb = ctrlActionMode === 'on' ? 'encender' : 'apagar';
       sumTxt.textContent = selectedCodes.length
-        ? `CTRL SELECT → ${verb}: ${selectedCodes.join(', ')}`
-        : `CTRL SELECT → sin bloques marcados`;
+        ? `CTRL ${ctrlPinkActive ? 'ROSA' : 'AZUL'} → ${verb}: ${selectedCodes.join(', ')}`
+        : `CTRL ${ctrlPinkActive ? 'ROSA' : 'AZUL'} → sin bloques marcados`;
     }
 
     async function runCtrlSwitchToggle() {
       if (!device?.opened) return;
       ctrlPinkActive = !ctrlPinkActive;
+      lastLocalEditAt = performance.now();
 
       if (ctrlPinkActive) {
         ctrlSavedBaseEnabled = modStates.map(m => Boolean(m.enabled));
@@ -1310,6 +1344,7 @@
         for (let i = 0; i < MODULES.length; i++) {
           if (ctrlSelectedBlocks[i] && modStates[i].enabled !== targetBool) {
             modStates[i].enabled = targetBool;
+            lastLiveToggleAt[i] = performance.now();
             changedIndices.push(i);
           }
         }
@@ -1320,7 +1355,7 @@
           await sendProtocolCommand(
             MODULES[idx].writeOp,
             buildModulePayload(idx),
-            `CTRL SELECT ${MODULES[idx].code} -> ${targetBool ? '01 (ON)' : '00 (OFF)'}`
+            `CTRL ROSA ${MODULES[idx].code} -> ${targetBool ? '01 (ON)' : '00 (OFF)'}`
           );
         }
       } else {
@@ -1332,6 +1367,7 @@
           for (let i = 0; i < MODULES.length; i++) {
             if (modStates[i].enabled !== restoreList[i]) {
               modStates[i].enabled = restoreList[i];
+              lastLiveToggleAt[i] = performance.now();
               changedIndices.push(i);
             }
           }
@@ -1344,7 +1380,7 @@
           await sendProtocolCommand(
             MODULES[idx].writeOp,
             buildModulePayload(idx),
-            `CTRL restaurar ${MODULES[idx].code} -> ${modStates[idx].enabled ? '01 (ON)' : '00 (OFF)'}`
+            `CTRL AZUL restaurar ${MODULES[idx].code} -> ${modStates[idx].enabled ? '01 (ON)' : '00 (OFF)'}`
           );
         }
       }
@@ -1408,12 +1444,17 @@
 
     async function handleTapTempo() {
       const now = performance.now();
+      lastLocalEditAt = now;
       if (lastTapTime > 0) {
         const diff = now - lastTapTime;
         if (diff >= 120 && diff <= 2000) {
           tapDelayMs = Math.round(diff);
           await applyTapMsToModule(7, tapDelayMs);
           await applyTapMsToModule(6, tapDelayMs);
+          const bpmApprox = Math.max(40, Math.min(260, Math.round(60000 / tapDelayMs)));
+          if (document.activeElement !== $('rhythmBpm')) {
+            $('rhythmBpm').value = bpmApprox;
+          }
         }
       }
       lastTapTime = now;
@@ -1445,6 +1486,8 @@
           st.values = [];
           selectedParamIdx = 0;
           ensureModuleValues(selectedModIdx);
+          lastLocalEditAt = performance.now();
+          lastLiveToggleAt[selectedModIdx] = performance.now();
           popoverOpen = false;
           renderChain();
           renderMiniEditor();
@@ -1464,6 +1507,7 @@
       const snapped = clampAndSnap(spec, nextVal);
       st.values[pIdx] = snapped;
       selectedParamIdx = pIdx;
+      lastLocalEditAt = performance.now();
       if (mod.code === 'DLY' && spec.key === 'timeMs') {
         tapDelayMs = snapped;
         restartTapBlink();
@@ -1564,6 +1608,7 @@
           ring.onpointerdown = (e) => {
             e.preventDefault();
             isDraggingDial = true;
+            lastLocalEditAt = performance.now();
             selectedParamIdx = pIdx;
             const startY = e.clientY;
             const startVal = st.values[pIdx];
@@ -1571,6 +1616,7 @@
             ring.setPointerCapture(e.pointerId);
 
             const onMove = (moveEvt) => {
+              lastLocalEditAt = performance.now();
               const deltaY = startY - moveEvt.clientY;
               const deltaRatio = deltaY / 110;
               const next = clampAndSnap(spec, startVal + deltaRatio * span);
@@ -1580,6 +1626,7 @@
 
             const onUp = async () => {
               isDraggingDial = false;
+              lastLocalEditAt = performance.now();
               ring.removeEventListener('pointermove', onMove);
               ring.removeEventListener('pointerup', onUp);
               await updateParamValue(selectedModIdx, pIdx, st.values[pIdx]);
@@ -1688,14 +1735,34 @@
       $('logBox').scrollTop = $('logBox').scrollHeight;
     }
 
+    function stopAutoSync() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      $('autoSyncStatus').textContent = 'Auto-sincronización en espera de conexión.';
+    }
+
+    function startAutoSync() {
+      stopAutoSync();
+      $('autoSyncStatus').textContent = 'Auto-sincronización suave activa (sin interrumpir edición).';
+      autoSyncTimer = setInterval(async () => {
+        if (!device?.opened || isDraggingDial || popoverOpen || ctrlPinkActive) return;
+        if (performance.now() - lastLocalEditAt < 3500) return;
+        await sendProtocolCommand(0xB0, [0x01], 'Auto-sync preset');
+      }, 7000);
+    }
+
     function setConnectedUI(connected) {
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
        'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset',
-       'rngInputLvl', 'rngScreen', 'rngOtg', 'selCabThru', 'selSpillover'].forEach(id => $(id).disabled = !connected);
+       'rngInputLvl', 'rngScreen', 'rngOtg', 'selCabThru', 'selSpillover',
+       'selRhythmMode', 'rhythmStyle', 'btnReadRhythm', 'btnRhythmToggle', 'rhythmBpm', 'btnSendRhythm'].forEach(id => $(id).disabled = !connected);
       $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150 Max Li'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
+        stopAutoSync();
         popoverOpen = false;
         ctrlPinkActive = false;
         ctrlSavedBaseEnabled = null;
@@ -1703,6 +1770,8 @@
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
         $('livePresetName').textContent = '--';
+      } else {
+        startAutoSync();
       }
       renderChain();
       renderMiniEditor();
@@ -1721,7 +1790,9 @@
         report.set(chunk, 1);
         await device.sendReport(reportId, report);
       }
-      logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
+      if (!label.startsWith('Auto-sync')) {
+        logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
+      }
     }
 
     function encodeSpecWord(spec, val) {
@@ -1757,18 +1828,21 @@
       if (!device?.opened) return;
       const mod = MODULES[selectedModIdx];
       const nextState = !modStates[selectedModIdx].enabled;
-      setModuleEnabledLive(selectedModIdx, nextState, 'App Web');
+      lastLocalEditAt = performance.now();
+      setModuleEnabledLive(selectedModIdx, nextState, 'Programa');
       await sendProtocolCommand(mod.writeOp, buildModulePayload(selectedModIdx), `${mod.code} ${nextState ? 'ON' : 'OFF'}`);
     }
 
     async function syncAllFromPedal() {
       if (!device?.opened) return;
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
+      await sendProtocolCommand(0x8C, [0x01], 'Leer ritmo');
       await sendProtocolCommand(0x31, [0x01], 'Leer ajustes globales');
     }
 
-    function syncChainStatesFromPresetDump(data) {
+    function syncChainStatesFromFrame(data) {
       if (!Array.isArray(data) || data.length < 9) return;
+      const now = performance.now();
       for (let start = 0; start <= data.length - 9; start++) {
         const candidate = [];
         let allBool = true;
@@ -1779,7 +1853,9 @@
         }
         if (allBool) {
           for (let i = 0; i < 9; i++) {
-            modStates[i].enabled = Boolean(candidate[i]);
+            if (now - lastLiveToggleAt[i] > 1800) {
+              modStates[i].enabled = Boolean(candidate[i]);
+            }
           }
           return;
         }
@@ -1814,14 +1890,26 @@
       }
     }
 
-    async function applyOpcodePayload(opcode, data) {
+    function syncFootswitchChanges(opcode, data) {
+      if (!Array.isArray(data) || data.length === 0) return;
+      if (opcode === 0x34 && data.length >= 3) {
+        const targetIdx = data[1] & 0x0F;
+        if (targetIdx < MODULES.length && (data[2] === 0 || data[2] === 1)) {
+          setModuleEnabledLive(targetIdx, Boolean(data[2]), 'Footswitch');
+        }
+      } else if (opcode >= 0x24 && opcode <= 0x27 && data.length >= 2) {
+        const modIdx = data[0] & 0x0F;
+        if (modIdx < MODULES.length && (data[1] === 0 || data[1] === 1)) {
+          setModuleEnabledLive(modIdx, Boolean(data[1]), 'Pedalera');
+        }
+      }
+    }
+
+    function applyOpcodePayload(opcode, data) {
       if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
-        ctrlPinkActive = false;
-        ctrlSavedBaseEnabled = null;
         setDisplayedPreset(slot);
-        await sendProtocolCommand(0xB0, [0x01], `Sincronizar cambio a #${slot}`);
       } else if (opcode === 0x17 && data.length > 0) {
         const extracted = extractPresetName(data);
         if (extracted) setPresetNameDisplay(extracted);
@@ -1833,50 +1921,47 @@
         }
         const pName = extractPresetName(data);
         if (pName) setPresetNameDisplay(pName);
-        syncChainStatesFromPresetDump(data);
-      } else if (opcode === 0x2A && data.length >= 9) {
-        for (let i = 0; i < 9; i++) {
-          ctrlSelectedBlocks[i] = Boolean(data[i]);
-        }
-        ctrlPinkActive = true;
-        const selectedNames = MODULES.filter((_, i) => ctrlSelectedBlocks[i]).map(m => m.code);
-        logHTML(`PEDALERA [2A] &rarr; bloques SELECT: ${selectedNames.length ? selectedNames.join(', ') : 'ninguno'}`, 'log-ok');
-      } else if (opcode === 0x34 && data.length >= 1) {
-        if (data[0] === 0x1F) {
-          logHTML('PEDALERA [34 1F] &rarr; menú CTRL abierto', 'log-sys');
-        } else if (data[0] === 0x05) {
-          ctrlPinkActive = false;
-          logHTML('PEDALERA [34 05] &rarr; regreso a cadena', 'log-ok');
-        }
+        syncChainStatesFromFrame(data);
       } else if (opcode >= 0x02 && opcode <= 0x0A && data.length >= 1) {
         const mIdx = opcode - 0x02;
         if (data[0] === 0 || data[0] === 1) {
-          setModuleEnabledLive(mIdx, Boolean(data[0]), 'Pedalera');
+          setModuleEnabledLive(mIdx, Boolean(data[0]), opcode === 0x03 ? 'DS Pedalera' : `Op ${opcode.toString(16)}`);
         }
-        if (data.length >= 3) {
-          const mNum = readUint16LE(data, 2);
-          if (mNum < MODULES[mIdx].models.length && modStates[mIdx].model !== mNum) {
-            modStates[mIdx].model = mNum;
-            modStates[mIdx].values = [];
+        if (performance.now() - lastLocalEditAt > 1500) {
+          if (data.length >= 3) {
+            const mNum = readUint16LE(data, 2);
+            if (mNum < MODULES[mIdx].models.length && modStates[mIdx].model !== mNum) {
+              modStates[mIdx].model = mNum;
+              modStates[mIdx].values = [];
+            }
+          }
+          const specs = ensureModuleValues(mIdx);
+          for (let k = 0; k < specs.length; k++) {
+            const pByteIdx = 4 + k * 2;
+            if (pByteIdx + 1 < data.length) {
+              const rawWord = readUint16LE(data, pByteIdx);
+              modStates[mIdx].values[k] = decodeSpecWord(specs[k], rawWord);
+            }
+          }
+          if (mIdx === 7) {
+            const tIdx = specs.findIndex(s => s.key === 'timeMs');
+            if (tIdx !== -1) {
+              tapDelayMs = modStates[7].values[tIdx];
+              restartTapBlink();
+            }
           }
         }
-        const specs = ensureModuleValues(mIdx);
-        for (let k = 0; k < specs.length; k++) {
-          const pByteIdx = 4 + k * 2;
-          if (pByteIdx + 1 < data.length) {
-            const rawWord = readUint16LE(data, pByteIdx);
-            modStates[mIdx].values[k] = decodeSpecWord(specs[k], rawWord);
-          }
-        }
-        if (mIdx === 7) {
-          const tIdx = specs.findIndex(s => s.key === 'timeMs');
-          if (tIdx !== -1) {
-            tapDelayMs = modStates[7].values[tIdx];
-            restartTapBlink();
-          }
+      } else if (opcode === 0x0C && data.length >= 4) {
+        rhythmPlaying = Boolean(data[0]);
+        const bpm = data[2] | ((data[3] ?? 0) << 8);
+        if (bpm >= 40 && bpm <= 260) {
+          if (document.activeElement !== $('rhythmBpm')) $('rhythmBpm').value = bpm;
         }
       } else if ((opcode >= 0x24 && opcode <= 0x27) || opcode === 0x32) {
         syncSystemFromPedal(opcode, data);
+        syncFootswitchChanges(opcode, data);
+      } else {
+        syncFootswitchChanges(opcode, data);
       }
 
       renderChain();
@@ -1884,7 +1969,7 @@
       if (!isDraggingDial) renderMiniEditor();
     }
 
-    async function drainIncomingStream() {
+    function drainIncomingStream() {
       while (rxBuffer.length >= 7) {
         const start = rxBuffer.findIndex((_, idx) => idx + 1 < rxBuffer.length && rxBuffer[idx] === 0xAA && rxBuffer[idx + 1] === 0x55);
         if (start === -1) {
@@ -1908,8 +1993,8 @@
         if (actualCrc === expectedCrc) {
           const opcode = fullFrame[4];
           const data = fullFrame.slice(5, 4 + len);
+          applyOpcodePayload(opcode, data);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
-          await applyOpcodePayload(opcode, data);
         } else {
           logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
         }
@@ -1932,6 +2017,7 @@
       const parsed = parseInt(targetSlot, 10);
       if (isNaN(parsed)) return;
       const slot = Math.max(1, Math.min(200, parsed));
+      lastLocalEditAt = performance.now();
       ctrlPinkActive = false;
       ctrlSavedBaseEnabled = null;
       setDisplayedPreset(slot);
@@ -2037,6 +2123,21 @@
     $('selSpillover').onchange = async (e) => {
       const v = parseInt(e.target.value, 10);
       await sendProtocolCommand(0xA8, [v & 0xFF, 0x00], `Spillover ${v ? 'ON' : 'OFF'}`);
+    };
+
+    $('btnReadRhythm').onclick = () => sendProtocolCommand(0x8C, [0x01], 'Leer ritmo');
+    $('btnRhythmToggle').onclick = async () => {
+      rhythmPlaying = !rhythmPlaying;
+      const bpm = Math.max(40, Math.min(260, parseInt($('rhythmBpm').value || '120', 10)));
+      const modeByte = $('selRhythmMode').value === 'METRONOME' ? 1 : 0;
+      const styleByte = Math.max(1, Math.min(40, parseInt($('rhythmStyle').value || '1', 10)));
+      await sendProtocolCommand(0x8D, [rhythmPlaying ? 1 : 0, modeByte, bpm & 0xFF, (bpm >> 8) & 0xFF, 50, styleByte], `Ritmo ${rhythmPlaying ? 'ON' : 'OFF'} ${bpm} BPM`);
+    };
+    $('btnSendRhythm').onclick = async () => {
+      const bpm = Math.max(40, Math.min(260, parseInt($('rhythmBpm').value || '120', 10)));
+      const modeByte = $('selRhythmMode').value === 'METRONOME' ? 1 : 0;
+      const styleByte = Math.max(1, Math.min(40, parseInt($('rhythmStyle').value || '1', 10)));
+      await sendProtocolCommand(0x8D, [rhythmPlaying ? 1 : 0, modeByte, bpm & 0xFF, (bpm >> 8) & 0xFF, 50, styleByte], `Ritmo ${bpm} BPM`);
     };
 
     $('btnExportJson').onclick = () => {
