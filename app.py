@@ -172,11 +172,34 @@ div[data-testid="stSlider"] [role="slider"] {
     margin-bottom: 10px;
     font-size: 0.8rem;
 }
+.pedal-status-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+.pedal-status-ok {
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    color: #86efac;
+}
+.pedal-status-off {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fca5a5;
+}
 </style>
 """, unsafe_allow_html=True)
 
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
+MAX_BANK_PRESETS = 4  # Límite estricto de 1 a 4 presets / JSON por banco
 
 RANDOM_CATALOG = [
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
@@ -212,6 +235,9 @@ if "placeholder_idx" not in st.session_state:
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
 
+if "pedal_connected" not in st.session_state:
+    st.session_state["pedal_connected"] = False
+
 
 @st.cache_data
 def load_studio_html() -> str:
@@ -222,11 +248,47 @@ def load_studio_html() -> str:
     return ""
 
 
-def slot_to_bank_label(slot_1_to_200: int) -> str:
-    s = max(1, min(200, int(slot_1_to_200)))
-    b = ((s - 1) // 4) + 1
-    c = CHANNELS[(s - 1) % 4]
-    return f"#{s} ({b}{c})"
+def render_hid_status_listener():
+    components.html(
+        """
+        <script>
+        (function() {
+            function syncStatus() {
+                try {
+                    const raw = localStorage.getItem('mooerig_hid_connected');
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    const isConn = Boolean(parsed && parsed.connected);
+                    const badge = window.parent.document.getElementById('pedalLiveIndicatorText');
+                    if (badge) {
+                        badge.textContent = isConn
+                            ? `● Pedalera conectada (${parsed.deviceName || 'GE150 Max Li'})`
+                            : '○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada';
+                    }
+                } catch (e) {}
+            }
+            window.addEventListener('message', (ev) => {
+                if (ev.data && ev.data.type === 'MOOERIG_HID_STATUS') syncStatus();
+            });
+            window.addEventListener('storage', (ev) => {
+                if (ev.key === 'mooerig_hid_connected') syncStatus();
+            });
+            const bc = new BroadcastChannel('mooerig_sync');
+            bc.onmessage = (ev) => {
+                if (ev.data && ev.data.type === 'HID_STATUS') syncStatus();
+            };
+            syncStatus();
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
+
+def bank_channel_to_slot(bank_num: int, channel_letter: str) -> int:
+    b = max(1, min(50, int(bank_num)))
+    ch_idx = CHANNELS.index(channel_letter) if channel_letter in CHANNELS else 0
+    return (b - 1) * 4 + ch_idx + 1
 
 
 def lava_title(text: str):
@@ -653,8 +715,8 @@ def build_preset_payload(
 def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_val: int, measured_db, is_random: bool = False):
     generated_list = []
 
-    if qty_choice.startswith("1 Banco"):
-        bank_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)
+    if qty_choice.startswith("4"):
+        bank_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)[:MAX_BANK_PRESETS]
         for idx, (hint_label, role_code) in enumerate(bank_plan):
             slot_num = idx + 1
             p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
@@ -670,7 +732,8 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
                 )
             )
     else:
-        count = 1 if qty_choice.startswith("1 Preset") else (2 if qty_choice.startswith("2 Presets") else 3)
+        count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
+        count = min(MAX_BANK_PRESETS, max(1, count))
         base_role = detect_role_from_prompt(prompt_text, measured_db)
         seq_roles = [base_role, "blues", "lead"] if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul") else [base_role, "lead", "clean"]
 
@@ -691,17 +754,42 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
                 )
             )
 
-    st.session_state["generated_presets"] = generated_list
+    st.session_state["generated_presets"] = generated_list[:MAX_BANK_PRESETS]
 
 
-def dispatch_to_studio_v2(presets_to_send: list, mode: str, target_val: int):
+def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
+    """Envía al banco (A,B,C,D si son 4 o el canal elegido si es 1) sin refrescar la página."""
+    limited = presets_to_send[:MAX_BANK_PRESETS]
+    b = max(1, min(50, int(bank_num)))
+    start_slot = (b - 1) * 4 + 1
+
+    if len(limited) == 4:
+        mode = "bank"
+        target_val = b
+        mapped_presets = []
+        for idx, p in enumerate(limited):
+            item = dict(p)
+            item["slot"] = start_slot + idx
+            item["bank"] = f"{b}{CHANNELS[idx]}"
+            mapped_presets.append(item)
+    else:
+        ch = channel_letter if channel_letter in CHANNELS else "A"
+        dest_slot = bank_channel_to_slot(b, ch)
+        mode = "single"
+        target_val = dest_slot
+        item = dict(limited[0])
+        item["slot"] = dest_slot
+        item["bank"] = f"{b}{ch}"
+        mapped_presets = [item]
+
     seq = st.session_state.get("transfer_seq", 0) + 1
     st.session_state["transfer_seq"] = seq
     payload = {
         "seq": seq,
-        "mode": mode,        # "single" o "bank"
-        "target": target_val,  # slot 1..200 si single; banco 1..50 si bank
-        "presets": presets_to_send,
+        "mode": mode,
+        "bank": b,
+        "target": target_val,
+        "presets": mapped_presets,
     }
     raw_json = json.dumps(payload)
 
@@ -712,11 +800,13 @@ def dispatch_to_studio_v2(presets_to_send: list, mode: str, target_val: int):
             const payload = {raw_json};
             try {{
                 localStorage.setItem('mooerig_transfer_payload', JSON.stringify(payload));
+                localStorage.setItem('mooerig_direct_transfer', JSON.stringify(payload));
                 const bc = new BroadcastChannel('mooerig_sync');
                 bc.postMessage({{ type: 'LOAD_FROM_AI', payload: payload }});
+                bc.postMessage({{ type: 'DIRECT_WRITE_TO_PEDAL', payload: payload }});
                 bc.close();
             }} catch (err) {{
-                console.error('Error enviando a Studio V2:', err);
+                console.error('Error exportando banco:', err);
             }}
             const tabs = window.parent.document.querySelectorAll('button[data-baseweb="tab"]');
             if (tabs && tabs.length >= 2) {{
@@ -729,9 +819,11 @@ def dispatch_to_studio_v2(presets_to_send: list, mode: str, target_val: int):
     )
 
 
+render_hid_status_listener()
+
 st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador inteligente de presets y bancos · Envío directo a Studio V2 sin refrescar</div>',
+    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Exportación directa a GE150 Max Li sin refrescar</div>',
     unsafe_allow_html=True,
 )
 
@@ -749,15 +841,15 @@ with tab1:
         )
     with c_dice:
         st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        dice_clicked = st.button("🎲", help="Generar preset o banco completamente al azar", use_container_width=True)
+        dice_clicked = st.button("🎲", help="Generar banco o preset al azar (máx. 4)", use_container_width=True)
     with c2:
         qty_val = st.selectbox(
-            "Cantidad a generar",
+            "Cantidad a generar (máx. 4 por banco)",
             [
+                "4 Presets (Banco A, B, C, D)",
                 "1 Preset",
                 "2 Presets",
                 "3 Presets",
-                "1 Banco (4 Presets)",
             ],
             index=0,
         )
@@ -820,7 +912,7 @@ with tab1:
 
     if dice_clicked:
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
-        if qty_val.startswith("1 Banco"):
+        if qty_val.startswith("4"):
             run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
         else:
             p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
@@ -834,47 +926,75 @@ with tab1:
         run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
 
     if "generated_presets" in st.session_state:
-        lava_title("Presets generados y envío a Studio V2")
-        presets = st.session_state["generated_presets"]
+        lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
+        presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
-        st.success(f"Generado: {', '.join(resumen_items)}")
+        st.success(f"Generado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
 
-        if len(presets) == 4:
-            t_col1, t_col2 = st.columns([1.4, 1.6])
-            with t_col1:
-                bank_dest = st.selectbox(
-                    "Banco destino en Studio V2",
-                    options=list(range(1, 51)),
-                    format_func=lambda b: f"Banco {b} ({b}A - {b}D)",
-                    key="bank_dest_selector",
+        pedal_ready = bool(st.session_state.get("pedal_connected", False))
+        status_cls = "pedal-status-ok" if pedal_ready else "pedal-status-off"
+        status_txt = (
+            "● Pedalera conectada por WebHID — Lista para exportar al banco"
+            if pedal_ready
+            else "○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada"
+        )
+
+        st.markdown(
+            f"""
+            <div class="pedal-status-box {status_cls}">
+                <span id="pedalLiveIndicatorText">{status_txt}</span>
+                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # Selector por banco (Banco 1..50, con 50 y 49 visibles de inmediato)
+        bank_options = list(range(50, 0, -1))
+        b_col1, b_col2, b_col3 = st.columns([1.4, 1.2, 1.8])
+
+        with b_col1:
+            selected_bank = st.selectbox(
+                "Banco destino (A, B, C, D)",
+                options=bank_options,
+                format_func=lambda b: f"Banco {b} ({b}A, {b}B, {b}C, {b}D)",
+                key="bank_selector_50_to_1",
+            )
+
+        with b_col2:
+            if len(presets) == 4:
+                chosen_channel = None
+                st.text_input(
+                    "Canales a llenar",
+                    value="A, B, C, D (4/4)",
+                    disabled=True,
                 )
-            with t_col2:
-                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-                if st.button("Enviar Banco Completo a Studio V2 →", key="send_bank_btn"):
-                    dispatch_to_studio_v2(presets, mode="bank", target_val=bank_dest)
-        else:
-            t_col1, t_col2, t_col3 = st.columns([1.2, 1.3, 1.5])
-            with t_col1:
-                if len(presets) > 1:
-                    chosen_idx = st.selectbox(
-                        "Preset a enviar",
-                        options=list(range(len(presets))),
-                        format_func=lambda idx: f"{presets[idx]['bank']} - {presets[idx]['name']}",
-                        key="chosen_preset_idx",
-                    )
-                else:
-                    chosen_idx = 0
-            with t_col2:
-                slot_dest = st.selectbox(
-                    "Preset destino (1A - 50D)",
-                    options=list(range(1, 201)),
-                    format_func=slot_to_bank_label,
-                    key="slot_dest_selector",
+            else:
+                chosen_channel = st.selectbox(
+                    f"Canal en Banco {selected_bank}",
+                    options=CHANNELS,
+                    format_func=lambda ch: f"{selected_bank}{ch}",
+                    key="single_channel_in_bank",
                 )
-            with t_col3:
-                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-                if st.button("Llevar a Studio V2 →", key="send_single_btn"):
-                    dispatch_to_studio_v2([presets[chosen_idx]], mode="single", target_val=slot_dest)
+
+        with b_col3:
+            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+            btn_label = (
+                f"Importar en todo el Banco {selected_bank}"
+                if len(presets) == 4
+                else f"Importar en {selected_bank}{chosen_channel} (Banco {selected_bank})"
+            )
+            if st.button(
+                btn_label,
+                type="primary",
+                disabled=not pedal_ready,
+                help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
+                use_container_width=True,
+            ):
+                send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
+
+        if not pedal_ready:
+            st.caption("Nota: esta función solo está disponible si la pedalera está conectada.")
 
         for p in presets:
             st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
@@ -890,19 +1010,6 @@ with tab1:
                 file_name=f"ge150_max_li_{p['bank']}_{p['name'].lower().replace(' ', '_')}.json",
                 mime="application/json",
                 key=f"dl_{p['slot']}_{p['name']}_{random.randint(1000, 9999)}",
-            )
-
-        if len(presets) == 4:
-            bank_bundle = {
-                "type": "GE150_MAX_LI_BANK",
-                "presets": presets,
-            }
-            st.download_button(
-                label="Descargar Banco Completo (4 Presets .json)",
-                data=json.dumps(bank_bundle, indent=2),
-                file_name="ge150_max_li_banco_completo.json",
-                mime="application/json",
-                key="dl_full_bank_bundle",
             )
 
 with tab2:
