@@ -1917,6 +1917,144 @@
     renderChain();
     renderMiniEditor();
     restartTapBlink();
+    (function() {
+  function mooerigIsConnected() {
+    try {
+      if (typeof device !== 'undefined' && device && device.opened) return true;
+    } catch (e) {}
+    try {
+      const txt = (document.body && document.body.innerText) ? document.body.innerText : '';
+      if (txt.includes('Conectado: GE150Max') || txt.includes('Conectado: GE150')) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function mooerigGetDeviceName() {
+    try {
+      if (typeof device !== 'undefined' && device && device.productName) return device.productName;
+    } catch (e) {}
+    return 'GE150Max';
+  }
+
+  function mooerigEmitConnectionState() {
+    const info = {
+      connected: mooerigIsConnected(),
+      deviceName: mooerigGetDeviceName(),
+      updatedAt: Date.now()
+    };
+    try {
+      localStorage.setItem('mooerig_hid_connected', JSON.stringify(info));
+    } catch (e) {}
+    try {
+      const bc = new BroadcastChannel('mooerig_sync');
+      bc.postMessage({ type: 'HID_STATUS', payload: info });
+      bc.close();
+    } catch (e) {}
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'MOOERIG_HID_STATUS', payload: info }, '*');
+      }
+    } catch (e) {}
+  }
+
+  function mooerigSleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function mooerigFillEditorFromPreset(presetItem, targetSlot) {
+    if (!presetItem) return;
+
+    const nameInput =
+      document.querySelector('input[placeholder*="Nombre del preset"]') ||
+      document.querySelector('#presetNameInput') ||
+      document.querySelector('input[type="text"]');
+    if (nameInput && presetItem.name) {
+      nameInput.value = String(presetItem.name).slice(0, 14);
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+      nameInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const slotInput =
+      document.querySelector('#slotInput') ||
+      document.querySelector('input[type="number"]');
+    if (slotInput && targetSlot) {
+      slotInput.value = String(targetSlot);
+      slotInput.dispatchEvent(new Event('input', { bubbles: true }));
+      slotInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    try {
+      if (typeof applyPresetObjectToEditor === 'function') {
+        applyPresetObjectToEditor(presetItem);
+      } else if (typeof loadPresetData === 'function') {
+        loadPresetData(presetItem);
+      }
+    } catch (e) {}
+  }
+
+  async function mooerigTriggerSaveForSlot(targetSlot) {
+    try {
+      if (typeof pushCurrentEditorToPedalSlot === 'function') {
+        await pushCurrentEditorToPedalSlot(targetSlot, true);
+        return;
+      }
+    } catch (e) {}
+
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const saveBtn = buttons.find((b) => {
+      const t = (b.innerText || b.textContent || '').trim().toLowerCase();
+      return t.includes('guardar en slot') || t.includes('importar preset') || t.includes('enviar');
+    });
+    if (saveBtn) {
+      saveBtn.click();
+    }
+  }
+
+  async function mooerigProcessBankPayload(payload) {
+    if (!payload || !Array.isArray(payload.presets) || payload.presets.length === 0) return;
+    mooerigEmitConnectionState();
+
+    if (!mooerigIsConnected()) {
+      console.warn('MoooRig: pedalera no conectada en WebHID.');
+      return;
+    }
+
+    const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
+    const startSlot = (bankNum - 1) * 4 + 1;
+    const list = payload.presets.slice(0, 4);
+
+    for (let i = 0; i < list.length; i++) {
+      const slotNum = startSlot + i;
+      mooerigFillEditorFromPreset(list[i], slotNum);
+      await mooerigSleep(90);
+      await mooerigTriggerSaveForSlot(slotNum);
+      await mooerigSleep(160);
+    }
+  }
+
+  try {
+    const ch = new BroadcastChannel('mooerig_sync');
+    ch.addEventListener('message', async (ev) => {
+      if (!ev.data) return;
+      if (ev.data.type === 'DIRECT_WRITE_TO_PEDAL' || ev.data.type === 'LOAD_FROM_AI') {
+        await mooerigProcessBankPayload(ev.data.payload);
+      } else if (ev.data.type === 'REQUEST_HID_STATUS') {
+        mooerigEmitConnectionState();
+      }
+    });
+  } catch (e) {}
+
+  window.addEventListener('storage', async (ev) => {
+    if (ev.key === 'mooerig_direct_transfer' && ev.newValue) {
+      try {
+        await mooerigProcessBankPayload(JSON.parse(ev.newValue));
+      } catch (e) {}
+    }
+  });
+
+  mooerigEmitConnectionState();
+  setInterval(mooerigEmitConnectionState, 1000);
+})();
   </script>
 </body>
 </html>
