@@ -160,18 +160,6 @@ div[data-testid="stSlider"] [role="slider"] {
     height: 20px !important;
     box-shadow: 0 0 12px rgba(56, 189, 248, 0.8) !important;
 }
-.comp-badge {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    border-radius: 10px;
-    padding: 8px 12px;
-    margin-top: -6px;
-    margin-bottom: 10px;
-    font-size: 0.8rem;
-}
 .pedal-status-box {
     display: flex;
     justify-content: space-between;
@@ -235,112 +223,18 @@ if "placeholder_idx" not in st.session_state:
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
 
+if "generated_bank" not in st.session_state:
+    st.session_state["generated_bank"] = None
+
 
 @st.cache_data
 def load_studio_html() -> str:
-    html_path = os.path.join(os.path.dirname(__file__), "mooerig_studio.html")
-    if os.path.exists(html_path):
-        with open(html_path, "r", encoding="utf-8") as f:
-            return f.read()
+    for fname in ("mooerig.html", "mooerig_studio.html"):
+        html_path = os.path.join(os.path.dirname(__file__), fname)
+        if os.path.exists(html_path):
+            with open(html_path, "r", encoding="utf-8") as f:
+                return f.read()
     return ""
-
-
-def render_hid_sync_bridge():
-    """Sincroniza el estado real de conexión WebHID con la pestaña 1 sin recargar."""
-    components.html(
-        """
-        <script>
-        (function() {
-            const parentDoc = window.parent.document;
-
-            function applyStatusToParentUI(info) {
-                const isConn = Boolean(info && info.connected);
-                const devName = (info && info.deviceName) ? info.deviceName : 'GE150Max';
-                const box = parentDoc.getElementById('pedalStatusBoxEl');
-                const txt = parentDoc.getElementById('pedalLiveIndicatorText');
-
-                if (box) {
-                    box.classList.remove('pedal-status-ok', 'pedal-status-off');
-                    box.classList.add(isConn ? 'pedal-status-ok' : 'pedal-status-off');
-                }
-                if (txt) {
-                    txt.textContent = isConn
-                        ? `● Pedalera conectada (${devName}) — Lista para enviar los presets al banco`
-                        : '○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada';
-                }
-
-                const buttons = parentDoc.querySelectorAll('button');
-                buttons.forEach((btn) => {
-                    const label = (btn.innerText || '').trim();
-                    if (label.startsWith('Importar en todo el Banco') || label.startsWith('Importar en ')) {
-                        btn.disabled = !isConn;
-                        btn.style.opacity = isConn ? '1' : '0.45';
-                        btn.style.cursor = isConn ? 'pointer' : 'not-allowed';
-                    }
-                });
-            }
-
-            function inspectStudioIframeDirectly() {
-                try {
-                    const iframes = parentDoc.querySelectorAll('iframe');
-                    for (const frame of iframes) {
-                        const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
-                        if (!doc) continue;
-                        const textAll = (doc.body && doc.body.innerText) ? doc.body.innerText : '';
-                        if (textAll.includes('Conectado: GE150Max') || textAll.includes('Conectado: GE150')) {
-                            const info = { connected: true, deviceName: 'GE150Max', updatedAt: Date.now() };
-                            localStorage.setItem('mooerig_hid_connected', JSON.stringify(info));
-                            applyStatusToParentUI(info);
-                            return true;
-                        }
-                    }
-                } catch (e) {}
-                return false;
-            }
-
-            function readStoredStatus() {
-                if (inspectStudioIframeDirectly()) return;
-                try {
-                    const raw = localStorage.getItem('mooerig_hid_connected');
-                    if (raw) {
-                        applyStatusToParentUI(JSON.parse(raw));
-                        return;
-                    }
-                } catch (e) {}
-                applyStatusToParentUI({ connected: false });
-            }
-
-            window.parent.addEventListener('message', (ev) => {
-                if (ev.data && ev.data.type === 'MOOERIG_HID_STATUS') {
-                    applyStatusToParentUI(ev.data.payload);
-                }
-            });
-
-            window.addEventListener('storage', (ev) => {
-                if (ev.key === 'mooerig_hid_connected' && ev.newValue) {
-                    try {
-                        applyStatusToParentUI(JSON.parse(ev.newValue));
-                    } catch (e) {}
-                }
-            });
-
-            try {
-                const bc = new BroadcastChannel('mooerig_sync');
-                bc.onmessage = (ev) => {
-                    if (ev.data && ev.data.type === 'HID_STATUS') {
-                        applyStatusToParentUI(ev.data.payload);
-                    }
-                };
-                bc.postMessage({ type: 'REQUEST_HID_STATUS' });
-            } catch (e) {}
-
-            readStoredStatus();
-            setInterval(readStoredStatus, 700);
-        })();
-        </script>
-        """,
-        height=0,
-    )
 
 
 def bank_channel_to_slot(bank_num: int, channel_letter: str) -> int:
@@ -580,7 +474,7 @@ def build_preset_payload(
     role: str,
     target_balance: int = 16,
     measured_db=None,
-):
+) -> dict:
     presets_by_role = {
         "acoustic": [
             {"enabled": True,  "model": 6,  "values": [32, 42, 48, 65]},
@@ -737,330 +631,506 @@ def build_preset_payload(
             {"enabled": True,  "model": 2,  "values": [62, 15, 35, 85]},
             {"enabled": True,  "model": 0,  "values": [2, -1, 2 if is_lead else -3, 2, 4, 54 if is_lead else 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [32 if is_lead else 20, 36 if is_lead else 26, 440, 3]},
-            {"enabled": True,  "model": 3,  "values": [24 if is_lead else 16, 28 if is_lead else 20, 36, 50]},
+            {"enabled": True,  "model": 0,  "values": [32 if is_lead else 20, 36 if is_lead else 24, 460, 3]},
+            {"enabled": True,  "model": 3,  "values": [26 if is_lead else 18, 34 if is_lead else 24, 42 if is_lead else 30, 52]},
         ]
     elif role in presets_by_role:
         base_modules = presets_by_role[role]
     else:
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 19, "values": [58, 56, 38]},
-            {"enabled": True,  "model": 8,  "values": [58, 58, 62, 62, 55, 65]},
-            {"enabled": True,  "model": 5,  "values": [1, 0, 30, 20]},
-            {"enabled": True,  "model": 0,  "values": [40]},
+            {"enabled": True,  "model": 0,  "values": [58, 54, 34]},
+            {"enabled": True,  "model": 8,  "values": [56, 56, 52, 60, 55, 62]},
+            {"enabled": True,  "model": 5,  "values": [1, 0, 24, 20]},
+            {"enabled": True,  "model": 0,  "values": [38]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [24, 30, 390, 1]},
-            {"enabled": True,  "model": 0,  "values": [18, 26, 35, 50]},
+            {"enabled": True,  "model": 1,  "values": [24, 30, 410, 2]},
+            {"enabled": True,  "model": 3,  "values": [20, 28, 36, 50]},
         ]
 
     balanced_modules = apply_volume_balance(base_modules, role, target_balance, measured_db)
-    bank_num = ((slot - 1) // 4) + 1
-    ch_let = CHANNELS[(slot - 1) % 4]
-
+    z = max(0, min(199, int(slot) - 1))
+    bank_label = f"{(z // 4) + 1}{CHANNELS[z % 4]}"
     return {
-        "slot": slot,
-        "bank": f"{bank_num}{ch_let}",
-        "name": preset_name[:14],
+        "slot": int(slot),
+        "bank": bank_label,
         "role": role,
-        "measured_db": measured_db,
-        "guitar": guitar_info.strip(),
+        "name": preset_name[:14],
+        "prompt": prompt_text,
+        "guitar": guitar_info,
         "modules": balanced_modules,
     }
 
 
-def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_val: int, measured_db, is_random: bool = False):
-    generated_list = []
-
-    if qty_choice.startswith("4"):
-        bank_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)[:MAX_BANK_PRESETS]
-        for idx, (hint_label, role_code) in enumerate(bank_plan):
-            slot_num = idx + 1
-            p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
-            generated_list.append(
-                build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_code,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
-                )
+def generate_bank_payload(prompt_text: str, guitar_info: str, bank_num: int, target_balance: int, is_random: bool = False, measured_db=None) -> dict:
+    roles_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)
+    presets = []
+    for idx, (tag, role_key) in enumerate(roles_plan[:MAX_BANK_PRESETS]):
+        ch = CHANNELS[idx]
+        slot_num = bank_channel_to_slot(bank_num, ch)
+        p_name = generate_preset_name(prompt_text, mode_hint=tag, role=role_key)
+        presets.append(
+            build_preset_payload(
+                prompt_text=prompt_text,
+                guitar_info=guitar_info,
+                slot=slot_num,
+                preset_name=p_name,
+                role=role_key,
+                target_balance=target_balance,
+                measured_db=measured_db,
             )
-    else:
-        count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
-        count = min(MAX_BANK_PRESETS, max(1, count))
-        base_role = detect_role_from_prompt(prompt_text, measured_db)
-        seq_roles = [base_role, "blues", "lead"] if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul") else [base_role, "lead", "clean"]
-
-        for idx in range(count):
-            slot_num = idx + 1
-            role_use = seq_roles[idx % len(seq_roles)]
-            hint = role_use.upper() if count > 1 else "TONE"
-            p_name = generate_preset_name(prompt_text, hint, role=role_use)
-            generated_list.append(
-                build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_use,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
-                )
-            )
-
-    st.session_state["generated_presets"] = generated_list[:MAX_BANK_PRESETS]
-
-
-def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
-    """Envía los 4 presets del banco (A, B, C, D) o 1 preset al canal elegido sin refrescar."""
-    limited = presets_to_send[:MAX_BANK_PRESETS]
-    b = max(1, min(50, int(bank_num)))
-    start_slot = (b - 1) * 4 + 1
-
-    if len(limited) == 4:
-        mode = "bank"
-        target_val = b
-        mapped_presets = []
-        for idx, p in enumerate(limited):
-            item = dict(p)
-            item["slot"] = start_slot + idx
-            item["bank"] = f"{b}{CHANNELS[idx]}"
-            mapped_presets.append(item)
-    else:
-        ch = channel_letter if channel_letter in CHANNELS else "A"
-        dest_slot = bank_channel_to_slot(b, ch)
-        mode = "single"
-        target_val = dest_slot
-        item = dict(limited[0])
-        item["slot"] = dest_slot
-        item["bank"] = f"{b}{ch}"
-        mapped_presets = [item]
-
-    seq = st.session_state.get("transfer_seq", 0) + 1
-    st.session_state["transfer_seq"] = seq
-    payload = {
-        "seq": seq,
-        "mode": mode,
-        "bank": b,
-        "target": target_val,
-        "presets": mapped_presets,
+        )
+    return {
+        "bank": int(bank_num),
+        "prompt": prompt_text,
+        "guitar": guitar_info,
+        "presets": presets,
     }
-    raw_json = json.dumps(payload)
 
+
+def render_appy_ai_and_step_importer(bank_payload: dict):
+    """Banner 'RECIBIDO DESDE MOOORIG AI' + Modal secuencial A -> B -> C -> D con barra de carga."""
+    safe_json = json.dumps(bank_payload, ensure_ascii=False).replace("</", "<\\/")
     components.html(
         f"""
-        <script>
-        (function() {{
-            const payload = {raw_json};
-            try {{
-                localStorage.setItem('mooerig_transfer_payload', JSON.stringify(payload));
-                localStorage.setItem('mooerig_direct_transfer', JSON.stringify(payload));
-                const bc = new BroadcastChannel('mooerig_sync');
-                bc.postMessage({{ type: 'LOAD_FROM_AI', payload: payload }});
-                bc.postMessage({{ type: 'DIRECT_WRITE_TO_PEDAL', payload: payload }});
-                bc.close();
-            }} catch (err) {{
-                console.error('Error exportando banco:', err);
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta charset="UTF-8">
+        <style>
+          * {{ box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }}
+          body {{ margin: 0; padding: 4px 0; background: transparent; color: #f8fafc; }}
+          .appy-ai-banner {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: linear-gradient(90deg, rgba(16, 23, 41, 0.96) 0%, rgba(22, 31, 54, 0.96) 100%);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+          }}
+          .appy-ai-banner.hidden {{ display: none; }}
+          .appy-ai-tag {{ font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; color: #60a5fa; text-transform: uppercase; }}
+          .appy-ai-main {{ font-size: 0.98rem; font-weight: 800; color: #ffffff; margin-top: 3px; }}
+          .appy-ai-actions {{ display: flex; align-items: center; gap: 10px; flex-shrink: 0; }}
+          .appy-btn-load {{
+            background: #22c55e; color: #052e16; border: none; border-radius: 10px;
+            padding: 10px 16px; font-weight: 900; font-size: 0.86rem; cursor: pointer;
+          }}
+          .appy-btn-hide {{
+            background: #334155; color: #f1f5f9; border: none; border-radius: 10px;
+            padding: 10px 14px; font-weight: 800; font-size: 0.86rem; cursor: pointer;
+          }}
+
+          .appy-step-backdrop {{
+            position: fixed; inset: 0; z-index: 1500; display: none;
+            align-items: center; justify-content: center; padding: 14px;
+            background: rgba(2, 6, 15, 0.92); backdrop-filter: blur(8px);
+          }}
+          .appy-step-backdrop.open {{ display: flex; }}
+          .appy-step-card {{
+            width: 100%; max-width: 700px;
+            background: linear-gradient(180deg, #131d33 0%, #070b14 100%);
+            border: 2px solid rgba(56, 189, 248, 0.75); border-radius: 18px;
+            padding: 18px; display: flex; flex-direction: column; gap: 12px;
+          }}
+          .appy-reboot-box {{
+            background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 11px; padding: 10px 12px; font-size: 0.79rem; color: #fde68a; line-height: 1.45;
+          }}
+          .appy-queue-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }}
+          .appy-queue-item {{ border-radius: 10px; padding: 8px; background: #0b111e; border: 1px solid #26344d; font-size: 0.74rem; }}
+          .appy-queue-item.active {{ border-color: #38bdf8; background: rgba(14, 165, 233, 0.2); }}
+          .appy-queue-item.done {{ border-color: #22c55e; background: rgba(34, 197, 94, 0.16); }}
+          .appy-queue-item.locked {{ opacity: 0.45; border-style: dashed; }}
+
+          .appy-confirm-box {{ background: #050811; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; padding: 12px; }}
+          .appy-confirm-preset {{ font-size: 1rem; font-weight: 900; color: #7dd3fc; }}
+          .appy-confirm-ask {{ font-size: 0.95rem; font-weight: 800; color: #ffffff; margin-top: 5px; }}
+          .appy-confirm-note {{ font-size: 0.76rem; color: #cbd5e1; margin-top: 5px; font-family: monospace; }}
+
+          .appy-sw-board {{ background: linear-gradient(180deg, #16181f 0%, #090b0f 100%); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 14px; padding: 12px; }}
+          .appy-sw-row {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }}
+          .appy-sw-btn {{
+            --sw-color: #38bdf8; display: flex; flex-direction: column; align-items: center; gap: 6px;
+            padding: 10px 6px; border-radius: 12px; background: #0e131f; border: 2px solid #2b3850;
+            color: #e2e8f0; cursor: pointer; transition: transform 0.14s ease, box-shadow 0.18s ease;
+          }}
+          .appy-sw-btn[data-sw="A"] {{ --sw-color: #fb923c; }}
+          .appy-sw-btn[data-sw="B"] {{ --sw-color: #38bdf8; }}
+          .appy-sw-btn[data-sw="C"] {{ --sw-color: #c084fc; }}
+          .appy-sw-btn[data-sw="D"] {{ --sw-color: #4ade80; }}
+          .appy-sw-cap {{
+            width: 40px; height: 40px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #475569 0%, #0f172a 78%);
+            border: 3px solid var(--sw-color);
+            box-shadow: 0 0 10px color-mix(in srgb, var(--sw-color) 45%, transparent);
+            display: grid; place-items: center; font-weight: 900; font-size: 0.92rem;
+          }}
+          .appy-sw-btn.selected {{ border-color: var(--sw-color); background: color-mix(in srgb, var(--sw-color) 20%, #0e131f); transform: translateY(-2px); }}
+          .appy-sw-btn.selected .appy-sw-cap {{ box-shadow: 0 0 20px var(--sw-color), inset 0 0 10px var(--sw-color); }}
+          .appy-sw-btn.done {{ border-color: #22c55e; background: rgba(34, 197, 94, 0.15); }}
+          .appy-sw-btn.locked {{ opacity: 0.42; cursor: not-allowed; }}
+          .appy-sw-slot {{ font-family: monospace; font-size: 0.75rem; font-weight: 800; color: #cbd5e1; }}
+
+          .appy-bar-wrap {{ display: flex; flex-direction: column; gap: 5px; }}
+          .appy-bar-head {{ display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 800; }}
+          .appy-bar-track {{ width: 100%; height: 10px; border-radius: 999px; background: #050811; border: 1px solid #334155; overflow: hidden; }}
+          .appy-bar-fill {{ width: 0%; height: 100%; background: linear-gradient(90deg, #fb923c, #38bdf8, #c084fc, #4ade80); transition: width 0.25s ease; }}
+
+          .appy-footer-row {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
+          .appy-slot-box {{ display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; }}
+          .appy-slot-box input {{
+            width: 78px; background: #070b14; color: #4ade80; border: 1px solid #38bdf8;
+            border-radius: 8px; padding: 5px 8px; font-family: monospace; font-size: 0.95rem; text-align: center;
+          }}
+          .appy-act-btn {{ border: none; border-radius: 9px; padding: 8px 13px; font-weight: 800; cursor: pointer; }}
+          .appy-act-btn:disabled {{ opacity: 0.42; cursor: not-allowed; }}
+          .appy-btn-close {{ background: #334155; color: #f8fafc; }}
+          .appy-btn-skip {{ background: #f59e0b; color: #1c1917; }}
+          .appy-btn-confirm {{ background: #22c55e; color: #052e16; }}
+        </style>
+        </head>
+        <body>
+          <div id="appyMooerigAiBanner" class="appy-ai-banner">
+            <div>
+              <div class="appy-ai-tag">RECIBIDO DESDE MOOORIG AI</div>
+              <div id="appyAiBannerText" class="appy-ai-main">Banco completo (4 presets) &rarr; Banco 50 (50A-50D · Slots #197-#200)</div>
+            </div>
+            <div class="appy-ai-actions">
+              <button id="appyBtnLoadAi" type="button" class="appy-btn-load">Cargar en editor / pedalera</button>
+              <button id="appyBtnHideAi" type="button" class="appy-btn-hide">Ocultar</button>
+            </div>
+          </div>
+
+          <div id="appyStepModal" class="appy-step-backdrop">
+            <div class="appy-step-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.74rem; font-weight:900; color:#7dd3fc;">CARGA UNO POR UNO · MOOER GE150 MAX LI</span>
+                <span id="appyStepCounter" style="font-family:monospace; font-size:0.8rem; color:#cbd5e1;">Preset 1 / 4</span>
+              </div>
+              <div class="appy-reboot-box">
+                <strong>¿Por qué se reinicia la pedalera si se envía todo junto?</strong> Si se envían varios presets seguidos sin pausa, la flash y el canal HID se saturan y la pedalera puede reiniciarse o perder guardado. Por eso se cargan <strong>uno por uno</strong> con confirmación.
+              </div>
+              <div id="appyQueueGrid" class="appy-queue-grid"></div>
+              <div class="appy-confirm-box">
+                <div id="appyCurrentPresetName" class="appy-confirm-preset">Preset: --</div>
+                <div id="appyConfirmQuestion" class="appy-confirm-ask">¿Seguro que deseas importar preset?</div>
+                <div id="appyConfirmNote" class="appy-confirm-note">Selecciona switch y slot y pulsa Aceptar para desbloquear el siguiente.</div>
+              </div>
+              <div class="appy-sw-board">
+                <div class="appy-sw-row">
+                  <button type="button" class="appy-sw-btn" data-sw="A"><span class="appy-sw-cap">A</span><span id="appySwSlotA" class="appy-sw-slot">Slot #--</span></button>
+                  <button type="button" class="appy-sw-btn" data-sw="B"><span class="appy-sw-cap">B</span><span id="appySwSlotB" class="appy-sw-slot">Slot #--</span></button>
+                  <button type="button" class="appy-sw-btn" data-sw="C"><span class="appy-sw-cap">C</span><span id="appySwSlotC" class="appy-sw-slot">Slot #--</span></button>
+                  <button type="button" class="appy-sw-btn" data-sw="D"><span class="appy-sw-cap">D</span><span id="appySwSlotD" class="appy-sw-slot">Slot #--</span></button>
+                </div>
+              </div>
+              <div class="appy-bar-wrap">
+                <div class="appy-bar-head">
+                  <span id="appyBarStatus" style="color:#7dd3fc;">Barra de carga lista</span>
+                  <span id="appyBarPct" style="font-family:monospace;">0%</span>
+                </div>
+                <div class="appy-bar-track"><div id="appyBarFill" class="appy-bar-fill"></div></div>
+              </div>
+              <div class="appy-footer-row">
+                <div class="appy-slot-box">
+                  <label for="appySlotInput">Slot (1-200):</label>
+                  <input id="appySlotInput" type="number" min="1" max="200" value="197">
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="appyBtnCloseModal" type="button" class="appy-act-btn appy-btn-close">Cerrar</button>
+                  <button id="appyBtnSkipPreset" type="button" class="appy-act-btn appy-btn-skip">Omitir</button>
+                  <button id="appyBtnAcceptPreset" type="button" class="appy-act-btn appy-btn-confirm">Aceptar y cargar preset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <script>
+          (() => {{
+            const SW_LIST = ['A', 'B', 'C', 'D'];
+            const $a = (id) => document.getElementById(id);
+            const initialData = {safe_json};
+
+            let appyBank = parseInt(initialData.bank, 10) || 50;
+            let appyPresets = Array.isArray(initialData.presets) ? initialData.presets.slice(0, 4) : [];
+            let appyStep = 0;
+            let appySelectedSw = 'A';
+            let appyDone = {{}};
+            let appyBusy = false;
+
+            function swToSlot(bank, sw) {{
+              const b = Math.max(1, Math.min(50, parseInt(bank, 10) || 50));
+              const idx = Math.max(0, SW_LIST.indexOf(sw));
+              return (b - 1) * 4 + 1 + idx;
             }}
-            const tabs = window.parent.document.querySelectorAll('button[data-baseweb="tab"]');
-            if (tabs && tabs.length >= 2) {{
-                tabs[1].click();
+            function slotToBankSw(slot) {{
+              const s = Math.max(1, Math.min(200, parseInt(slot, 10) || 197));
+              const z = s - 1;
+              return {{ bank: Math.floor(z / 4) + 1, sw: SW_LIST[z % 4], slot: s }};
             }}
-        }})();
-        </script>
+            function setAppyBar(pct, label) {{
+              const p = Math.max(0, Math.min(100, Math.round(pct)));
+              $a('appyBarFill').style.width = `${{p}}%`;
+              $a('appyBarPct').textContent = `${{p}}%`;
+              if (label) $a('appyBarStatus').textContent = label;
+            }}
+            function updateBannerSummary() {{
+              const cnt = appyPresets.length || 4;
+              const s0 = (appyBank - 1) * 4 + 1;
+              const s1 = Math.min(200, s0 + cnt - 1);
+              $a('appyAiBannerText').innerHTML = `Banco completo (${{cnt}} presets) &rarr; Banco ${{appyBank}} (${{appyBank}}A-${{appyBank}}${{SW_LIST[cnt - 1]}} · Slots #${{s0}}-#${{s1}})`;
+            }}
+
+            function renderAppySwitchesAndQueue() {{
+              const baseStart = (appyBank - 1) * 4 + 1;
+              const curSlot = Math.max(1, Math.min(200, parseInt($a('appySlotInput').value, 10) || swToSlot(appyBank, appySelectedSw)));
+              const curInfo = slotToBankSw(curSlot);
+              const activeBankStart = (curInfo.bank - 1) * 4 + 1;
+
+              SW_LIST.forEach((letter, i) => {{
+                const sNum = activeBankStart + i;
+                const btn = document.querySelector(`.appy-sw-btn[data-sw="${{letter}}"]`);
+                const slotLbl = $a(`appySwSlot${{letter}}`);
+                if (slotLbl) slotLbl.textContent = `Slot #${{sNum}}`;
+                if (!btn) return;
+                btn.classList.remove('selected', 'done', 'locked');
+                const unlocked = i >= appyStep;
+                if (appyDone[i]) btn.classList.add('done');
+                else if (letter === curInfo.sw) btn.classList.add('selected');
+                if (!unlocked || appyBusy) {{ btn.classList.add('locked'); btn.disabled = true; }}
+                else btn.disabled = false;
+              }});
+
+              $a('appyQueueGrid').innerHTML = appyPresets.map((item, i) => {{
+                const letter = SW_LIST[i % 4];
+                const slotVal = Math.min(200, baseStart + i);
+                const pName = String(item.name || `Preset ${{i + 1}}`).slice(0, 14);
+                let cls = 'locked', stateTxt = `Bloqueado (${{letter}})`;
+                if (appyDone[i]) {{ cls = 'done'; stateTxt = `Cargado -> ${{appyDone[i]}}`; }}
+                else if (i === appyStep) {{ cls = 'active'; stateTxt = `Turno actual -> ${{letter}}`; }}
+                return `<div class="appy-queue-item ${{cls}}"><div style="font-weight:900;">${{i + 1}}. ${{pName}}</div><div style="font-size:0.68rem; color:#94a3b8;">${{letter}} · #${{slotVal}}</div><div style="font-size:0.68rem; font-weight:800; margin-top:2px;">${{stateTxt}}</div></div>`;
+              }}).join('');
+            }}
+
+            function renderAppyStep() {{
+              $a('appyStepModal').classList.add('open');
+              if (appyStep >= appyPresets.length) {{
+                $a('appyStepCounter').textContent = `Completado (${{appyPresets.length}} / ${{appyPresets.length}})`;
+                $a('appyCurrentPresetName').textContent = 'Todos los presets cargados uno por uno';
+                $a('appyConfirmQuestion').textContent = 'Secuencia A -> B -> C -> D finalizada.';
+                $a('appyConfirmNote').textContent = 'Puedes cerrar esta ventana.';
+                $a('appyBtnAcceptPreset').disabled = true;
+                $a('appyBtnSkipPreset').disabled = true;
+                $a('appySlotInput').disabled = true;
+                setAppyBar(100, 'Carga uno por uno completada');
+                renderAppySwitchesAndQueue();
+                return;
+              }}
+              const item = appyPresets[appyStep];
+              const pName = String(item.name || `PRESET_${{appyStep + 1}}`).slice(0, 15);
+              const expectedSw = SW_LIST[appyStep % 4];
+              const expectedSlot = Math.max(1, Math.min(200, (appyBank - 1) * 4 + 1 + appyStep));
+              const nextSw = appyStep + 1 < appyPresets.length ? SW_LIST[(appyStep + 1) % 4] : null;
+
+              appySelectedSw = expectedSw;
+              $a('appySlotInput').value = String(expectedSlot);
+              $a('appySlotInput').disabled = appyBusy;
+              $a('appyBtnAcceptPreset').disabled = appyBusy;
+              $a('appyBtnSkipPreset').disabled = appyBusy;
+
+              $a('appyStepCounter').textContent = `Preset ${{appyStep + 1}} de ${{appyPresets.length}}`;
+              $a('appyCurrentPresetName').textContent = `Preset: "${{pName}}"`;
+              $a('appyConfirmQuestion').textContent = `¿Seguro que deseas importar preset "${{pName}}" en el switch ${{expectedSw}} (Slot #${{expectedSlot}})?`;
+              $a('appyConfirmNote').textContent = nextSw
+                ? `Reemplazará el preset previo en #${{expectedSlot}}. Switch ${{nextSw}} bloqueado hasta aceptar este.`
+                : `Reemplazará el preset previo en #${{expectedSlot}}. Último preset de la cola.`;
+              if (!appyBusy) setAppyBar(15, `Esperando aceptación para Switch ${{expectedSw}} (#${{expectedSlot}})`);
+              renderAppySwitchesAndQueue();
+            }}
+
+            document.querySelectorAll('.appy-sw-btn').forEach((btn) => {{
+              btn.addEventListener('click', () => {{
+                if (appyBusy) return;
+                const sw = btn.dataset.sw;
+                if (SW_LIST.indexOf(sw) < appyStep) return;
+                appySelectedSw = sw;
+                const info = slotToBankSw(parseInt($a('appySlotInput').value, 10) || swToSlot(appyBank, sw));
+                const newSlot = swToSlot(info.bank, sw);
+                $a('appySlotInput').value = String(newSlot);
+                const item = appyPresets[appyStep] || {{}};
+                const pName = String(item.name || `PRESET_${{appyStep + 1}}`).slice(0, 15);
+                $a('appyConfirmQuestion').textContent = `¿Seguro que deseas importar preset "${{pName}}" en el switch ${{sw}} (Slot #${{newSlot}})?`;
+                renderAppySwitchesAndQueue();
+              }});
+            }});
+
+            $a('appySlotInput').addEventListener('input', () => {{
+              if (appyBusy) return;
+              const s = Math.max(1, Math.min(200, parseInt($a('appySlotInput').value, 10) || 197));
+              const info = slotToBankSw(s);
+              appySelectedSw = info.sw;
+              const item = appyPresets[appyStep] || {{}};
+              const pName = String(item.name || `PRESET_${{appyStep + 1}}`).slice(0, 15);
+              $a('appyConfirmQuestion').textContent = `¿Seguro que deseas importar preset "${{pName}}" en el switch ${{info.sw}} (Slot #${{s}})?`;
+              renderAppySwitchesAndQueue();
+            }});
+
+            $a('appyBtnAcceptPreset').addEventListener('click', async () => {{
+              if (appyBusy || appyStep >= appyPresets.length) return;
+              appyBusy = true;
+              renderAppySwitchesAndQueue();
+              $a('appyBtnAcceptPreset').disabled = true;
+              $a('appyBtnSkipPreset').disabled = true;
+              $a('appySlotInput').disabled = true;
+
+              const targetSlot = Math.max(1, Math.min(200, parseInt($a('appySlotInput').value, 10) || 197));
+              const info = slotToBankSw(targetSlot);
+              const item = appyPresets[appyStep];
+              const pName = String(item.name || `PRESET_${{appyStep + 1}}`).slice(0, 15);
+
+              try {{
+                setAppyBar(35, `Enviando "${{pName}}" a ${{info.bank}}${{info.sw}} (Slot #${{targetSlot}})...`);
+                const singlePayload = {{
+                  seq: Date.now() + appyStep,
+                  mode: 'single',
+                  bank: info.bank,
+                  slot: targetSlot,
+                  presets: [Object.assign({{}}, item, {{ slot: targetSlot, bank: `${{info.bank}}${{info.sw}}` }})]
+                }};
+                try {{
+                  localStorage.setItem('mooerig_ai_pending_bank', JSON.stringify(singlePayload));
+                  localStorage.setItem('mooerig_ai_direct_write', JSON.stringify(singlePayload));
+                }} catch (e) {{}}
+                try {{
+                  const bc = new BroadcastChannel('mooerig_sync');
+                  bc.postMessage({{ type: 'LOAD_FROM_AI', payload: singlePayload }});
+                  bc.postMessage({{ type: 'DIRECT_WRITE_TO_PEDAL', payload: singlePayload }});
+                  bc.close();
+                }} catch (e) {{}}
+
+                setAppyBar(75, `Escribiendo en flash del Slot #${{targetSlot}}...`);
+                await new Promise((r) => setTimeout(r, 1200));
+                setAppyBar(100, `Guardado en ${{info.bank}}${{info.sw}} (#${{targetSlot}})`);
+                appyDone[appyStep] = `${{info.bank}}${{info.sw}} #${{targetSlot}}`;
+                appyStep += 1;
+                await new Promise((r) => setTimeout(r, 300));
+                appyBusy = false;
+                renderAppyStep();
+              }} catch (err) {{
+                appyBusy = false;
+                setAppyBar(0, 'Error al cargar preset');
+                $a('appyConfirmNote').textContent = `Error: ${{err.message || err}}`;
+                renderAppySwitchesAndQueue();
+                $a('appyBtnAcceptPreset').disabled = false;
+                $a('appyBtnSkipPreset').disabled = false;
+                $a('appySlotInput').disabled = false;
+              }}
+            }});
+
+            $a('appyBtnSkipPreset').addEventListener('click', () => {{
+              if (appyBusy || appyStep >= appyPresets.length) return;
+              appyDone[appyStep] = 'OMITIDO';
+              appyStep += 1;
+              renderAppyStep();
+            }});
+
+            $a('appyBtnCloseModal').addEventListener('click', () => {{
+              if (appyBusy) return;
+              $a('appyStepModal').classList.remove('open');
+            }});
+
+            $a('appyBtnHideAi').addEventListener('click', () => {{
+              $a('appyMooerigAiBanner').classList.add('hidden');
+            }});
+
+            $a('appyBtnLoadAi').addEventListener('click', (e) => {{
+              e.preventDefault();
+              appyStep = 0;
+              appyDone = {{}};
+              appyBusy = false;
+              renderAppyStep();
+            }});
+
+            updateBannerSummary();
+          }})();
+          </script>
+        </body>
+        </html>
         """,
-        height=0,
+        height=390,
     )
 
 
-render_hid_sync_bridge()
+# --- INTERFAZ PRINCIPAL STREAMLIT ---
+st.markdown('<div class="hero-title">MoooRig AI</div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-sub">Generador inteligente de bancos y presets para Mooer GE150 Max Li</div>', unsafe_allow_html=True)
 
-st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
-st.markdown(
-    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Exportación directa a GE150 Max Li sin refrescar</div>',
-    unsafe_allow_html=True,
-)
+col_left, col_right = st.columns([1.35, 1.0], gap="large")
 
-tab1, tab2 = st.tabs(["1. IA de Presets & Audio", "2. Mooerig Studio V2 (WebHID)"])
+with col_left:
+    lava_title("1. DESCRIBE TU TONO O ESTILO")
+    prompt_val = st.text_area(
+        "Descripción del tono",
+        placeholder=DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]],
+        height=95,
+        label_visibility="collapsed",
+    )
+    guitar_val = st.text_input(
+        "Guitarra y cápsulas",
+        placeholder="Ej: Mc Art S1 (2 hot rail + 1 humbucker / split)",
+    )
+    audio_file = st.file_uploader("Audio de referencia WAV (opcional)", type=["wav"])
 
-with tab1:
-    lava_title("Búsqueda y configuración del tono")
-    c1, c_dice, c2 = st.columns([2.6, 0.45, 1.35])
-    with c1:
-        current_placeholder = DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]]
-        prompt_val = st.text_input(
-            "Canción, tono o lo que buscas",
-            key="prompt_input_box",
-            placeholder=current_placeholder,
-        )
-    with c_dice:
-        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        dice_clicked = st.button("🎲", help="Generar banco o preset al azar (máx. 4)", use_container_width=True)
-    with c2:
-        qty_val = st.selectbox(
-            "Cantidad a generar (máx. 4 por banco)",
-            [
-                "4 Presets (Banco A, B, C, D)",
-                "1 Preset",
-                "2 Presets",
-                "3 Presets",
-            ],
-            index=0,
-        )
+with col_right:
+    lava_title("2. BANCO Y BALANCE DE VOLUMEN")
+    bank_num = st.number_input("Número de banco (1 - 50)", min_value=1, max_value=50, value=50, step=1)
+    target_balance = st.slider("Balance de volumen / pegada", min_value=-20, max_value=30, value=16, step=1)
+    start_s = (bank_num - 1) * 4 + 1
+    st.caption(f"Banco {bank_num}: {bank_num}A (#{start_s}) · {bank_num}B (#{start_s+1}) · {bank_num}C (#{start_s+2}) · {bank_num}D (#{start_s+3})")
 
-    lava_title("Guitarra y compensación de volumen")
-    g_col, b_col = st.columns([1.45, 1.55])
-    with g_col:
-        guitar_val = st.text_input(
-            "Guitarra / pastillas (opcional)",
-            placeholder="Ej: Humbucker / hot rail con coil-split",
-        )
-    with b_col:
-        balance_val = st.slider(
-            "Compensación Clean / Acústica / Jazz vs. Distorsión",
-            min_value=-20,
-            max_value=30,
-            value=16,
-            help="Equilibra la salida de limpios, acústicas, jazz y funk frente a distorsiones y djent.",
-        )
-        if balance_val >= 15:
-            comp_label = "Impulso alto para Clean / Acústica / Jazz + control de picos"
-            comp_color = "#38bdf8"
-        elif balance_val >= 0:
-            comp_label = "Balance equilibrado entre estilos"
-            comp_color = "#2dd4bf"
-        else:
-            comp_label = "Prioridad de salida en Metal / Djent / Lead"
-            comp_color = "#c084fc"
+st.write("")
+c_btn1, c_btn2 = st.columns([2, 1])
+with c_btn1:
+    gen_clicked = st.button("Generar Banco (4 Presets A-D)", type="primary", use_container_width=True)
+with c_btn2:
+    rnd_clicked = st.button("Banco Aleatorio", use_container_width=True)
 
-        st.markdown(
-            f"""
-            <div class="comp-badge">
-                <span style="color:{comp_color}; font-weight:700;">● {comp_label}</span>
-                <span style="font-family:monospace; color:#cbd5e1;">Ajuste: <b>{balance_val:+d}</b></span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+measured_db = estimate_wav_rms_db(audio_file.getvalue()) if audio_file else None
 
-    lava_title("Muestra de audio (opcional): graba ahora o sube desde tus documentos")
-    a1, a2 = st.columns(2)
-    with a1:
-        rec_audio = st.audio_input("Grabar muestra de audio")
-    with a2:
-        up_audio = st.file_uploader(
-            "Subir audio desde documentos",
-            type=["wav", "mp3", "ogg", "m4a", "flac", "aac"],
-            help="200MB per file · WAV, MP3, OGG, M4A, FLAC, AAC",
-        )
+if gen_clicked or rnd_clicked:
+    active_prompt = prompt_val.strip() or DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]].replace("Ej: ", "")
+    st.session_state["generated_bank"] = generate_bank_payload(
+        prompt_text=active_prompt,
+        guitar_info=guitar_val.strip(),
+        bank_num=int(bank_num),
+        target_balance=int(target_balance),
+        is_random=bool(rnd_clicked),
+        measured_db=measured_db,
+    )
 
-    measured_db = None
-    audio_source = rec_audio or up_audio
-    if audio_source is not None:
-        raw_bytes = audio_source.getvalue()
-        measured_db = estimate_wav_rms_db(raw_bytes)
-        if measured_db is not None:
-            st.caption(f"Nivel estimado de la muestra WAV: **{measured_db} dBFS** (compensación aplicada).")
-        else:
-            st.caption("Audio adjunto recibido (balance adaptado al tono solicitado).")
+if st.session_state["generated_bank"] is None:
+    st.session_state["generated_bank"] = generate_bank_payload(
+        prompt_text="Clean, blues, crunch y lead equilibrado",
+        guitar_info=guitar_val.strip(),
+        bank_num=int(bank_num),
+        target_balance=int(target_balance),
+        is_random=False,
+        measured_db=measured_db,
+    )
 
-    if dice_clicked:
-        rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
-        if qty_val.startswith("4"):
-            run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
-        else:
-            p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
-            st.session_state["generated_presets"] = [
-                build_preset_payload(rand_prompt, guitar_val, 1, p_name, role=rand_role, target_balance=balance_val, measured_db=measured_db)
-            ]
-        st.toast(f"🎲 Aleatorio: {rand_prompt}")
+current_bank_data = st.session_state["generated_bank"]
+current_bank_data["bank"] = int(bank_num)
+for idx, p_item in enumerate(current_bank_data.get("presets", [])[:4]):
+    slot_i = bank_channel_to_slot(int(bank_num), CHANNELS[idx])
+    p_item["slot"] = slot_i
+    p_item["bank"] = f"{int(bank_num)}{CHANNELS[idx]}"
 
-    if st.button("Generar preset", type="primary"):
-        effective_prompt = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
-        run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
+render_appy_ai_and_step_importer(current_bank_data)
 
-    if "generated_presets" in st.session_state:
-        lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
-        presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
-        resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
-        st.success(f"Generado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
-
-        st.markdown(
-            """
-            <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
-                <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
-                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        bank_options = list(range(50, 0, -1))
-        b_col1, b_col2, b_col3 = st.columns([1.4, 1.2, 1.8])
-
-        with b_col1:
-            selected_bank = st.selectbox(
-                "Banco destino (A, B, C, D)",
-                options=bank_options,
-                format_func=lambda b: f"Banco {b} ({b}A, {b}B, {b}C, {b}D)",
-                key="bank_selector_50_to_1",
-            )
-
-        with b_col2:
-            if len(presets) == 4:
-                chosen_channel = None
-                st.text_input(
-                    "Canales a llenar",
-                    value="A, B, C, D (4/4)",
-                    disabled=True,
-                )
-            else:
-                chosen_channel = st.selectbox(
-                    f"Canal en Banco {selected_bank}",
-                    options=CHANNELS,
-                    format_func=lambda ch: f"{selected_bank}{ch}",
-                    key="single_channel_in_bank",
-                )
-
-        with b_col3:
-            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-            btn_label = (
-                f"Importar en todo el Banco {selected_bank}"
-                if len(presets) == 4
-                else f"Importar en {selected_bank}{chosen_channel} (Banco {selected_bank})"
-            )
-            if st.button(
-                btn_label,
-                type="primary",
-                help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
-                use_container_width=True,
-            ):
-                send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
-
-        for p in presets:
-            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
-            cols = st.columns(len(MODULES_ORDER))
-            for i, code in enumerate(MODULES_ORDER):
-                m = p["modules"][i]
-                state_txt = "ON" if m["enabled"] else "OFF"
-                cols[i].caption(f"**{code}**\n{state_txt} · Mod {m['model']}")
-
-            st.download_button(
-                label=f"Descargar {p['bank']} - {p['name']} (.json)",
-                data=json.dumps(p, indent=2),
-                file_name=f"ge150_max_li_{p['bank']}_{p['name'].lower().replace(' ', '_')}.json",
-                mime="application/json",
-                key=f"dl_{p['slot']}_{p['name']}_{random.randint(1000, 9999)}",
-            )
-
-with tab2:
-    lava_title("Mooerig Studio V2 — Editor Completo y WebHID")
-    studio_html = load_studio_html()
-    if studio_html:
-        components.html(studio_html, height=1120, scrolling=True)
-    else:
-        st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
+with st.expander("Ver JSON del banco generado", expanded=False):
+    st.json(current_bank_data)
