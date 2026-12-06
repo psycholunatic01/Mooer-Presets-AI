@@ -1,11 +1,13 @@
 import io
 import json
 import math
+import os
 import random
 import re
 import struct
 import wave
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="MoooRig AI - Ge 150 Max Li", layout="wide")
 
@@ -79,15 +81,9 @@ st.markdown("""
 }
 
 @keyframes lavaLampFlow {
-    0% {
-        background-position: 0% 50%;
-    }
-    50% {
-        background-position: 100% 50%;
-    }
-    100% {
-        background-position: 0% 50%;
-    }
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
 }
 
 .stApp {
@@ -113,11 +109,7 @@ st.markdown("""
     margin-bottom: 1.2rem;
 }
 
-.led-section-heading {
-    display: inline-block;
-    margin-bottom: 10px;
-}
-
+.led-section-heading { display: inline-block; margin-bottom: 10px; }
 .led-section-text {
     font-family: 'Chakra Petch', sans-serif;
     font-size: 1.02rem;
@@ -137,7 +129,6 @@ st.markdown("""
     box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
 }
 
-/* Boton principal Generar preset sin rojo, con estetica de titulo y luces LED */
 div.stButton > button[kind="primary"] {
     font-family: 'Syne', 'Chakra Petch', sans-serif !important;
     font-size: 1.05rem !important;
@@ -157,7 +148,6 @@ div.stButton > button[kind="primary"]:hover {
     filter: brightness(1.08) !important;
 }
 
-/* Barra de compensacion de volumen mejorada */
 div[data-testid="stSlider"] > div > div > div > div {
     background: linear-gradient(90deg, #38bdf8 0%, #2dd4bf 50%, #c084fc 100%) !important;
     height: 8px !important;
@@ -221,6 +211,22 @@ if "placeholder_idx" not in st.session_state:
     st.session_state["placeholder_idx"] = random.randint(0, len(DYNAMIC_PLACEHOLDERS) - 1)
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
+
+
+@st.cache_data
+def load_studio_html() -> str:
+    html_path = os.path.join(os.path.dirname(__file__), "mooerig_studio.html")
+    if os.path.exists(html_path):
+        with open(html_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return ""
+
+
+def slot_to_bank_label(slot_1_to_200: int) -> str:
+    s = max(1, min(200, int(slot_1_to_200)))
+    b = ((s - 1) // 4) + 1
+    c = CHANNELS[(s - 1) % 4]
+    return f"#{s} ({b}{c})"
 
 
 def lava_title(text: str):
@@ -688,9 +694,44 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
     st.session_state["generated_presets"] = generated_list
 
 
+def dispatch_to_studio_v2(presets_to_send: list, mode: str, target_val: int):
+    seq = st.session_state.get("transfer_seq", 0) + 1
+    st.session_state["transfer_seq"] = seq
+    payload = {
+        "seq": seq,
+        "mode": mode,        # "single" o "bank"
+        "target": target_val,  # slot 1..200 si single; banco 1..50 si bank
+        "presets": presets_to_send,
+    }
+    raw_json = json.dumps(payload)
+
+    components.html(
+        f"""
+        <script>
+        (function() {{
+            const payload = {raw_json};
+            try {{
+                localStorage.setItem('mooerig_transfer_payload', JSON.stringify(payload));
+                const bc = new BroadcastChannel('mooerig_sync');
+                bc.postMessage({{ type: 'LOAD_FROM_AI', payload: payload }});
+                bc.close();
+            }} catch (err) {{
+                console.error('Error enviando a Studio V2:', err);
+            }}
+            const tabs = window.parent.document.querySelectorAll('button[data-baseweb="tab"]');
+            if (tabs && tabs.length >= 2) {{
+                tabs[1].click();
+            }}
+        }})();
+        </script>
+        """,
+        height=0,
+    )
+
+
 st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador inteligente de presets y bancos · Rock, Metal, Djent, Blues, Jazz, Funk, Acústica y más</div>',
+    '<div class="hero-sub">Generador inteligente de presets y bancos · Envío directo a Studio V2 sin refrescar</div>',
     unsafe_allow_html=True,
 )
 
@@ -793,10 +834,47 @@ with tab1:
         run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
 
     if "generated_presets" in st.session_state:
-        lava_title("Presets generados")
+        lava_title("Presets generados y envío a Studio V2")
         presets = st.session_state["generated_presets"]
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
         st.success(f"Generado: {', '.join(resumen_items)}")
+
+        if len(presets) == 4:
+            t_col1, t_col2 = st.columns([1.4, 1.6])
+            with t_col1:
+                bank_dest = st.selectbox(
+                    "Banco destino en Studio V2",
+                    options=list(range(1, 51)),
+                    format_func=lambda b: f"Banco {b} ({b}A - {b}D)",
+                    key="bank_dest_selector",
+                )
+            with t_col2:
+                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                if st.button("Enviar Banco Completo a Studio V2 →", key="send_bank_btn"):
+                    dispatch_to_studio_v2(presets, mode="bank", target_val=bank_dest)
+        else:
+            t_col1, t_col2, t_col3 = st.columns([1.2, 1.3, 1.5])
+            with t_col1:
+                if len(presets) > 1:
+                    chosen_idx = st.selectbox(
+                        "Preset a enviar",
+                        options=list(range(len(presets))),
+                        format_func=lambda idx: f"{presets[idx]['bank']} - {presets[idx]['name']}",
+                        key="chosen_preset_idx",
+                    )
+                else:
+                    chosen_idx = 0
+            with t_col2:
+                slot_dest = st.selectbox(
+                    "Preset destino (1A - 50D)",
+                    options=list(range(1, 201)),
+                    format_func=slot_to_bank_label,
+                    key="slot_dest_selector",
+                )
+            with t_col3:
+                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                if st.button("Llevar a Studio V2 →", key="send_single_btn"):
+                    dispatch_to_studio_v2([presets[chosen_idx]], mode="single", target_val=slot_dest)
 
         for p in presets:
             st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
@@ -828,5 +906,9 @@ with tab1:
             )
 
 with tab2:
-    lava_title("Conexión WebHID y carga de presets")
-    st.info("Usa el editor HTML de Mooerig Studio V2 para enviar por WebHID y cargar los archivos .json descargados.")
+    lava_title("Mooerig Studio V2 — Editor Completo y WebHID")
+    studio_html = load_studio_html()
+    if studio_html:
+        components.html(studio_html, height=1120, scrolling=True)
+    else:
+        st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
