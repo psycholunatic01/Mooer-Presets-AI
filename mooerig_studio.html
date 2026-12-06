@@ -110,6 +110,73 @@
     }
     .ai-bridge-banner.visible { display: flex; }
 
+    /* Pantalla sincronizada en PC durante carga lenta 1 a 1 */
+    .sync-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 14, 0.82);
+      backdrop-filter: blur(8px);
+    }
+    .sync-modal-backdrop.open { display: flex; }
+    .sync-modal-card {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(180deg, #131d33 0%, #090e1a 100%);
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 32px rgba(56, 189, 248, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sync-modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .sync-modal-tag {
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .sync-announcement-box {
+      background: rgba(5, 8, 15, 0.9);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .sync-saved-banner {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #4ade80;
+      min-height: 24px;
+    }
+    .sync-next-banner {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 4px;
+    }
+    .sync-detail-sub {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
     .safe-queue-panel {
       display: none;
       padding: 14px 16px;
@@ -558,6 +625,32 @@
   </style>
 </head>
 <body>
+  <div id="syncStepModal" class="sync-modal-backdrop" aria-live="polite">
+    <div class="sync-modal-card">
+      <div class="sync-modal-top">
+        <span class="sync-modal-tag">Pantalla Sincronizada · GE150 Max Li</span>
+        <span id="syncStepCounter" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Preset 1 / 4</span>
+      </div>
+      <div class="sync-announcement-box">
+        <div id="syncSavedAnnouncement" class="sync-saved-banner">Preparando transferencia lenta 1 a 1...</div>
+        <div id="syncNextAnnouncement" class="sync-next-banner">Esperando inicio...</div>
+        <div id="syncPhaseDetail" class="sync-detail-sub">No desconectes la pedalera mientras se guarda en flash.</div>
+      </div>
+      <div>
+        <div class="preset-progress-top">
+          <span id="syncModalBarLabel" style="font-weight:800; color:#7dd3fc;">Progreso actual</span>
+          <span id="syncModalBarPct" style="font-family:monospace; font-weight:800; color:#f8fafc;">0%</span>
+        </div>
+        <div class="preset-progress-track">
+          <div id="syncModalBarFill" class="preset-progress-fill"></div>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="btnCloseSyncModal" type="button" class="btn-clear">Cerrar ventana</button>
+      </div>
+    </div>
+  </div>
+
   <main class="app-shell">
     <header class="top-bar">
       <div>
@@ -565,7 +658,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Carga lenta y estrictamente 1 a 1 · Vista SAVE sincronizada · Cadena activa protegida</p>
+        <p class="brand-sub">Carga lenta y estrictamente 1 a 1 · Pantalla sincronizada · Vista SAVE · Cadena activa protegida</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -1188,6 +1281,46 @@
       return `${Math.floor(zeroIdx / 4) + 1}${CHANNELS[zeroIdx % 4]}`;
     }
 
+    function buildNextStepAnnouncement(bankNum, index, total) {
+      if (index + 1 >= total) {
+        return `Este es el último preset (${bankNum}${CHANNELS[index] || 'D'}) de la cola.`;
+      }
+      const nextCh = CHANNELS[index + 1] || '';
+      if (index === 0) return `Sigue con el ${bankNum}${nextCh}...`;
+      if (index === 1) return `Continúa con el ${bankNum}${nextCh}...`;
+      return `Solo sigue con el ${bankNum}${nextCh}...`;
+    }
+
+    function openSyncModal() {
+      const modal = $('syncStepModal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeSyncModal() {
+      const modal = $('syncStepModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function updateSyncModal({ idx, total, bankNum, chLet, pName, pct, savedMsg, nextMsg, phaseMsg, done = false }) {
+      openSyncModal();
+      const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+      $('syncStepCounter').textContent = `Preset ${idx + 1} de ${total} · ${bankNum}${chLet}`;
+      if (typeof savedMsg === 'string') {
+        $('syncSavedAnnouncement').textContent = savedMsg;
+      }
+      if (typeof nextMsg === 'string') {
+        $('syncNextAnnouncement').textContent = nextMsg;
+      }
+      if (typeof phaseMsg === 'string') {
+        $('syncPhaseDetail').textContent = phaseMsg;
+      }
+      $('syncModalBarLabel').textContent = `${bankNum}${chLet} — ${pName}`;
+      $('syncModalBarPct').textContent = `${safePct}%`;
+      const fill = $('syncModalBarFill');
+      fill.style.width = `${safePct}%`;
+      fill.classList.toggle('done', done);
+    }
+
     function emitConnectionState() {
       const isConn = Boolean(device && device.opened);
       const devName = (device && device.productName) ? device.productName : 'GE150Max';
@@ -1277,6 +1410,17 @@
       const btn = $('btnConfirmManualSave');
       if (btn) btn.style.display = 'inline-block';
       updateSafeQueueItem(idx, bankNum, pName, 84, `En SAVE (${bankNum}${chLet}) — Pulsa "Guardar este preset ahora"`, false);
+      updateSyncModal({
+        idx,
+        total: 4,
+        bankNum,
+        chLet,
+        pName,
+        pct: 84,
+        savedMsg: `Vista SAVE lista en ${bankNum}${chLet}`,
+        nextMsg: 'Esperando confirmación manual para grabar...',
+        phaseMsg: 'Pulsa "Guardar este preset ahora" para escribir en memoria flash.'
+      });
       return new Promise((resolve) => {
         manualSaveResolver = () => {
           manualSaveResolver = null;
@@ -1695,7 +1839,7 @@
       emitConnectionState();
     }
 
-    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 130) {
+    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 150) {
       if (!device || !device.opened) return;
       const frame = encodeFrame(opcode, data);
       const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
@@ -1707,7 +1851,7 @@
         report.set(chunk, 1);
         await device.sendReport(reportId, report);
         if (offset + 63 < frame.length) {
-          await sleep(55);
+          await sleep(65);
         }
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
@@ -1767,25 +1911,51 @@
       renderMiniEditor();
     }
 
-    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true, progressCb = null, queueIndex = null, bankNum = null, pName = null) {
+    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true, progressCb = null, queueIndex = null, bankNum = null, pName = null, totalItems = 1) {
       const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       setDisplayedPreset(slot);
       const name = String(pName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
       setPresetNameDisplay(name);
+      const chLet = queueIndex !== null ? (CHANNELS[queueIndex] || 'A') : CHANNELS[(slot - 1) % 4];
+      const activeBank = bankNum || Math.floor((slot - 1) / 4) + 1;
 
       if (device?.opened) {
         suppressLiveSync = true;
         try {
-          if (progressCb) progressCb(22, `Activando slot ${formatBankName(slot)} (#${slot})...`);
-          await sendProtocolCommand(0x96, [slot & 0xFF], `Activar ${formatBankName(slot)} (#${slot})`, 320);
+          if (progressCb) progressCb(20, `Activando ${activeBank}${chLet} (#${slot})...`);
+          if (queueIndex !== null) {
+            updateSyncModal({
+              idx: queueIndex,
+              total: totalItems,
+              bankNum: activeBank,
+              chLet,
+              pName: name,
+              pct: 20,
+              savedMsg: `Procesando ${activeBank}${chLet} (${name})`,
+              nextMsg: buildNextStepAnnouncement(activeBank, queueIndex, totalItems),
+              phaseMsg: `Paso 1/4 · Activando slot #${slot} de forma lenta...`
+            });
+          }
+          await sendProtocolCommand(0x96, [slot & 0xFF], `Activar ${activeBank}${chLet} (#${slot})`, 380);
 
           for (let i = 0; i < MODULES.length; i++) {
-            await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code} (${modStates[i].enabled ? 'ON' : 'OFF'})`, 150);
-            if (progressCb) {
-              const pct = 28 + Math.round(((i + 1) / MODULES.length) * 38);
-              progressCb(pct, `Enviando cadena ${MODULES[i].code} (${i + 1}/9)...`);
+            await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code} (${modStates[i].enabled ? 'ON' : 'OFF'})`, 170);
+            const pct = 26 + Math.round(((i + 1) / MODULES.length) * 38);
+            if (progressCb) progressCb(pct, `Enviando cadena ${MODULES[i].code} (${i + 1}/9)...`);
+            if (queueIndex !== null) {
+              updateSyncModal({
+                idx: queueIndex,
+                total: totalItems,
+                bankNum: activeBank,
+                chLet,
+                pName: name,
+                pct,
+                savedMsg: `Cargando cadena en ${activeBank}${chLet} (${name})`,
+                nextMsg: buildNextStepAnnouncement(activeBank, queueIndex, totalItems),
+                phaseMsg: `Paso 2/4 · Enviando bloque ${MODULES[i].code} (${i + 1}/9)...`
+              });
             }
-            await sleep(140);
+            await sleep(160);
           }
 
           if (savePermanent) {
@@ -1793,23 +1963,49 @@
             for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
             for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
 
-            if (progressCb) progressCb(74, `Entrando en vista SAVE (${formatBankName(slot)})...`);
-            await sleep(300);
-            await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 420);
+            if (progressCb) progressCb(74, `Entrando en vista SAVE (${activeBank}${chLet})...`);
+            if (queueIndex !== null) {
+              updateSyncModal({
+                idx: queueIndex,
+                total: totalItems,
+                bankNum: activeBank,
+                chLet,
+                pName: name,
+                pct: 74,
+                savedMsg: `Entrando en SAVE · ${activeBank}${chLet} (${name})`,
+                nextMsg: buildNextStepAnnouncement(activeBank, queueIndex, totalItems),
+                phaseMsg: 'Paso 3/4 · Abriendo apartado de guardado en pedalera...'
+              });
+            }
+            await sleep(360);
+            await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${activeBank}${chLet}`, 480);
 
             if (queueIndex !== null && bankNum !== null) {
               await waitForManualSaveIfEnabled(queueIndex, bankNum, name);
             }
 
-            if (progressCb) progressCb(88, `Guardando en memoria flash #${slot} (${name})...`);
-            await sleep(300);
-            await sendProtocolCommand(0xC3, body, `Guardar flash #${slot} (${name})`, 650);
+            if (progressCb) progressCb(88, `Guardando en flash #${slot} (${name})...`);
+            if (queueIndex !== null) {
+              updateSyncModal({
+                idx: queueIndex,
+                total: totalItems,
+                bankNum: activeBank,
+                chLet,
+                pName: name,
+                pct: 88,
+                savedMsg: `Guardando ${activeBank}${chLet} (${name})...`,
+                nextMsg: buildNextStepAnnouncement(activeBank, queueIndex, totalItems),
+                phaseMsg: 'Paso 4/4 · Grabando nombre y cadena en memoria flash...'
+              });
+            }
+            await sleep(360);
+            await sendProtocolCommand(0xC3, body, `Guardar flash #${slot} (${name})`, 750);
 
             if (progressCb) progressCb(94, 'Asentando datos en pedalera...');
-            await sleep(650);
+            await sleep(750);
           }
 
-          await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 260);
+          await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 300);
           if (progressCb) progressCb(97, 'Sincronización completada');
         } finally {
           suppressLiveSync = false;
@@ -1821,20 +2017,33 @@
       if (!payload || !Array.isArray(payload.presets) || payload.presets.length === 0) return;
       if (isWritingQueue) return;
 
+      const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
+      const list = payload.presets.slice(0, 4);
+      const startSlot = (bankNum - 1) * 4 + 1;
+
+      initSafeQueueBars(list, bankNum);
+      openSyncModal();
+
       emitConnectionState();
       if (!device || !device.opened) {
-        logHTML('No se puede cargar: conecta primero la pedalera en WebHID.', 'log-err');
+        const msgErr = 'Conecta primero la pedalera en WebHID para enviar los presets.';
+        logHTML(msgErr, 'log-err');
+        updateSyncModal({
+          idx: 0,
+          total: list.length,
+          bankNum,
+          chLet: CHANNELS[0] || 'A',
+          pName: String(list[0]?.name || 'PRESET'),
+          pct: 0,
+          savedMsg: 'Pedalera desconectada',
+          nextMsg: 'Conecta la GE150 Max Li y vuelve a iniciar.',
+          phaseMsg: msgErr
+        });
         return;
       }
 
       isWritingQueue = true;
       try {
-        const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
-        const list = payload.presets.slice(0, 4);
-        const startSlot = (bankNum - 1) * 4 + 1;
-
-        initSafeQueueBars(list, bankNum);
-
         for (let i = 0; i < list.length; i++) {
           const item = list[i];
           const chLet = CHANNELS[i] || 'A';
@@ -1842,31 +2051,78 @@
             ? Math.max(1, Math.min(200, parseInt(item.slot || payload.target || startSlot, 10)))
             : (startSlot + i);
           const pName = String(item.name || 'MOOORIG').slice(0, 14);
+          const nextAnnounce = buildNextStepAnnouncement(bankNum, i, list.length);
 
           $('safeQueueMeta').textContent = `Turno ${i + 1} de ${list.length} · ${bankNum}${chLet} (#${destSlot}) · Modo lento`;
           updateSafeQueueItem(i, bankNum, pName, 10, `Preparando ${bankNum}${chLet}...`, false);
+          updateSyncModal({
+            idx: i,
+            total: list.length,
+            bankNum,
+            chLet,
+            pName,
+            pct: 10,
+            savedMsg: `Preparando ${bankNum}${chLet} — ${pName}`,
+            nextMsg: nextAnnounce,
+            phaseMsg: `Cargando preset ${i + 1} de ${list.length} en el editor...`
+          });
 
           applyPresetObjectToEditor(item);
           setDisplayedPreset(destSlot);
-          await sleep(450);
+          await sleep(550);
 
           await pushCurrentEditorToPedalSlot(destSlot, true, (pct, statusMsg) => {
             updateSafeQueueItem(i, bankNum, pName, pct, statusMsg, false);
-          }, i, bankNum, pName);
+          }, i, bankNum, pName, list.length);
 
-          await sleep(600);
-          updateSafeQueueItem(i, bankNum, pName, 100, `Guardado seguro en ${bankNum}${chLet}`, true);
+          await sleep(650);
+          updateSafeQueueItem(i, bankNum, pName, 100, `Se guardó ${bankNum}${chLet}`, true);
+          updateSyncModal({
+            idx: i,
+            total: list.length,
+            bankNum,
+            chLet,
+            pName,
+            pct: 100,
+            savedMsg: `Se guardó ${bankNum}${chLet} (${pName})`,
+            nextMsg: nextAnnounce,
+            phaseMsg: `Memoria confirmada en ${bankNum}${chLet} (#${destSlot}).`,
+            done: true
+          });
           $('safeQueueMeta').textContent = `${i + 1}/${list.length} listos`;
 
           if (i < list.length - 1) {
-            const nextCh = CHANNELS[i + 1] || '';
-            const extraPause = (destSlot === 199) ? 2200 : 1650;
-            updateSafeQueueItem(i, bankNum, pName, 100, `Guardado en ${bankNum}${chLet} · Pausa antes de ${bankNum}${nextCh}...`, true);
+            const extraPause = (destSlot === 199 || i === 2) ? 2300 : 1800;
+            updateSafeQueueItem(i, bankNum, pName, 100, `Se guardó ${bankNum}${chLet} · ${nextAnnounce}`, true);
+            updateSyncModal({
+              idx: i,
+              total: list.length,
+              bankNum,
+              chLet,
+              pName,
+              pct: 100,
+              savedMsg: `Se guardó ${bankNum}${chLet} (${pName})`,
+              nextMsg: nextAnnounce,
+              phaseMsg: `Respiro de seguridad para la pedalera antes del siguiente canal...`,
+              done: true
+            });
             await sleep(extraPause);
           }
         }
 
         $('safeQueueMeta').textContent = `Completado lento (${list.length}/${list.length} al 100%)`;
+        updateSyncModal({
+          idx: list.length - 1,
+          total: list.length,
+          bankNum,
+          chLet: CHANNELS[list.length - 1] || 'D',
+          pName: String(list[list.length - 1]?.name || 'COMPLETO'),
+          pct: 100,
+          savedMsg: `Banco ${bankNum} guardado completo (${list.length}/${list.length})`,
+          nextMsg: 'Todos los presets se enviaron uno por uno sin reiniciar.',
+          phaseMsg: 'Puedes cerrar esta ventana y revisar los canales en la pedalera.',
+          done: true
+        });
         logHTML(`Carga lenta 1 a 1 completada en Banco ${bankNum} (${list.length} preset${list.length > 1 ? 's' : ''}).`, 'log-ok');
       } finally {
         isWritingQueue = false;
@@ -1885,10 +2141,10 @@
       pendingAiPayload = payload;
       const banner = $('aiBridgeBanner');
       const txt = $('aiBridgeText');
+      const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
       if (payload.mode === 'bank') {
-        const b = Math.max(1, Math.min(50, parseInt(payload.target, 10) || 1));
-        const startSlot = (b - 1) * 4 + 1;
-        txt.textContent = `Banco completo (${payload.presets.length} presets) → Banco ${b} (${b}A-${b}D · Slots #${startSlot}-#${startSlot + payload.presets.length - 1})`;
+        const startSlot = (bankNum - 1) * 4 + 1;
+        txt.textContent = `Banco completo (${payload.presets.length} presets) → Banco ${bankNum} (${bankNum}A-${bankNum}D · Slots #${startSlot}-#${startSlot + payload.presets.length - 1})`;
       } else {
         const p = payload.presets[0];
         const s = Math.max(1, Math.min(200, parseInt(payload.target, 10) || 1));
@@ -1897,8 +2153,11 @@
       banner.classList.add('visible');
       logHTML(`Recibido desde MoooRig AI: ${txt.textContent}`, 'log-ok');
 
-      if (device && device.opened && !isWritingQueue) {
-        runOneByOneBankTransfer(payload);
+      initSafeQueueBars(payload.presets.slice(0, 4), bankNum);
+      openSyncModal();
+
+      if (!isWritingQueue) {
+        runOneByOneBankTransfer({ ...payload, bank: bankNum });
       }
     }
 
@@ -2089,6 +2348,8 @@
       }
     }
 
+    $('btnCloseSyncModal').onclick = closeSyncModal;
+
     $('btnApplyAiTransfer').onclick = async () => {
       if (!pendingAiPayload) return;
       $('aiBridgeBanner').classList.remove('visible');
@@ -2197,9 +2458,9 @@
       const parsed = JSON.parse(await file.text());
       applyPresetObjectToEditor(parsed);
       for (let i = 0; i < MODULES.length; i++) {
-        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`, 150);
+        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`, 170);
       }
-      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 240);
+      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 280);
       logHTML(`Preset importado desde ${file.name}.`, 'log-ok');
     };
 
