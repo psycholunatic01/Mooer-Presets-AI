@@ -960,6 +960,8 @@
     let tapBlinkTimer = null;
     let isDraggingDial = false;
     let suppressLiveSync = false;
+    let ignoreRxUntil = 0;
+    let txChain = Promise.resolve();
     let lastHandledSeq = 0;
 
     let moQueue = [];
@@ -1339,7 +1341,7 @@
       emitConnectionState();
     }
 
-    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 180) {
+    async function sendProtocolCommandRaw(opcode, data, label, stepPauseMs) {
       if (!device || !device.opened) return;
       const frame = encodeFrame(opcode, data);
       const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
@@ -1354,6 +1356,13 @@
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
       await sleep(stepPauseMs);
+    }
+
+    // Cola: todos los envíos pasan uno detrás de otro, nunca se mezclan tramas
+    function sendProtocolCommand(opcode, data, label, stepPauseMs = 180) {
+      const p = txChain.then(() => sendProtocolCommandRaw(opcode, data, label, stepPauseMs));
+      txChain = p.catch(() => {});
+      return p;
     }
 
     function encodeSpecWord(spec, val) {
@@ -1583,7 +1592,7 @@
       const name = String($('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
       setPresetNameDisplay(name);
 
-      if (!device?.opened) return;
+      if (!device?.opened) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
       try {
         setMoBar(22, `Seleccionando ${formatBankName(slot)} (#${slot})...`);
@@ -1596,6 +1605,7 @@
         }
         setMoBar(62, `Importado en #${slot}. ¿Quieres guardar este preset?`);
       } finally {
+        ignoreRxUntil = Date.now() + 1500;
         suppressLiveSync = false;
       }
     }
@@ -1605,7 +1615,7 @@
       const name = String($('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
       setPresetNameDisplay(name);
 
-      if (!device?.opened) return;
+      if (!device?.opened) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
       try {
         setMoBar(72, `1/2 SAVE en #${slot}...`);
@@ -1619,6 +1629,7 @@
         await sendProtocolCommand(0xC3, body, `SAVE pulso 2 #${slot} (${name})`, 800);
         await sleep(600);
       } finally {
+        ignoreRxUntil = Date.now() + 1500;
         suppressLiveSync = false;
       }
     }
@@ -1783,9 +1794,9 @@
     }
 
     async function applyOpcodePayload(opcode, data) {
-      if (suppressLiveSync) return;
+      if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
-      if ($('moStepModal')?.classList.contains('open') && moStepPhase === 'ask_save' && !moBusy && (opcode === 0x34 || opcode === 0x17)) {
+      if ($('moStepModal')?.classList.contains('open') && moStepPhase === 'ask_save' && !moBusy && opcode === 0x34) {
         moBusy = true;
         moStepPhase = 'saving';
         setMoBar(100, `SAVE detectado en pedalera (${moLoadedLabel}) -> Siguiente preset`);
