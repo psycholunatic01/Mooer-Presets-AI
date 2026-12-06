@@ -248,11 +248,6 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
 
 
 def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None) -> list:
-    """
-    Define los 4 roles del banco según lo que pida el usuario, el audio o la aleatorización.
-    Por defecto arma una progresión musical completa (Clean/Acústica, Blues/OD, Rítmica Dist, Lead),
-    pero se adapta si el usuario pide un enfoque específico o usa el dado aleatorio.
-    """
     txt = (prompt_text or "").lower()
 
     if is_random:
@@ -265,7 +260,6 @@ def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None)
         ]
         return random.choice(presets_pool)
 
-    # Si pide un género o artista muy marcado, adapta los 4 canales a ese universo
     if any(k in txt for k in ["acust", "acúst", "acoustic"]):
         return [("ACOUSTIC", "acoustic"), ("WARM AC", "acoustic"), ("AMBIENT", "ambient"), ("AC LEAD", "blues")]
     if any(k in txt for k in ["metal", "heavy", "avenged", "metallica"]):
@@ -275,7 +269,6 @@ def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None)
     if any(k in txt for k in ["acdc", "ac/dc"]):
         return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("RIFF", "crunch"), ("SOLO", "lead")]
 
-    # Si subió audio con nivel suave, arranca en clean/acústica y escala
     first_role = ("ACOUSTIC", "acoustic") if (measured_db is not None and measured_db < -26.0) else ("CLEAN", "clean")
     return [first_role, ("BLUES", "blues"), ("DIST", "heavy"), ("LEAD", "lead")]
 
@@ -293,8 +286,8 @@ def build_preset_payload(
         base_modules = [
             {"enabled": True,  "model": 6,  "values": [32, 42, 48, 65]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
-            {"enabled": True,  "model": 52, "values": [24, 54, 46, 66, 58, 74]},  # Acoustic 1
-            {"enabled": True,  "model": 25, "values": [2, 1, 20, 22]},            # Acoustic 112
+            {"enabled": True,  "model": 52, "values": [24, 54, 46, 66, 58, 74]},
+            {"enabled": True,  "model": 25, "values": [2, 1, 20, 22]},
             {"enabled": True,  "model": 0,  "values": [25]},
             {"enabled": True,  "model": 0,  "values": [2, -1, 0, 2, 3, 55]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -317,14 +310,14 @@ def build_preset_payload(
     elif role == "blues":
         base_modules = [
             {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
-            {"enabled": True,  "model": 25, "values": [60, 56, 36]},               # Blues Mood
-            {"enabled": True,  "model": 5,  "values": [46, 58, 60, 62, 54, 68]},   # US BLUES OD
-            {"enabled": True,  "model": 4,  "values": [1, 0, 28, 22]},             # Blues 112
+            {"enabled": True,  "model": 25, "values": [60, 56, 36]},
+            {"enabled": True,  "model": 5,  "values": [46, 58, 60, 62, 54, 68]},
+            {"enabled": True,  "model": 4,  "values": [1, 0, 28, 22]},
             {"enabled": True,  "model": 0,  "values": [34]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": True,  "model": 1,  "values": [26, 30, 380, 1]},
-            {"enabled": True,  "model": 4,  "values": [20, 28, 38, 52]},           # Spring
+            {"enabled": True,  "model": 4,  "values": [20, 28, 38, 52]},
         ]
     elif role in ("heavy", "lead"):
         is_lead = role == "lead"
@@ -509,7 +502,8 @@ with tab1:
 
     if "generated_presets" in st.session_state:
         presets = st.session_state["generated_presets"]
-        st.success(f"Generado: {', '.join(f'{p[\"bank\"]} ({p[\"name\"]})' for p in presets)}")
+        resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
+        st.success(f"Generado: {', '.join(resumen_items)}")
 
         for p in presets:
             st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Perfil: `{p['role']}`")
