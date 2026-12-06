@@ -138,6 +138,19 @@
       font-size: 0.78rem;
       color: #cbd5e1;
     }
+    .save-mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(6, 9, 17, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+    }
     .preset-progress-item {
       margin-bottom: 10px;
     }
@@ -552,7 +565,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Carga lenta y estrictamente 1 a 1 · Pausas amplias para proteger la memoria de la pedalera</p>
+        <p class="brand-sub">Carga lenta y estrictamente 1 a 1 · Vista SAVE sincronizada · Cadena activa protegida</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -563,7 +576,7 @@
           <div id="aiBridgeText" style="font-size:0.92rem; font-weight:800; color:#f8fafc; margin-top:2px;">--</div>
         </div>
         <div class="btn-row">
-          <button id="btnApplyAiTransfer" type="button" class="btn-save">Cargar 1 a 1 lento</button>
+          <button id="btnApplyAiTransfer" type="button" class="btn-save">Iniciar carga 1 a 1</button>
           <button id="btnDismissAiTransfer" type="button" class="btn-clear">Ocultar</button>
         </div>
       </div>
@@ -572,6 +585,17 @@
         <div class="safe-queue-head">
           <span id="safeQueueTitle" class="safe-queue-title">Carga lenta 1 a 1 (un preset cada vez)</span>
           <span id="safeQueueMeta" class="safe-queue-meta">0%</span>
+        </div>
+        <div class="save-mode-bar">
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; color:#e2e8f0; font-weight:700;">
+            <input id="chkManualSavePause" type="checkbox" style="accent-color:#38bdf8; width:15px; height:15px;">
+            Pausar en pantalla SAVE para guardar/confirmar manualmente
+          </label>
+          <div class="btn-row">
+            <button id="btnConfirmManualSave" type="button" class="btn-save" style="display:none; padding:6px 11px; font-size:0.78rem;">
+              Guardar este preset ahora
+            </button>
+          </div>
         </div>
         <div id="safeQueueBars"></div>
       </div>
@@ -1121,6 +1145,8 @@
     let tapBlinkTimer = null;
     let isDraggingDial = false;
     let isWritingQueue = false;
+    let suppressLiveSync = false;
+    let manualSaveResolver = null;
     let lastHandledSeq = 0;
     let pendingAiPayload = null;
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
@@ -1187,7 +1213,7 @@
       if (!panel || !barsWrap) return;
 
       panel.classList.add('visible');
-      titleEl.textContent = `Carga lenta 1 a 1 → Banco ${bankNum} (${items.length} preset${items.length > 1 ? 's' : ''}, pausas de seguridad)`;
+      titleEl.textContent = `Carga lenta 1 a 1 → Banco ${bankNum} (${items.length} preset${items.length > 1 ? 's' : ''})`;
       metaEl.textContent = `0/${items.length} listos`;
 
       barsWrap.innerHTML = items.map((item, idx) => {
@@ -1243,6 +1269,21 @@
           window.parent.postMessage({ type: 'MOOERIG_TRANSFER_PROGRESS', payload: progressPayload }, '*');
         }
       } catch (e) {}
+    }
+
+    function waitForManualSaveIfEnabled(idx, bankNum, pName) {
+      if (!$('chkManualSavePause')?.checked) return Promise.resolve();
+      const chLet = CHANNELS[idx] || 'A';
+      const btn = $('btnConfirmManualSave');
+      if (btn) btn.style.display = 'inline-block';
+      updateSafeQueueItem(idx, bankNum, pName, 84, `En SAVE (${bankNum}${chLet}) — Pulsa "Guardar este preset ahora"`, false);
+      return new Promise((resolve) => {
+        manualSaveResolver = () => {
+          manualSaveResolver = null;
+          if (btn) btn.style.display = 'none';
+          resolve();
+        };
+      });
     }
 
     function getActiveModelName(modIdx) {
@@ -1654,7 +1695,7 @@
       emitConnectionState();
     }
 
-    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 110) {
+    async function sendProtocolCommand(opcode, data, label, stepPauseMs = 130) {
       if (!device || !device.opened) return;
       const frame = encodeFrame(opcode, data);
       const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
@@ -1666,7 +1707,7 @@
         report.set(chunk, 1);
         await device.sendReport(reportId, report);
         if (offset + 63 < frame.length) {
-          await sleep(45);
+          await sleep(55);
         }
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
@@ -1704,56 +1745,75 @@
 
     function applyPresetObjectToEditor(presetObj) {
       if (!presetObj) return;
-      if (presetObj.name) setPresetNameDisplay(String(presetObj.name).slice(0, 14));
-      if (Array.isArray(presetObj.modules) && presetObj.modules.length === 9) {
-        modStates = presetObj.modules.map((m, idx) => {
-          const mod = MODULES[idx];
-          const safeModel = Math.max(0, Math.min(mod.models.length - 1, parseInt(m.model ?? 0, 10) || 0));
-          return {
-            enabled: Boolean(m.enabled),
-            model: safeModel,
-            values: Array.isArray(m.values) ? m.values.slice() : [],
-          };
-        });
-        for (let i = 0; i < MODULES.length; i++) ensureModuleValues(i);
-        renderChain();
-        renderMiniEditor();
-      }
+      const cleanName = String(presetObj.name || 'MOOORIG').slice(0, 14);
+      setPresetNameDisplay(cleanName);
+
+      const rawMods = Array.isArray(presetObj.modules) ? presetObj.modules : [];
+      const hasAnyActive = rawMods.some(m => m && Boolean(m.enabled));
+
+      modStates = MODULES.map((mod, idx) => {
+        const m = rawMods[idx] || {};
+        const safeModel = Math.max(0, Math.min(mod.models.length - 1, parseInt(m.model ?? 0, 10) || 0));
+        const fallbackEnabled = hasAnyActive ? Boolean(m.enabled) : DEFAULT_ENABLED[idx];
+        return {
+          enabled: typeof m.enabled === 'boolean' ? m.enabled : fallbackEnabled,
+          model: safeModel,
+          values: Array.isArray(m.values) ? m.values.slice() : []
+        };
+      });
+
+      for (let i = 0; i < MODULES.length; i++) ensureModuleValues(i);
+      renderChain();
+      renderMiniEditor();
     }
 
-    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true, progressCb = null) {
+    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true, progressCb = null, queueIndex = null, bankNum = null, pName = null) {
       const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       setDisplayedPreset(slot);
-      const name = ($('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
+      const name = String(pName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
       setPresetNameDisplay(name);
 
       if (device?.opened) {
-        for (let i = 0; i < MODULES.length; i++) {
-          await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Enviar ${MODULES[i].code} a #${slot}`, 130);
-          if (progressCb) {
-            const pct = 15 + Math.round(((i + 1) / MODULES.length) * 45);
-            progressCb(pct, `Bloque ${MODULES[i].code} (${i + 1}/9)...`);
+        suppressLiveSync = true;
+        try {
+          if (progressCb) progressCb(22, `Activando slot ${formatBankName(slot)} (#${slot})...`);
+          await sendProtocolCommand(0x96, [slot & 0xFF], `Activar ${formatBankName(slot)} (#${slot})`, 320);
+
+          for (let i = 0; i < MODULES.length; i++) {
+            await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code} (${modStates[i].enabled ? 'ON' : 'OFF'})`, 150);
+            if (progressCb) {
+              const pct = 28 + Math.round(((i + 1) / MODULES.length) * 38);
+              progressCb(pct, `Enviando cadena ${MODULES[i].code} (${i + 1}/9)...`);
+            }
+            await sleep(140);
           }
-          await sleep(140);
+
+          if (savePermanent) {
+            const body = [slot & 0xFF];
+            for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
+            for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
+
+            if (progressCb) progressCb(74, `Entrando en vista SAVE (${formatBankName(slot)})...`);
+            await sleep(300);
+            await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 420);
+
+            if (queueIndex !== null && bankNum !== null) {
+              await waitForManualSaveIfEnabled(queueIndex, bankNum, name);
+            }
+
+            if (progressCb) progressCb(88, `Guardando en memoria flash #${slot} (${name})...`);
+            await sleep(300);
+            await sendProtocolCommand(0xC3, body, `Guardar flash #${slot} (${name})`, 650);
+
+            if (progressCb) progressCb(94, 'Asentando datos en pedalera...');
+            await sleep(650);
+          }
+
+          await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 260);
+          if (progressCb) progressCb(97, 'Sincronización completada');
+        } finally {
+          suppressLiveSync = false;
         }
-        if (savePermanent) {
-          const body = [slot & 0xFF];
-          for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
-          for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
-
-          if (progressCb) progressCb(72, 'Pausa antes de preparar guardado...');
-          await sleep(350);
-          await sendProtocolCommand(0xB4, [0x05, 0x00], 'Preparar guardado', 300);
-
-          if (progressCb) progressCb(84, `Escribiendo en flash #${slot} (${name})...`);
-          await sleep(350);
-          await sendProtocolCommand(0xC3, body, `Guardar preset #${slot} (${name})`, 450);
-
-          if (progressCb) progressCb(93, 'Esperando confirmación de memoria...');
-          await sleep(550);
-        }
-        await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 200);
-        if (progressCb) progressCb(97, 'Sincronización lista');
       }
     }
 
@@ -1775,7 +1835,6 @@
 
         initSafeQueueBars(list, bankNum);
 
-        // Estrictamente uno por uno y lento para evitar reinicios en la GE150 Max Li
         for (let i = 0; i < list.length; i++) {
           const item = list[i];
           const chLet = CHANNELS[i] || 'A';
@@ -1785,7 +1844,7 @@
           const pName = String(item.name || 'MOOORIG').slice(0, 14);
 
           $('safeQueueMeta').textContent = `Turno ${i + 1} de ${list.length} · ${bankNum}${chLet} (#${destSlot}) · Modo lento`;
-          updateSafeQueueItem(i, bankNum, pName, 8, `Preparando ${bankNum}${chLet}...`, false);
+          updateSafeQueueItem(i, bankNum, pName, 10, `Preparando ${bankNum}${chLet}...`, false);
 
           applyPresetObjectToEditor(item);
           setDisplayedPreset(destSlot);
@@ -1793,16 +1852,17 @@
 
           await pushCurrentEditorToPedalSlot(destSlot, true, (pct, statusMsg) => {
             updateSafeQueueItem(i, bankNum, pName, pct, statusMsg, false);
-          });
+          }, i, bankNum, pName);
 
-          await sleep(550);
+          await sleep(600);
           updateSafeQueueItem(i, bankNum, pName, 100, `Guardado seguro en ${bankNum}${chLet}`, true);
           $('safeQueueMeta').textContent = `${i + 1}/${list.length} listos`;
 
           if (i < list.length - 1) {
             const nextCh = CHANNELS[i + 1] || '';
-            updateSafeQueueItem(i, bankNum, pName, 100, `Guardado en ${bankNum}${chLet} · Descanso antes de ${bankNum}${nextCh}...`, true);
-            await sleep(1600);
+            const extraPause = (destSlot === 199) ? 2200 : 1650;
+            updateSafeQueueItem(i, bankNum, pName, 100, `Guardado en ${bankNum}${chLet} · Pausa antes de ${bankNum}${nextCh}...`, true);
+            await sleep(extraPause);
           }
         }
 
@@ -1810,6 +1870,9 @@
         logHTML(`Carga lenta 1 a 1 completada en Banco ${bankNum} (${list.length} preset${list.length > 1 ? 's' : ''}).`, 'log-ok');
       } finally {
         isWritingQueue = false;
+        if (manualSaveResolver) {
+          manualSaveResolver();
+        }
       }
     }
 
@@ -1901,6 +1964,8 @@
     }
 
     async function applyOpcodePayload(opcode, data) {
+      if (suppressLiveSync) return;
+
       if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
@@ -2002,7 +2067,7 @@
       if (isNaN(parsed)) return;
       const slot = Math.max(1, Math.min(200, parsed));
       setDisplayedPreset(slot);
-      await sendProtocolCommand(0x96, [slot], `Preset ${formatBankName(slot)} (#${slot})`);
+      await sendProtocolCommand(0x96, [slot & 0xFF], `Preset ${formatBankName(slot)} (#${slot})`);
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
     }
 
@@ -2032,6 +2097,10 @@
 
     $('btnDismissAiTransfer').onclick = () => {
       $('aiBridgeBanner').classList.remove('visible');
+    };
+
+    $('btnConfirmManualSave').onclick = () => {
+      if (manualSaveResolver) manualSaveResolver();
     };
 
     try {
@@ -2128,9 +2197,9 @@
       const parsed = JSON.parse(await file.text());
       applyPresetObjectToEditor(parsed);
       for (let i = 0; i < MODULES.length; i++) {
-        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`, 130);
+        await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Importar ${MODULES[i].code}`, 150);
       }
-      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 200);
+      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 240);
       logHTML(`Preset importado desde ${file.name}.`, 'log-ok');
     };
 
