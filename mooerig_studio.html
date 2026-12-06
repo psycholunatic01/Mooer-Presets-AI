@@ -479,7 +479,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Perillas exactas por modelo (FX · DS · AMP · CAB · NS · EQ · MOD · DLY · REV) · Tap Tempo en ms</p>
+        <p class="brand-sub">Perillas exactas por modelo (FX · DS · AMP · CAB · NS · EQ · MOD · DLY · REV) · Tap Tempo · Control CTRL</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -516,6 +516,27 @@
       <div class="section-box">
         <div class="section-label">Cadena de efectos (1 clic: ver y editar · 2 clics: encender/apagar)</div>
         <div id="chainGrid" class="chain-grid"></div>
+
+        <div id="ctrlControlBar" class="btn-row" style="margin-top:10px; padding:10px 12px; border-radius:10px; background:#0b111e; border:1px solid rgba(56,189,248,0.35);">
+          <span style="font-size:0.78rem; color:#7dd3fc; font-weight:800;">CONTROL CTRL:</span>
+          <button id="btnCtrlSwitch" type="button" class="btn-warn" disabled>CTRL: APAGADO</button>
+          <select id="selCtrlBlock" disabled>
+            <option value="0">0 · FX</option>
+            <option value="1">1 · DS</option>
+            <option value="2">2 · AMP</option>
+            <option value="3">3 · CAB</option>
+            <option value="4">4 · NS</option>
+            <option value="5">5 · EQ</option>
+            <option value="6">6 · MOD</option>
+            <option value="7" selected>7 · DLY</option>
+            <option value="8">8 · REV</option>
+          </select>
+          <select id="selCtrlAction" disabled>
+            <option value="false">Al activar CTRL: APAGAR bloque (OFF)</option>
+            <option value="true">Al activar CTRL: ENCENDER bloque (ON)</option>
+          </select>
+          <span id="ctrlSummaryText" style="font-size:0.78rem; color:#94a3b8;">Sin preset CTRL cargado</span>
+        </div>
 
         <div id="miniEditorWrap" class="mini-editor-wrap" style="margin-top:12px;">
           <div id="effectPopover" class="effect-popover"></div>
@@ -1060,6 +1081,12 @@
     let lastLiveToggleAt = new Array(9).fill(0);
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
+    let ctrlActive = false;
+    let ctrlBlockIndex = 7;
+    let ctrlTargetEnabled = false;
+    let ctrlPresetModules = null;
+    let basePresetModules = null;
+
     const $ = (id) => document.getElementById(id);
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
 
@@ -1166,6 +1193,84 @@
       if (sourceLabel) {
         logHTML(`SYNC [${MODULES[modIdx].code}] &rarr; ${boolVal ? 'ACTIVO' : 'APAGADO'} (${sourceLabel})`, 'log-ok');
       }
+    }
+
+    function updateCtrlUi() {
+      const btn = $('btnCtrlSwitch');
+      const selBlk = $('selCtrlBlock');
+      const selAct = $('selCtrlAction');
+      const txt = $('ctrlSummaryText');
+      if (!btn || !selBlk || !selAct || !txt) return;
+
+      const connected = Boolean(device?.opened);
+      btn.disabled = !connected;
+      selBlk.disabled = !connected;
+      selAct.disabled = !connected;
+
+      selBlk.value = String(ctrlBlockIndex);
+      selAct.value = String(ctrlTargetEnabled);
+
+      btn.textContent = ctrlActive ? 'CTRL: ACTIVO' : 'CTRL: APAGADO';
+      btn.style.background = ctrlActive ? '#22c55e' : '#f59e0b';
+      btn.style.color = ctrlActive ? '#052e16' : '#1c1917';
+
+      const bCode = MODULES[ctrlBlockIndex]?.code || 'DLY';
+      txt.textContent = `CTRL ${ctrlTargetEnabled ? 'enciende' : 'apaga'} ${bCode} (${ctrlActive ? 'ACTIVO' : 'BASE'})`;
+    }
+
+    function loadCtrlMetadataFromJson(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      const ctrlObj = parsed.ctrl && typeof parsed.ctrl === 'object' ? parsed.ctrl : {};
+      const idxRaw = typeof parsed.ctrl_block_index === 'number'
+        ? parsed.ctrl_block_index
+        : (typeof ctrlObj.target_block_index === 'number' ? ctrlObj.target_block_index : 7);
+      ctrlBlockIndex = Math.max(0, Math.min(8, idxRaw));
+
+      if (typeof parsed.ctrl_enabled === 'boolean') {
+        ctrlTargetEnabled = parsed.ctrl_enabled;
+      } else if (typeof ctrlObj.ctrl_enabled === 'boolean') {
+        ctrlTargetEnabled = ctrlObj.ctrl_enabled;
+      } else {
+        ctrlTargetEnabled = !Boolean(modStates[ctrlBlockIndex]?.enabled);
+      }
+
+      basePresetModules = Array.isArray(parsed.modules) && parsed.modules.length === 9
+        ? JSON.parse(JSON.stringify(parsed.modules))
+        : null;
+      ctrlPresetModules = Array.isArray(ctrlObj.ctrl_modules) && ctrlObj.ctrl_modules.length === 9
+        ? JSON.parse(JSON.stringify(ctrlObj.ctrl_modules))
+        : null;
+
+      ctrlActive = false;
+      updateCtrlUi();
+    }
+
+    async function applyCtrlState(nextActive) {
+      if (!device?.opened) return;
+      ctrlActive = Boolean(nextActive);
+      lastLocalEditAt = performance.now();
+
+      if (ctrlActive && Array.isArray(ctrlPresetModules) && ctrlPresetModules.length === 9) {
+        modStates = JSON.parse(JSON.stringify(ctrlPresetModules));
+      } else if (!ctrlActive && Array.isArray(basePresetModules) && basePresetModules.length === 9) {
+        modStates = JSON.parse(JSON.stringify(basePresetModules));
+      } else {
+        const desiredBlockState = ctrlActive ? ctrlTargetEnabled : !ctrlTargetEnabled;
+        modStates[ctrlBlockIndex].enabled = desiredBlockState;
+      }
+
+      lastLiveToggleAt[ctrlBlockIndex] = performance.now();
+      renderChain();
+      if (!isDraggingDial) renderMiniEditor();
+      updateCtrlUi();
+
+      const bIdx = ctrlBlockIndex;
+      const mod = MODULES[bIdx];
+      await sendProtocolCommand(
+        mod.writeOp,
+        buildModulePayload(bIdx),
+        `CTRL ${ctrlActive ? 'ON' : 'OFF'} -> ${mod.code} ${modStates[bIdx].enabled ? 'ACTIVO' : 'APAGADO'}`
+      );
     }
 
     function restartTapBlink() {
@@ -1536,6 +1641,7 @@
       }
       renderChain();
       renderMiniEditor();
+      updateCtrlUi();
     }
 
     async function sendProtocolCommand(opcode, data, label) {
@@ -1726,6 +1832,7 @@
 
       renderChain();
       if (!isDraggingDial) renderMiniEditor();
+      updateCtrlUi();
     }
 
     function drainIncomingStream() {
@@ -1817,6 +1924,16 @@
     $('btnTapTempo').onclick = handleTapTempo;
     $('btnClear').onclick = () => { $('logBox').innerHTML = ''; };
 
+    $('btnCtrlSwitch').onclick = () => applyCtrlState(!ctrlActive);
+    $('selCtrlBlock').onchange = (e) => {
+      ctrlBlockIndex = Math.max(0, Math.min(8, parseInt(e.target.value, 10) || 0));
+      updateCtrlUi();
+    };
+    $('selCtrlAction').onchange = (e) => {
+      ctrlTargetEnabled = e.target.value === 'true';
+      updateCtrlUi();
+    };
+
     $('slotInput').addEventListener('input', () => {
       clearTimeout(inputDebounce);
       inputDebounce = setTimeout(() => {
@@ -1900,6 +2017,7 @@
       if (parsed.name) setPresetNameDisplay(String(parsed.name));
       if (Array.isArray(parsed.modules) && parsed.modules.length === 9) {
         modStates = parsed.modules;
+        loadCtrlMetadataFromJson(parsed);
         renderChain();
         renderMiniEditor();
         for (let i = 0; i < MODULES.length; i++) {
@@ -1918,6 +2036,7 @@
 
     renderChain();
     renderMiniEditor();
+    updateCtrlUi();
     restartTapBlink();
   </script>
 </body>
