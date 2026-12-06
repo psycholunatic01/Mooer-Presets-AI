@@ -98,7 +98,7 @@
     .status-pill.connected { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.3); }
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 
-    /* Modal guiado preset por preset */
+    /* Modal de secuencia bloqueada A -> B -> C -> D */
     .wizard-backdrop {
       position: fixed;
       inset: 0;
@@ -107,31 +107,62 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: rgba(2, 6, 14, 0.85);
+      background: rgba(2, 6, 14, 0.88);
       backdrop-filter: blur(8px);
     }
     .wizard-backdrop.open { display: flex; }
     .wizard-card {
       width: 100%;
-      max-width: 620px;
+      max-width: 660px;
       background: linear-gradient(180deg, #131d33 0%, #090e1a 100%);
-      border: 2px solid rgba(56, 189, 248, 0.7);
+      border: 2px solid rgba(56, 189, 248, 0.75);
       border-radius: 18px;
       padding: 22px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+    }
+    .seq-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .seq-slot-card {
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 0.76rem;
+    }
+    .seq-slot-card.current {
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+      background: rgba(14, 116, 144, 0.22);
+    }
+    .seq-slot-card.done {
+      border-color: #22c55e;
+      background: rgba(21, 128, 61, 0.18);
+    }
+    .seq-slot-card.locked {
+      opacity: 0.45;
+      border-style: dashed;
     }
     .wizard-box {
-      background: rgba(5, 8, 15, 0.92);
+      background: rgba(5, 8, 15, 0.94);
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 12px;
       padding: 14px;
     }
-    .wizard-title { font-size: 1.05rem; font-weight: 900; color: #7dd3fc; }
-    .wizard-question { font-size: 0.98rem; font-weight: 800; color: #f8fafc; margin-top: 6px; }
-    .wizard-sub { font-size: 0.8rem; color: #94a3b8; margin-top: 6px; font-family: monospace; }
+    .wizard-title { font-size: 1.08rem; font-weight: 900; color: #7dd3fc; }
+    .wizard-question { font-size: 1rem; font-weight: 800; color: #f8fafc; margin-top: 6px; }
+    .wizard-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 6px; font-family: monospace; }
+    .dest-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
     .progress-track {
       width: 100%;
       height: 10px;
@@ -351,13 +382,14 @@
     .btn-save { background: #22c55e; color: #052e16; }
     .btn-read { background: #14b8a6; color: #042f2e; }
     .btn-warn { background: #f59e0b; color: #1c1917; }
-    .console-box { background: #060911; border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 11px; padding: 12px 14px; height: 155px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; line-height: 1.5; }
+    .console-box { background: #060911; border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 11px; padding: 12px 14px; height: 165px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; line-height: 1.5; }
     .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,.08); }
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
     @media (max-width: 900px) { .knobs-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 820px) {
-      .telemetry-grid, .mini-editor-wrap { grid-template-columns: 1fr; }
+      .telemetry-grid, .mini-editor-wrap, .dest-controls { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
+      .seq-strip { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -365,24 +397,32 @@
   <div id="importWizardModal" class="wizard-backdrop" aria-live="polite">
     <div class="wizard-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">IMPORTACIÓN GUIADA UNO POR UNO · GE150 MAX LI</span>
-        <span id="wizCounter" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Preset 1 / 4</span>
+        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">SECUENCIA BLOQUEADA A &rarr; B &rarr; C &rarr; D · REEMPLAZO EN FLASH</span>
+        <span id="wizCounter" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Paso 1 / 4</span>
       </div>
+
+      <div id="wizSeqStrip" class="seq-strip"></div>
 
       <div class="wizard-box">
         <div id="wizPresetName" class="wizard-title">Preset: --</div>
-        <div id="wizQuestion" class="wizard-question">¿Quieres importar el preset en:</div>
-        <div id="wizStatus" class="wizard-sub">Selecciona el destino y pulsa Importar y guardar este preset.</div>
+        <div id="wizQuestion" class="wizard-question">Este va al canal A. ¿Aceptas reemplazar y guardar?</div>
+        <div id="wizStatus" class="wizard-sub">Los pasos siguientes (B, C, D) están bloqueados hasta que aceptes este.</div>
       </div>
 
-      <div id="wizSelectorRow" style="display:flex; flex-direction:column; gap:6px;">
-        <label for="wizTargetSelect" style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Elige canal / slot de destino:</label>
-        <select id="wizTargetSelect"></select>
+      <div class="dest-controls">
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <label for="wizTargetSelect" style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Canal / banco destino (reemplaza el preset anterior):</label>
+          <select id="wizTargetSelect"></select>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <label for="wizSlotNumber" style="font-size:0.8rem; font-weight:800; color:#4ade80;">Número de slot (1-200):</label>
+          <input id="wizSlotNumber" class="slot-box" type="number" min="1" max="200" value="1">
+        </div>
       </div>
 
       <div>
         <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:5px;">
-          <span id="wizBarLabel" style="color:#7dd3fc; font-weight:800;">Estado de carga</span>
+          <span id="wizBarLabel" style="color:#7dd3fc; font-weight:800;">Estado de escritura</span>
           <span id="wizBarPct" style="font-family:monospace;">0%</span>
         </div>
         <div class="progress-track">
@@ -391,10 +431,10 @@
       </div>
 
       <div class="btn-row" style="justify-content:space-between;">
-        <button id="btnWizCancel" type="button" class="btn-clear">Cerrar</button>
+        <button id="btnWizCancel" type="button" class="btn-clear">Cancelar secuencia</button>
         <div class="btn-row">
-          <button id="btnWizSkip" type="button" class="btn-warn">Saltar este</button>
-          <button id="btnWizConfirm" type="button" class="btn-save">Importar y guardar este preset</button>
+          <button id="btnWizSkip" type="button" class="btn-warn">Omitir este</button>
+          <button id="btnWizConfirm" type="button" class="btn-save">Aceptar y cargar este preset</button>
         </div>
       </div>
     </div>
@@ -407,7 +447,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Importación paso a paso con selección de canal · Sin reinicios · Sincronización limpia</p>
+        <p class="brand-sub">Selección de hasta 4 JSON · Confirmación paso a paso A &rarr; B &rarr; C &rarr; D · Reemplazo en pedalera</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -420,20 +460,18 @@
       </div>
 
       <div class="section-box">
-        <div class="section-label">Conexión, banco y presets</div>
+        <div class="section-label">Conexión, presets y nombre</div>
         <div class="btn-row">
           <button id="btnConnect" class="btn-connect">Conectar pedalera</button>
           <button id="btnConnectAll" class="btn-all">Todos los dispositivos</button>
           <button id="btnDisconnect" class="btn-disc" disabled>Desconectar</button>
-          <button id="btnSyncNow" class="btn-read" disabled>Refrescar LEDs / estado</button>
+          <button id="btnSyncNow" class="btn-read" disabled>Leer estado ahora</button>
           <button id="btnPrev" class="btn-nav" disabled>&larr; Anterior</button>
           <input id="slotInput" class="slot-box" type="number" min="1" max="200" value="1" disabled>
           <button id="btnNext" class="btn-nav" disabled>Siguiente &rarr;</button>
-          <button id="btnImportBankJson" class="btn-nav">Importar banco (.json)</button>
-          <input id="bankJsonInput" type="file" accept=".json" style="display:none">
           <button id="btnExportJson" class="btn-read" disabled>Exportar preset</button>
-          <button id="btnImportJson" class="btn-warn" disabled>Importar 1 preset</button>
-          <input id="jsonFileInput" type="file" accept=".json" style="display:none">
+          <button id="btnImportJson" class="btn-warn" disabled>Importar preset</button>
+          <input id="jsonFileInput" type="file" accept=".json" multiple style="display:none">
           <button id="btnClear" class="btn-clear">Limpiar registro</button>
         </div>
         <div class="preset-name-bar">
@@ -507,7 +545,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo · Importación paso a paso con selección de canal activada.</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo · Selecciona hasta 4 JSON y confirma A &rarr; B &rarr; C &rarr; D uno por uno.</div>
       </div>
     </section>
   </main>
@@ -767,6 +805,7 @@
     let queueItems = [];
     let queueBank = 1;
     let queueIndex = 0;
+    let completedSteps = [];
     let isImportingStep = false;
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
@@ -1199,20 +1238,57 @@
       renderMiniEditor();
     }
 
-    function populateTargetSelect(bankNum, suggestedIndex) {
+    function getDefaultSlotForStep(stepIdx, bankNum) {
+      const baseBank = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
+      const startSlot = (baseBank - 1) * 4 + 1;
+      return Math.max(1, Math.min(200, startSlot + stepIdx));
+    }
+
+    function populateTargetControls(bankNum, stepIdx) {
+      const defaultSlot = getDefaultSlotForStep(stepIdx, bankNum);
+      const baseBank = Math.floor((defaultSlot - 1) / 4) + 1;
+      const startSlot = (baseBank - 1) * 4 + 1;
       const sel = $('wizTargetSelect');
-      const startSlot = (bankNum - 1) * 4 + 1;
       let opts = '';
       for (let i = 0; i < 4; i++) {
         const s = startSlot + i;
         const ch = CHANNELS[i];
-        opts += `<option value="${s}" ${i === suggestedIndex ? 'selected' : ''}>Banco ${bankNum} · Canal ${bankNum}${ch} (Slot #${s})</option>`;
+        opts += `<option value="${s}" ${s === defaultSlot ? 'selected' : ''}>Canal ${baseBank}${ch} · Slot #${s} (reemplaza anterior)</option>`;
       }
       for (let s = 1; s <= 200; s++) {
         if (s >= startSlot && s <= startSlot + 3) continue;
-        opts += `<option value="${s}">${formatBankName(s)} (Slot #${s})</option>`;
+        opts += `<option value="${s}">${formatBankName(s)} · Slot #${s} (reemplaza anterior)</option>`;
       }
       sel.innerHTML = opts;
+      $('wizSlotNumber').value = String(defaultSlot);
+    }
+
+    function renderSequenceStrip() {
+      const strip = $('wizSeqStrip');
+      const baseBank = Math.max(1, Math.min(50, parseInt(queueBank, 10) || 1));
+      const startSlot = (baseBank - 1) * 4 + 1;
+      let html = '';
+      for (let i = 0; i < queueItems.length; i++) {
+        const letter = CHANNELS[i % 4];
+        const slotNum = Math.min(200, startSlot + i);
+        const pName = String(queueItems[i].name || `JSON ${i + 1}`).slice(0, 12);
+        let cls = 'locked';
+        let stateTxt = 'BLOQUEADO';
+        if (completedSteps[i]) {
+          cls = 'done';
+          stateTxt = `GUARDADO (${completedSteps[i]})`;
+        } else if (i === queueIndex) {
+          cls = 'current';
+          stateTxt = 'ESPERANDO ACEPTAR';
+        }
+        html += `
+          <div class="seq-slot-card ${cls}">
+            <div style="font-weight:900; color:#f8fafc;">${i + 1}. Canal ${letter} (#${slotNum})</div>
+            <div style="color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pName}</div>
+            <div style="font-size:0.68rem; font-weight:800; margin-top:3px; color:${cls === 'done' ? '#4ade80' : cls === 'current' ? '#7dd3fc' : '#94a3b8'};">${stateTxt}</div>
+          </div>`;
+      }
+      strip.innerHTML = html;
     }
 
     function setWizardProgress(pct, label) {
@@ -1222,14 +1298,17 @@
       if (label) $('wizBarLabel').textContent = label;
     }
 
-    function renderWizardStep(isNextQuestion = false) {
+    function renderWizardStep() {
       $('importWizardModal').classList.add('open');
+      renderSequenceStrip();
+
       if (queueIndex >= queueItems.length) {
         $('wizCounter').textContent = `Completado (${queueItems.length} / ${queueItems.length})`;
-        $('wizPresetName').textContent = 'Todos los presets del banco revisados';
-        $('wizQuestion').textContent = 'Listo: terminaste de importar uno por uno.';
-        $('wizStatus').textContent = 'Puedes cerrar esta ventana y cambiar de canal en la pedalera para comprobar.';
+        $('wizPresetName').textContent = 'Secuencia finalizada';
+        $('wizQuestion').textContent = 'Todos los presets aceptados fueron guardados y reemplazados en la pedalera.';
+        $('wizStatus').textContent = 'Puedes cerrar esta ventana y probar los canales en tu GE150 Max Li.';
         $('wizTargetSelect').disabled = true;
+        $('wizSlotNumber').disabled = true;
         $('btnWizConfirm').disabled = true;
         $('btnWizSkip').disabled = true;
         setWizardProgress(100, 'Completado');
@@ -1238,29 +1317,37 @@
 
       const item = queueItems[queueIndex];
       const pName = String(item.name || `PRESET_${queueIndex + 1}`).slice(0, 14);
+      const letter = CHANNELS[queueIndex % 4];
+      const nextLetter = queueIndex + 1 < queueItems.length ? CHANNELS[(queueIndex + 1) % 4] : null;
+      const defaultSlot = getDefaultSlotForStep(queueIndex, queueBank);
+
       applyPresetObjectToEditor(item);
 
-      $('wizCounter').textContent = `Preset ${queueIndex + 1} de ${queueItems.length}`;
-      $('wizPresetName').textContent = `Preset: ${pName}`;
-      $('wizQuestion').textContent = isNextQuestion
-        ? `¿Quieres importar el otro preset (${pName}) en:`
-        : `¿En qué canal/slot quieres importar "${pName}"?`;
-      $('wizStatus').textContent = 'Elige el destino en el cuadro y pulsa "Importar y guardar este preset".';
-      populateTargetSelect(queueBank, queueIndex % 4);
+      $('wizCounter').textContent = `Paso ${queueIndex + 1} de ${queueItems.length}`;
+      $('wizPresetName').textContent = `Preset ${queueIndex + 1}: "${pName}"`;
+      $('wizQuestion').textContent = `Este va al ${letter} (Slot #${defaultSlot}). ¿Aceptas reemplazar lo que había y guardarlo?`;
+      $('wizStatus').textContent = nextLetter
+        ? `El canal ${nextLetter} está BLOQUEADO hasta que pulses "Aceptar y cargar este preset".`
+        : 'Último preset de la selección. Pulsa "Aceptar y cargar este preset" para guardarlo.';
+
+      populateTargetControls(queueBank, queueIndex);
       $('wizTargetSelect').disabled = isImportingStep;
+      $('wizSlotNumber').disabled = isImportingStep;
       $('btnWizConfirm').disabled = isImportingStep;
       $('btnWizSkip').disabled = isImportingStep;
-      if (!isImportingStep) setWizardProgress(10, `Esperando destino para ${pName}`);
+      if (!isImportingStep) setWizardProgress(15, `Listo para ${letter} (#${defaultSlot})`);
     }
 
-    function startGuidedImport(presets, bankNum = 1, isNextPrompt = false) {
+    function startGuidedImport(presets, bankNum = 1) {
       const list = Array.isArray(presets) ? presets.slice(0, 4) : [];
       if (!list.length) return;
       queueItems = list;
       queueBank = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
       queueIndex = 0;
+      completedSteps = new Array(list.length).fill(null);
       isImportingStep = false;
-      renderWizardStep(isNextPrompt);
+      logHTML(`Iniciada secuencia de ${list.length} preset(s) con confirmación bloqueada paso a paso.`, 'log-sys');
+      renderWizardStep();
     }
 
     async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true) {
@@ -1272,32 +1359,32 @@
       if (!device?.opened) return;
       suppressLiveSync = true;
       try {
-        setWizardProgress(25, `Activando ${formatBankName(slot)} (#${slot})...`);
-        await sendProtocolCommand(0x96, [slot & 0xFF], `Activar ${formatBankName(slot)} (#${slot})`, 420);
+        setWizardProgress(25, `Seleccionando ${formatBankName(slot)} (#${slot}) para reemplazar...`);
+        await sendProtocolCommand(0x96, [slot & 0xFF], `Seleccionar ${formatBankName(slot)} (#${slot})`, 450);
 
         for (let i = 0; i < MODULES.length; i++) {
           await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code}`, 180);
-          setWizardProgress(28 + Math.round(((i + 1) / MODULES.length) * 38), `Enviando bloque ${MODULES[i].code} (${i + 1}/9)...`);
+          setWizardProgress(28 + Math.round(((i + 1) / MODULES.length) * 38), `Escribiendo bloque ${MODULES[i].code} (${i + 1}/9)...`);
           await sleep(140);
         }
 
         if (savePermanent) {
-          setWizardProgress(74, `Entrando en vista SAVE (${formatBankName(slot)})...`);
-          await sleep(380);
-          await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 520);
+          setWizardProgress(74, `Abriendo menú SAVE para reemplazar #${slot}...`);
+          await sleep(400);
+          await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 550);
 
           const body = [slot & 0xFF];
           for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
           for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
 
-          setWizardProgress(88, `Guardando "${name}" en flash...`);
-          await sleep(380);
-          await sendProtocolCommand(0xC3, body, `Guardar flash #${slot} (${name})`, 850);
-          await sleep(750);
+          setWizardProgress(88, `Grabando "${name}" en memoria flash #${slot}...`);
+          await sleep(400);
+          await sendProtocolCommand(0xC3, body, `Reemplazar y guardar #${slot} (${name})`, 900);
+          await sleep(800);
         }
 
-        setWizardProgress(96, 'Sincronizando estado y LEDs...');
-        await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset', 320);
+        setWizardProgress(96, 'Verificando estado guardado en pedalera...');
+        await sendProtocolCommand(0xB0, [0x01], 'Leer preset guardado', 350);
       } finally {
         suppressLiveSync = false;
       }
@@ -1306,48 +1393,62 @@
     async function confirmCurrentGuidedPreset() {
       if (isImportingStep || queueIndex >= queueItems.length) return;
       if (!device?.opened) {
-        $('wizStatus').textContent = 'Conecta primero la pedalera por USB/WebHID.';
-        logHTML('Conecta la pedalera antes de importar el preset.', 'log-err');
+        $('wizStatus').textContent = 'Conecta primero la pedalera por USB/WebHID para escribir y guardar.';
+        logHTML('Conecta la pedalera antes de aceptar y guardar el preset.', 'log-err');
         return;
       }
 
       isImportingStep = true;
       $('wizTargetSelect').disabled = true;
+      $('wizSlotNumber').disabled = true;
       $('btnWizConfirm').disabled = true;
       $('btnWizSkip').disabled = true;
 
-      const targetSlot = Math.max(1, Math.min(200, parseInt($('wizTargetSelect').value, 10) || 1));
+      const targetSlot = Math.max(1, Math.min(200, parseInt($('wizSlotNumber').value || $('wizTargetSelect').value, 10) || 1));
       const pName = String(queueItems[queueIndex].name || 'MOOORIG').slice(0, 14);
       const destLabel = formatBankName(targetSlot);
 
       try {
-        $('wizStatus').textContent = `Enviando "${pName}" a ${destLabel} con pausa de seguridad...`;
+        $('wizStatus').textContent = `Reemplazando y guardando "${pName}" en ${destLabel} (Slot #${targetSlot})...`;
         await pushCurrentEditorToPedalSlot(targetSlot, true);
-        setWizardProgress(100, `Guardado en ${destLabel}`);
-        logHTML(`Guardado "${pName}" en ${destLabel} (#${targetSlot}).`, 'log-ok');
+        completedSteps[queueIndex] = `${destLabel} #${targetSlot}`;
+        setWizardProgress(100, `Guardado en ${destLabel} (#${targetSlot})`);
+        logHTML(`REGISTRO OK: "${pName}" guardado y reemplazado en ${destLabel} (Slot #${targetSlot}).`, 'log-ok');
         queueIndex += 1;
-        await sleep(500);
+        await sleep(450);
         isImportingStep = false;
-        renderWizardStep(true);
+        renderWizardStep();
       } catch (err) {
         isImportingStep = false;
-        $('wizStatus').textContent = `Error: ${err.message}`;
-        logHTML(`Error al guardar en ${destLabel}: ${err.message}`, 'log-err');
+        $('wizStatus').textContent = `Error al guardar en ${destLabel}: ${err.message}`;
+        logHTML(`ERROR al guardar "${pName}" en ${destLabel}: ${err.message}`, 'log-err');
         $('wizTargetSelect').disabled = false;
+        $('wizSlotNumber').disabled = false;
         $('btnWizConfirm').disabled = false;
         $('btnWizSkip').disabled = false;
       }
     }
 
+    $('wizTargetSelect').onchange = (e) => {
+      $('wizSlotNumber').value = e.target.value;
+    };
+    $('wizSlotNumber').oninput = (e) => {
+      const s = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || 1));
+      const opt = Array.from($('wizTargetSelect').options).find(o => parseInt(o.value, 10) === s);
+      if (opt) $('wizTargetSelect').value = String(s);
+    };
+
     $('btnWizConfirm').onclick = confirmCurrentGuidedPreset;
     $('btnWizSkip').onclick = () => {
       if (isImportingStep || queueIndex >= queueItems.length) return;
+      completedSteps[queueIndex] = 'OMITIDO';
       queueIndex += 1;
-      renderWizardStep(true);
+      renderWizardStep();
     };
     $('btnWizCancel').onclick = () => {
       isImportingStep = false;
       $('importWizardModal').classList.remove('open');
+      logHTML('Secuencia de importación cancelada por el usuario.', 'log-sys');
     };
 
     async function toggleSelectedModule() {
@@ -1503,6 +1604,21 @@
       }
     }
 
+    function parseUploadedPresets(parsedList) {
+      const collected = [];
+      for (const item of parsedList) {
+        if (!item || typeof item !== 'object') continue;
+        if (Array.isArray(item.presets)) {
+          for (const sub of item.presets) {
+            if (sub && typeof sub === 'object') collected.push(sub);
+          }
+        } else {
+          collected.push(item);
+        }
+      }
+      return collected.slice(0, 4);
+    }
+
     try {
       const bc = new BroadcastChannel('mooerig_sync');
       bc.onmessage = (ev) => {
@@ -1513,7 +1629,7 @@
           const seq = parseInt(p.seq || 0, 10);
           if (seq > 0 && seq === lastHandledSeq) return;
           if (seq > 0) lastHandledSeq = seq;
-          startGuidedImport(p.presets, p.bank || 1, false);
+          startGuidedImport(p.presets.slice(0, 4), p.bank || 1);
         } else if (ev.data.type === 'REQUEST_HID_STATUS') {
           emitConnectionState();
         }
@@ -1531,22 +1647,6 @@
     $('btnToggleMod').onclick = toggleSelectedModule;
     $('btnTapTempo').onclick = handleTapTempo;
     $('btnClear').onclick = () => { $('logBox').innerHTML = ''; };
-
-    $('btnImportBankJson').onclick = () => $('bankJsonInput').click();
-    $('bankJsonInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        const presets = Array.isArray(parsed.presets) ? parsed.presets : [parsed];
-        const bank = parseInt(parsed.bank || 1, 10) || 1;
-        logHTML(`Banco cargado desde ${file.name} (${presets.length} presets).`, 'log-ok');
-        startGuidedImport(presets, bank, false);
-      } catch (err) {
-        logHTML(`JSON inválido: ${err.message}`, 'log-err');
-      }
-      e.target.value = '';
-    };
 
     $('slotInput').addEventListener('input', () => {
       clearTimeout(inputDebounce);
@@ -1577,10 +1677,25 @@
     };
     $('btnImportJson').onclick = () => $('jsonFileInput').click();
     $('jsonFileInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const parsed = JSON.parse(await file.text());
-      startGuidedImport([parsed], Math.floor((currentSlot - 1) / 4) + 1, false);
+      const files = Array.from(e.target.files || []).slice(0, 4);
+      if (!files.length) return;
+      try {
+        const parsedList = [];
+        for (const f of files) {
+          parsedList.push(JSON.parse(await f.text()));
+        }
+        const presets = parseUploadedPresets(parsedList);
+        if (!presets.length) {
+          logHTML('No se encontraron presets válidos en los JSON seleccionados.', 'log-err');
+          e.target.value = '';
+          return;
+        }
+        const startBank = Math.floor((currentSlot - 1) / 4) + 1;
+        logHTML(`Cargados ${presets.length} preset(s) desde ${files.length} archivo(s) JSON.`, 'log-ok');
+        startGuidedImport(presets, startBank);
+      } catch (err) {
+        logHTML(`Error al leer JSON: ${err.message}`, 'log-err');
+      }
       e.target.value = '';
     };
 
