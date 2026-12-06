@@ -27,7 +27,7 @@ REGLAS DE ESCUCHA Y ANÁLISIS DE GUITARRA:
    - Pedales previos en DS (0..27): saturación, overdrive, o clean boost sin ganancia (GAIN=0..6 y VOLUME controlado), además de FX (0..11), EQ (0..3), MOD (0..24), DELAY (0..8 con tiempo en ms y SUB-D 0..5) y REVERB (0..7).
 
 NOMENCLATURA DE PRESETS (CRÍTICO):
-- El campo `name` (máximo 14 caracteres, en MAYÚSCULAS) DEBE partir siempre de lo que pidió el usuario (artista, canción, riff, tono o estilo) y del rol del preset (ej. `ACDC RITMO`, `ACDC SOLO`, `BIB PRINC`, `ACDC HGAIN`, `CLEAN LEAD`).
+- El campo `name` (máximo 14 caracteres, en MAYÚSCULAS) DEBE partir siempre de lo que pidió el usuario (artista, canción, riff, tono o estilo) y del rol del preset (ej. `ACDC RITMO`, `ACDC SOLO`, `A7X CLEAN`, `ACDC HGAIN`).
 - PROHIBIDO usar nombres poéticos, oscuros o desconectados de lo pedido como "guitarra oscura", "ambiente oscuro", "sombra", "abismo" o "místico", salvo que el usuario lo haya pedido explícitamente.
 
 CALIBRACIÓN DE VOLUMEN Y LÍMITE EN DISTORSIONES (CRÍTICO):
@@ -38,15 +38,17 @@ CALIBRACIÓN DE VOLUMEN Y LÍMITE EN DISTORSIONES (CRÍTICO):
   * Si es un SOLO con distorsión, prioriza definición y medios antes que inflar el volumen bruto por encima del tope permitido.
 - Los ajustes finos de nivel se realizan directamente desde la pedalera (no se reajustan libremente desde el JSON importado).
 
-3. PROGRAMACIÓN REAL DEL BOTÓN CTRL EN CADA PRESET (CRÍTICO):
-- El botón CTRL de la pedalera DEBE tener programado qué bloque activar o desactivar al pulsarlo (por ejemplo apagar `MOD` o `DLY` en el solo, o encender `DS` / `DLY` en una sección).
-- En `ctrl`, define:
-  * `target_block`: uno de `"FX"`, `"DS"`, `"AMP"`, `"CAB"`, `"NS"`, `"EQ"`, `"MOD"`, `"DLY"`, `"REV"`.
-  * `target_block_index`: entero `0..8` correspondiente a `target_block`.
-  * `mode`: `"TOGGLE"`, `"ENABLE"` o `"DISABLE"`.
-  * `ctrl_enabled`: booleano (`true` o `false`) indicando el estado del bloque objetivo cuando CTRL está activo.
-  * `action_summary`: explicación breve y clara de qué activa o desactiva CTRL (ej. `"Desactiva MOD (Chorus) al pulsar CTRL"` o `"Activa DLY al pulsar CTRL"`).
-  * `ctrl_modules`: los 9 bloques (`0..8`) con el cambio ya aplicado sobre `modules`.
+3. PROGRAMACIÓN MUSICAL REAL DEL BOTÓN CTRL (CRÍTICO):
+El botón CTRL debe venir listo para usarse apenas se importe el preset, aplicando estas reglas según el tipo de guitarra:
+- CASO A — PRESET DE SOLO / LEAD (ej. Solo de AC/DC, Slash, etc.):
+  * En `modules` (estado base al cargar el preset), el bloque `DLY` (Delay, índice 7) o `DS` (Boost, índice 1) debe venir ENCENDIDO (`"enabled": true`) listo para solear.
+  * El botón `CTRL` debe programarse sobre ese bloque (`"target_block": "DLY"`, `"target_block_index": 7`) para APAGARLO (`"ctrl_enabled": false`, `"mode": "DISABLE"`) al pulsar CTRL y dejar el tono seco/base.
+- CASO B — PRESET CLEAN / LIMPIO (ej. Limpia de Avenged Sevenfold, baladas, arpegios):
+  * En `modules` (estado base), `MOD` (Chorus, índice 6, model 11 Ana Chorus o 12 Tri Chorus) debe venir APAGADO (`"enabled": false`) para sonar limpio puro.
+  * El botón `CTRL` debe programarse sobre `MOD` (`"target_block": "MOD"`, `"target_block_index": 6`) para ENCENDER el Chorus (`"ctrl_enabled": true`, `"mode": "ENABLE"`) al pulsar CTRL.
+- CASO C — PRESET RÍTMICO / RIFF:
+  * En `modules` (estado base), `DLY` (índice 7) o `DS` (índice 1) viene APAGADO (`"enabled": false`), y `CTRL` lo ENCIENDE (`"ctrl_enabled": true`, `"mode": "ENABLE"`).
+- Asegúrate de que `ctrl.ctrl_modules` tenga los 9 bloques completos (`0..8`) con el bloque objetivo ya cambiado al estado `ctrl_enabled`.
 
 4. CANTIDAD DE PRESETS:
 - Si se piden 1 preset: devuelve 1 objeto en `presets`.
@@ -88,9 +90,9 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra antes ni después) con
       "ctrl": {
         "target_block": "DLY",
         "target_block_index": 7,
-        "mode": "TOGGLE",
-        "ctrl_enabled": true,
-        "action_summary": "Activa DLY al pulsar CTRL",
+        "mode": "DISABLE",
+        "ctrl_enabled": false,
+        "action_summary": "Desactiva DLY al pulsar CTRL",
         "ctrl_modules": [
           {"enabled": true, "model": 0, "values": [0]}
         ]
@@ -205,7 +207,7 @@ def _detect_role_tag(section_text: str) -> str:
     txt = section_text.lower()
     if "solo" in txt or "lead" in txt:
         return "SOLO"
-    if "clean" in txt or "limpio" in txt or "acustic" in txt or "acústic" in txt:
+    if "clean" in txt or "limpio" in txt or "limpia" in txt or "acustic" in txt or "acústic" in txt:
         return "CLEAN"
     if "hgain" in txt or "high gain" in txt or "metal" in txt or "heavy" in txt:
         return "HGAIN"
@@ -326,14 +328,30 @@ def enforce_pedal_volume_limits(modules: list | None, is_solo: bool = False) -> 
 def build_ctrl_config(
     item: dict,
     base_modules: list[dict],
-    is_solo: bool = False,
-) -> tuple[dict, list[dict]]:
-    """Garantiza que CTRL tenga programado qué bloque activar/desactivar y sus ctrl_modules reales."""
+    role_tag: str = "",
+    query_text: str = "",
+) -> tuple[list[dict], dict, list[dict]]:
+    """
+    Asegura coherencia musical entre estado base y CTRL:
+    - SOLO: bloque objetivo (DLY o DS boost) arranca ON en base y CTRL lo apaga (OFF).
+    - CLEAN / CHORUS: bloque objetivo (MOD Chorus) arranca OFF en base y CTRL lo enciende (ON).
+    """
     ctrl_info = item.get("ctrl") if isinstance(item.get("ctrl"), dict) else {}
     raw_block = str(ctrl_info.get("target_block") or "").strip().upper()
+    q_low = f"{query_text} {item.get('song_section', '')} {item.get('name', '')}".lower()
+
+    is_solo = role_tag == "SOLO"
+    is_clean = role_tag == "CLEAN" or "clean" in q_low or "limpi" in q_low
+    mentions_chorus = "chorus" in q_low or "mod" in q_low
 
     if raw_block in BLOCK_NAMES:
         target_idx = BLOCK_NAMES.index(raw_block)
+    elif is_clean or mentions_chorus:
+        target_idx = 6  # MOD (Chorus)
+        raw_block = "MOD"
+    elif is_solo:
+        target_idx = 7  # DLY
+        raw_block = "DLY"
     else:
         try:
             target_idx = max(0, min(8, int(ctrl_info.get("target_block_index", 7))))
@@ -341,33 +359,50 @@ def build_ctrl_config(
             target_idx = 7
         raw_block = BLOCK_NAMES[target_idx]
 
-    base_mod = base_modules[target_idx]
-    base_enabled = bool(base_mod["enabled"])
+    # Ajusta estado base vs CTRL según el propósito musical del preset
+    if is_solo and target_idx in (7, 8, 1):
+        # En un solo: el efecto (Delay/Boost) viene encendido en base y CTRL lo apaga
+        base_modules[target_idx]["enabled"] = True
+        target_ctrl_enabled = False
+    elif (is_clean or mentions_chorus) and target_idx == 6:
+        # En una limpia (ej. Avenged Sevenfold): Chorus empieza apagado y CTRL lo enciende
+        if base_modules[6]["model"] not in (11, 12):
+            base_modules[6]["model"] = 11  # Ana Chorus
+        base_modules[6]["enabled"] = False
+        target_ctrl_enabled = True
+    else:
+        base_enabled = bool(base_modules[target_idx]["enabled"])
+        if "ctrl_enabled" in ctrl_info and isinstance(ctrl_info["ctrl_enabled"], bool):
+            target_ctrl_enabled = ctrl_info["ctrl_enabled"]
+            if target_ctrl_enabled == base_enabled:
+                base_modules[target_idx]["enabled"] = not target_ctrl_enabled
+        else:
+            target_ctrl_enabled = not base_enabled
+
+    base_modules = enforce_pedal_volume_limits(base_modules, is_solo=is_solo)
+    base_enabled = bool(base_modules[target_idx]["enabled"])
 
     raw_ctrl_mods = ctrl_info.get("ctrl_modules")
-    ctrl_mods = enforce_pedal_volume_limits(raw_ctrl_mods, is_solo=is_solo) if isinstance(raw_ctrl_mods, list) and raw_ctrl_mods else [
-        {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
-        for m in base_modules
-    ]
+    ctrl_mods = (
+        enforce_pedal_volume_limits(raw_ctrl_mods, is_solo=is_solo)
+        if isinstance(raw_ctrl_mods, list) and len(raw_ctrl_mods) >= 9
+        else [
+            {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
+            for m in base_modules
+        ]
+    )
 
-    if "ctrl_enabled" in ctrl_info and isinstance(ctrl_info["ctrl_enabled"], bool):
-        target_ctrl_enabled = ctrl_info["ctrl_enabled"]
-    elif ctrl_mods[target_idx]["enabled"] != base_enabled:
-        target_ctrl_enabled = ctrl_mods[target_idx]["enabled"]
-    else:
-        target_ctrl_enabled = not base_enabled
-
+    # Sincroniza los demás bloques con el estado base para que CTRL cambie exactamente el bloque asignado
+    for idx in range(9):
+        if idx != target_idx:
+            ctrl_mods[idx]["enabled"] = base_modules[idx]["enabled"]
     ctrl_mods[target_idx]["enabled"] = target_ctrl_enabled
     ctrl_mods = enforce_pedal_volume_limits(ctrl_mods, is_solo=is_solo)
 
-    mode = str(ctrl_info.get("mode") or "").strip().upper()
-    if mode not in {"TOGGLE", "ENABLE", "DISABLE"}:
-        mode = "ENABLE" if target_ctrl_enabled else "DISABLE"
-
+    mode = "ENABLE" if target_ctrl_enabled else "DISABLE"
     estado_txt = "Activa" if target_ctrl_enabled else "Desactiva"
-    summary = str(ctrl_info.get("action_summary") or "").strip()
-    if not summary:
-        summary = f"{estado_txt} {raw_block} al pulsar CTRL"
+    detalle_bloque = "MOD (Chorus)" if target_idx == 6 and base_modules[6]["model"] in (11, 12) else raw_block
+    summary = f"{estado_txt} {detalle_bloque} al pulsar CTRL (Base: {'ON' if base_enabled else 'OFF'})"
 
     ctrl_meta = {
         "target_block": raw_block,
@@ -377,7 +412,7 @@ def build_ctrl_config(
         "ctrl_enabled": target_ctrl_enabled,
         "action_summary": summary,
     }
-    return ctrl_meta, ctrl_mods
+    return base_modules, ctrl_meta, ctrl_mods
 
 
 def parse_json_response(raw_text: str) -> dict:
@@ -422,10 +457,17 @@ def build_payload(
     query_text: str = "",
     detected_song: str = "",
 ) -> dict:
-    section_text = f"{item.get('song_section', '')} {item.get('name', '')}".lower()
-    is_solo = "solo" in section_text or "lead" in section_text
+    section_text = f"{item.get('song_section', '')} {item.get('name', '')} {query_text}"
+    role_tag = _detect_role_tag(section_text)
+    is_solo = role_tag == "SOLO"
+
     base_modules = enforce_pedal_volume_limits(item.get("modules"), is_solo=is_solo)
-    ctrl_meta, ctrl_modules = build_ctrl_config(item, base_modules, is_solo=is_solo)
+    base_modules, ctrl_meta, ctrl_modules = build_ctrl_config(
+        item,
+        base_modules,
+        role_tag=role_tag,
+        query_text=query_text,
+    )
     active_modules = ctrl_modules if use_ctrl else base_modules
 
     return {
@@ -436,6 +478,10 @@ def build_payload(
         "guitar_analysis": item.get("guitar_analysis", ""),
         "pedal_locked": True,
         "edit_source": "PEDAL_ONLY",
+        "ctrl_block": ctrl_meta["target_block"],
+        "ctrl_block_index": ctrl_meta["target_block_index"],
+        "ctrl_mode": ctrl_meta["mode"],
+        "ctrl_enabled": ctrl_meta["ctrl_enabled"],
         "modules": active_modules,
         "ctrl": {
             **ctrl_meta,
@@ -466,7 +512,7 @@ st.markdown(
     "MooeRig AI - Ge 150 Max Li</div></div>",
     unsafe_allow_html=True,
 )
-st.caption("Escucha solo la guitarra en tu audio o texto · CTRL programado por IA · Nombres fieles · Ajuste fino en pedalera")
+st.caption("Solo con Delay desactivable por CTRL · Limpia + Chorus activable por CTRL · Nombres fieles · Límite en distorsiones")
 
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
@@ -475,7 +521,7 @@ with tab_ai:
     with c_top1:
         text_query = st.text_input(
             "Canción, tono o lo que buscas",
-            placeholder="Ej: ACDC Back in Black, ritmo + solo, o banco completo en orden de la canción",
+            placeholder="Ej: Solo de ACDC, o limpia de Avenged Sevenfold con chorus en CTRL",
         )
     with c_top2:
         bank_num = st.number_input("Banco (1-50)", min_value=1, max_value=50, value=1)
