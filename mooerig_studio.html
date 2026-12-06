@@ -533,7 +533,7 @@
   <div id="moStepModal" class="mo-modal-backdrop" aria-live="polite">
     <div class="mo-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">CARGA UNO POR UNO · MOOER GE150 MAX LI</span>
+        <span style="font-size:0.75rem; font-weight:900; color:#7dd3fc; letter-spacing:0.06em;">CARGA UNO POR UNO · MOOER GE150 MAX LI · V4 · SIN AUTOGUARDADO · CONFIRMACIÓN POR BLOQUE</span>
         <span id="moStepBadge" style="font-family:monospace; font-size:0.82rem; color:#cbd5e1;">Preset 1 / 4</span>
       </div>
 
@@ -962,6 +962,7 @@
     let suppressLiveSync = false;
     let ignoreRxUntil = 0;
     let txChain = Promise.resolve();
+    let rxWaiters = [];
     let lastHandledSeq = 0;
 
     let moQueue = [];
@@ -1365,6 +1366,25 @@
       return p;
     }
 
+    // Espera una respuesta concreta de la pedalera (timeout => null)
+    function waitForRx(opcode, matchFn, timeoutMs) {
+      return new Promise((resolve) => {
+        const w = { opcode, matchFn, resolve, timer: null };
+        w.timer = setTimeout(() => { rxWaiters = rxWaiters.filter(x => x !== w); resolve(null); }, timeoutMs);
+        rxWaiters.push(w);
+      });
+    }
+
+    function notifyRxWaiters(opcode, data) {
+      for (const w of rxWaiters.slice()) {
+        if (w.opcode === opcode && (!w.matchFn || w.matchFn(data))) {
+          clearTimeout(w.timer);
+          rxWaiters = rxWaiters.filter(x => x !== w);
+          w.resolve(data);
+        }
+      }
+    }
+
     function encodeSpecWord(spec, val) {
       if (spec.options) return Math.max(0, Math.min(spec.options.length - 1, Math.round(val)));
       if (spec.key === 'timeMs' || spec.key === 'timeBMs') return Math.round(val);
@@ -1535,7 +1555,7 @@
 
       if (moStepPhase === 'ask_save' || moStepPhase === 'saving') {
         $('moSavePromptBox').classList.add('visible');
-        $('moSavePromptTitle').textContent = `✅ ¡Ya puedes guardar el preset! Presiona el botón SAVE de la pedalera ("${pName}" en ${moLoadedLabel})`;
+        $('moSavePromptTitle').textContent = `✅ ¡9 de 9 bloques confirmados! Ya puedes guardar: presiona el botón SAVE de la pedalera ("${pName}" en ${moLoadedLabel})`;
         $('moSavePromptSub').textContent = `En la pedalera: pulsa SAVE dos veces, escribe el nombre "${pName}" si quieres y confirma. No cambies de preset en la pedalera antes de guardar. Cuando termines, pulsa «Ya guardé · siguiente preset».`;
         $('moBtnSaveYes').disabled = moBusy;
         $('moBtnSaveNo').disabled = moBusy;
@@ -1603,10 +1623,20 @@
         await sendProtocolCommand(0x96, [slot & 0xFF], `Seleccionar ${formatBankName(slot)} (#${slot})`, 450);
 
         for (let i = 0; i < MODULES.length; i++) {
-          await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Bloque ${MODULES[i].code}`, 180);
-          setMoBar(25 + Math.round(((i + 1) / MODULES.length) * 35), `Escribiendo bloque ${MODULES[i].code} (${i + 1}/9)...`);
-          await sleep(130);
+          const mod = MODULES[i];
+          const expectedAck = mod.writeOp - 0x7C; // FX 0x82 -> 06 ... REV 0x8A -> 0E
+          let confirmed = false;
+          for (let attempt = 1; attempt <= 3 && !confirmed; attempt++) {
+            const ackPromise = waitForRx(0x34, (d) => d[0] === expectedAck, 2000);
+            await sendProtocolCommand(mod.writeOp, buildModulePayload(i), `Bloque ${mod.code}${attempt > 1 ? ' (reintento ' + attempt + ')' : ''}`, 120);
+            confirmed = Boolean(await ackPromise);
+            if (!confirmed) logHTML(`Sin confirmación del bloque ${mod.code} (esperaba RX 34 ${toHex(expectedAck)}). Intento ${attempt}/3.`, 'log-err');
+          }
+          if (!confirmed) throw new Error(`La pedalera no confirmó el bloque ${mod.code} tras 3 intentos. No se muestra "listo para guardar".`);
+          setMoBar(25 + Math.round(((i + 1) / MODULES.length) * 35), `Bloque ${mod.code} confirmado por la pedalera (${i + 1}/9)`);
+          await sleep(100);
         }
+        logHTML(`Los 9 bloques de #${slot} fueron confirmados por la pedalera.`, 'log-ok');
         setMoBar(75, `Preset listo en #${slot}. Presiona SAVE en la pedalera.`);
       } finally {
         ignoreRxUntil = Date.now() + 1500;
@@ -1830,6 +1860,7 @@
           const opcode = fullFrame[4];
           const data = fullFrame.slice(5, 4 + len);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
+          notifyRxWaiters(opcode, data);
           await applyOpcodePayload(opcode, data);
         } else {
           logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
@@ -1909,6 +1940,7 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
+    logHTML('Mooerig Studio V4 · SIN AUTOGUARDADO · CONFIRMACIÓN POR BLOQUE cargado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
