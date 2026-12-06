@@ -146,6 +146,100 @@
     .mod-dly { --mod-color: #2dd4bf; }
     .mod-rev { --mod-color: #c084fc; }
 
+    .ctrl-dock {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: #0b111e;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .ctrl-switch-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-pill-btn {
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .ctrl-pill-btn.is-blue {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+    .ctrl-pill-btn.is-pink {
+      background: rgba(255, 46, 147, 0.24);
+      color: #fbcfe8;
+      border: 1.5px solid #ff2e93;
+      box-shadow: 0 0 14px rgba(255, 46, 147, 0.38);
+    }
+    .mini-cab-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, rgba(20, 29, 48, 0.9) 0%, rgba(9, 14, 24, 0.95) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .mini-cab-initials {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .mini-tag-btn {
+      --tag-color: #38bdf8;
+      padding: 3px 6px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      background: #070b14;
+      color: #64748b;
+      border: 1px solid #263349;
+      cursor: pointer;
+      transition: transform .1s ease, border-color .12s ease, background .12s ease;
+    }
+    .mini-tag-btn.picked {
+      background: color-mix(in srgb, var(--tag-color) 24%, #070b14);
+      color: #f8fafc;
+      border-color: var(--tag-color);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--tag-color) 35%, transparent);
+    }
+    .mini-tag-btn.off-target {
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+    .mini-all-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      cursor: pointer;
+    }
+    .mini-all-btn.all-active {
+      background: rgba(255, 46, 147, 0.25);
+      border-color: #ff2e93;
+      color: #fbcfe8;
+    }
+
     .mini-editor-wrap {
       position: relative;
       --accent: #2dd4bf;
@@ -466,7 +560,7 @@
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
     @media (max-width: 900px) { .knobs-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 820px) {
-      .telemetry-grid, .mini-editor-wrap, .grid-2 { grid-template-columns: 1fr; }
+      .telemetry-grid, .mini-editor-wrap, .grid-2, .ctrl-dock { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
@@ -517,25 +611,20 @@
         <div class="section-label">Cadena de efectos (1 clic: ver y editar · 2 clics: encender/apagar)</div>
         <div id="chainGrid" class="chain-grid"></div>
 
-        <div id="ctrlControlBar" class="btn-row" style="margin-top:10px; padding:10px 12px; border-radius:10px; background:#0b111e; border:1px solid rgba(56,189,248,0.35);">
-          <span style="font-size:0.78rem; color:#7dd3fc; font-weight:800;">CONTROL CTRL:</span>
-          <button id="btnCtrlSwitch" type="button" class="btn-warn" disabled>CTRL: APAGADO</button>
-          <select id="selCtrlBlock" disabled>
-            <option value="0">0 · FX</option>
-            <option value="1">1 · DS</option>
-            <option value="2">2 · AMP</option>
-            <option value="3">3 · CAB</option>
-            <option value="4">4 · NS</option>
-            <option value="5">5 · EQ</option>
-            <option value="6">6 · MOD</option>
-            <option value="7" selected>7 · DLY</option>
-            <option value="8">8 · REV</option>
-          </select>
-          <select id="selCtrlAction" disabled>
-            <option value="false">Al activar CTRL: APAGAR bloque (OFF)</option>
-            <option value="true">Al activar CTRL: ENCENDER bloque (ON)</option>
-          </select>
-          <span id="ctrlSummaryText" style="font-size:0.78rem; color:#94a3b8;">Sin preset CTRL cargado</span>
+        <div id="ctrlDock" class="ctrl-dock">
+          <div class="ctrl-switch-box">
+            <button id="btnCtrlSwitch" type="button" class="ctrl-pill-btn is-blue" disabled>CTRL · AZUL (NORMAL)</button>
+            <select id="selCtrlAction" disabled>
+              <option value="off">Apagar seleccionados</option>
+              <option value="on">Encender seleccionados</option>
+            </select>
+            <span id="ctrlSummaryText" style="font-size:0.74rem; color:#94a3b8;">Azul: normal · Rosa: prender/apagar</span>
+          </div>
+
+          <div class="mini-cab-box">
+            <div id="miniCabInitials" class="mini-cab-initials"></div>
+            <button id="btnCtrlAllBlocks" type="button" class="mini-all-btn" disabled>Todos (9)</button>
+          </div>
         </div>
 
         <div id="miniEditorWrap" class="mini-editor-wrap" style="margin-top:12px;">
@@ -1081,11 +1170,11 @@
     let lastLiveToggleAt = new Array(9).fill(0);
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
-    let ctrlActive = false;
-    let ctrlBlockIndex = 7;
-    let ctrlTargetEnabled = false;
-    let ctrlPresetModules = null;
-    let basePresetModules = null;
+    // CTRL: azul = normal (desactivado), rosa = activar/desactivar bloques en el preset
+    let ctrlPinkActive = false;
+    let ctrlActionMode = 'off'; // 'off' | 'on'
+    let ctrlSelectedBlocks = [false, false, false, false, false, false, false, true, false];
+    let ctrlSavedBaseEnabled = null;
 
     const $ = (id) => document.getElementById(id);
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
@@ -1189,33 +1278,112 @@
       modStates[modIdx].enabled = boolVal;
       lastLiveToggleAt[modIdx] = performance.now();
       renderChain();
+      renderCtrlMiniCabin();
       if (!isDraggingDial) renderMiniEditor();
       if (sourceLabel) {
         logHTML(`SYNC [${MODULES[modIdx].code}] &rarr; ${boolVal ? 'ACTIVO' : 'APAGADO'} (${sourceLabel})`, 'log-ok');
       }
     }
 
-    function updateCtrlUi() {
-      const btn = $('btnCtrlSwitch');
-      const selBlk = $('selCtrlBlock');
+    function renderCtrlMiniCabin() {
+      const container = $('miniCabInitials');
+      const allBtn = $('btnCtrlAllBlocks');
+      const swBtn = $('btnCtrlSwitch');
       const selAct = $('selCtrlAction');
-      const txt = $('ctrlSummaryText');
-      if (!btn || !selBlk || !selAct || !txt) return;
+      const sumTxt = $('ctrlSummaryText');
+      if (!container || !allBtn || !swBtn || !selAct || !sumTxt) return;
 
       const connected = Boolean(device?.opened);
-      btn.disabled = !connected;
-      selBlk.disabled = !connected;
+      swBtn.disabled = !connected;
       selAct.disabled = !connected;
+      allBtn.disabled = !connected;
 
-      selBlk.value = String(ctrlBlockIndex);
-      selAct.value = String(ctrlTargetEnabled);
+      swBtn.classList.toggle('is-blue', !ctrlPinkActive);
+      swBtn.classList.toggle('is-pink', ctrlPinkActive);
+      swBtn.textContent = ctrlPinkActive ? 'CTRL · ROSA (EDIT/ON-OFF)' : 'CTRL · AZUL (NORMAL)';
 
-      btn.textContent = ctrlActive ? 'CTRL: ACTIVO' : 'CTRL: APAGADO';
-      btn.style.background = ctrlActive ? '#22c55e' : '#f59e0b';
-      btn.style.color = ctrlActive ? '#052e16' : '#1c1917';
+      selAct.value = ctrlActionMode;
 
-      const bCode = MODULES[ctrlBlockIndex]?.code || 'DLY';
-      txt.textContent = `CTRL ${ctrlTargetEnabled ? 'enciende' : 'apaga'} ${bCode} (${ctrlActive ? 'ACTIVO' : 'BASE'})`;
+      const selectedCodes = MODULES.filter((_, i) => ctrlSelectedBlocks[i]).map(m => m.code);
+      const allSelected = ctrlSelectedBlocks.every(Boolean);
+      allBtn.classList.toggle('all-active', allSelected);
+      allBtn.textContent = allSelected ? 'Todos (9) ✓' : 'Todos (9)';
+
+      container.innerHTML = '';
+      MODULES.forEach((mod, i) => {
+        const picked = Boolean(ctrlSelectedBlocks[i]);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.disabled = !connected;
+        chip.style.setProperty('--tag-color', mod.color);
+        chip.className = `mini-tag-btn ${picked ? 'picked' : ''} ${picked && ctrlActionMode === 'off' ? 'off-target' : ''}`;
+        chip.title = `${mod.code} (${modStates[i].enabled ? 'ON' : 'OFF'}) — clic para incluir en CTRL`;
+        chip.textContent = mod.code;
+        chip.onclick = () => {
+          ctrlSelectedBlocks[i] = !ctrlSelectedBlocks[i];
+          renderCtrlMiniCabin();
+        };
+        container.appendChild(chip);
+      });
+
+      const verb = ctrlActionMode === 'on' ? 'encender' : 'apagar';
+      sumTxt.textContent = selectedCodes.length
+        ? `CTRL ${ctrlPinkActive ? 'ROSA' : 'AZUL'} → ${verb}: ${selectedCodes.join(', ')}`
+        : `CTRL ${ctrlPinkActive ? 'ROSA' : 'AZUL'} → sin bloques marcados`;
+    }
+
+    async function runCtrlSwitchToggle() {
+      if (!device?.opened) return;
+      ctrlPinkActive = !ctrlPinkActive;
+      lastLocalEditAt = performance.now();
+
+      if (ctrlPinkActive) {
+        ctrlSavedBaseEnabled = modStates.map(m => Boolean(m.enabled));
+        const targetBool = ctrlActionMode === 'on';
+        const changedIndices = [];
+        for (let i = 0; i < MODULES.length; i++) {
+          if (ctrlSelectedBlocks[i] && modStates[i].enabled !== targetBool) {
+            modStates[i].enabled = targetBool;
+            lastLiveToggleAt[i] = performance.now();
+            changedIndices.push(i);
+          }
+        }
+        renderChain();
+        renderCtrlMiniCabin();
+        if (!isDraggingDial) renderMiniEditor();
+        for (const idx of changedIndices) {
+          await sendProtocolCommand(
+            MODULES[idx].writeOp,
+            buildModulePayload(idx),
+            `CTRL ROSA ${MODULES[idx].code} -> ${targetBool ? '01 (ON)' : '00 (OFF)'}`
+          );
+        }
+      } else {
+        const restoreList = Array.isArray(ctrlSavedBaseEnabled) && ctrlSavedBaseEnabled.length === 9
+          ? ctrlSavedBaseEnabled
+          : null;
+        const changedIndices = [];
+        if (restoreList) {
+          for (let i = 0; i < MODULES.length; i++) {
+            if (modStates[i].enabled !== restoreList[i]) {
+              modStates[i].enabled = restoreList[i];
+              lastLiveToggleAt[i] = performance.now();
+              changedIndices.push(i);
+            }
+          }
+        }
+        ctrlSavedBaseEnabled = null;
+        renderChain();
+        renderCtrlMiniCabin();
+        if (!isDraggingDial) renderMiniEditor();
+        for (const idx of changedIndices) {
+          await sendProtocolCommand(
+            MODULES[idx].writeOp,
+            buildModulePayload(idx),
+            `CTRL AZUL restaurar ${MODULES[idx].code} -> ${modStates[idx].enabled ? '01 (ON)' : '00 (OFF)'}`
+          );
+        }
+      }
     }
 
     function loadCtrlMetadataFromJson(parsed) {
@@ -1224,53 +1392,17 @@
       const idxRaw = typeof parsed.ctrl_block_index === 'number'
         ? parsed.ctrl_block_index
         : (typeof ctrlObj.target_block_index === 'number' ? ctrlObj.target_block_index : 7);
-      ctrlBlockIndex = Math.max(0, Math.min(8, idxRaw));
+      const clampedIdx = Math.max(0, Math.min(8, idxRaw));
+      ctrlSelectedBlocks = new Array(9).fill(false);
+      ctrlSelectedBlocks[clampedIdx] = true;
 
-      if (typeof parsed.ctrl_enabled === 'boolean') {
-        ctrlTargetEnabled = parsed.ctrl_enabled;
-      } else if (typeof ctrlObj.ctrl_enabled === 'boolean') {
-        ctrlTargetEnabled = ctrlObj.ctrl_enabled;
-      } else {
-        ctrlTargetEnabled = !Boolean(modStates[ctrlBlockIndex]?.enabled);
-      }
-
-      basePresetModules = Array.isArray(parsed.modules) && parsed.modules.length === 9
-        ? JSON.parse(JSON.stringify(parsed.modules))
-        : null;
-      ctrlPresetModules = Array.isArray(ctrlObj.ctrl_modules) && ctrlObj.ctrl_modules.length === 9
-        ? JSON.parse(JSON.stringify(ctrlObj.ctrl_modules))
-        : null;
-
-      ctrlActive = false;
-      updateCtrlUi();
-    }
-
-    async function applyCtrlState(nextActive) {
-      if (!device?.opened) return;
-      ctrlActive = Boolean(nextActive);
-      lastLocalEditAt = performance.now();
-
-      if (ctrlActive && Array.isArray(ctrlPresetModules) && ctrlPresetModules.length === 9) {
-        modStates = JSON.parse(JSON.stringify(ctrlPresetModules));
-      } else if (!ctrlActive && Array.isArray(basePresetModules) && basePresetModules.length === 9) {
-        modStates = JSON.parse(JSON.stringify(basePresetModules));
-      } else {
-        const desiredBlockState = ctrlActive ? ctrlTargetEnabled : !ctrlTargetEnabled;
-        modStates[ctrlBlockIndex].enabled = desiredBlockState;
-      }
-
-      lastLiveToggleAt[ctrlBlockIndex] = performance.now();
-      renderChain();
-      if (!isDraggingDial) renderMiniEditor();
-      updateCtrlUi();
-
-      const bIdx = ctrlBlockIndex;
-      const mod = MODULES[bIdx];
-      await sendProtocolCommand(
-        mod.writeOp,
-        buildModulePayload(bIdx),
-        `CTRL ${ctrlActive ? 'ON' : 'OFF'} -> ${mod.code} ${modStates[bIdx].enabled ? 'ACTIVO' : 'APAGADO'}`
-      );
+      const enabledVal = typeof parsed.ctrl_enabled === 'boolean'
+        ? parsed.ctrl_enabled
+        : (typeof ctrlObj.ctrl_enabled === 'boolean' ? ctrlObj.ctrl_enabled : false);
+      ctrlActionMode = enabledVal ? 'on' : 'off';
+      ctrlPinkActive = false;
+      ctrlSavedBaseEnabled = null;
+      renderCtrlMiniCabin();
     }
 
     function restartTapBlink() {
@@ -1615,7 +1747,7 @@
       stopAutoSync();
       $('autoSyncStatus').textContent = 'Auto-sincronización suave activa (sin interrumpir edición).';
       autoSyncTimer = setInterval(async () => {
-        if (!device?.opened || isDraggingDial || popoverOpen) return;
+        if (!device?.opened || isDraggingDial || popoverOpen || ctrlPinkActive) return;
         if (performance.now() - lastLocalEditAt < 3500) return;
         await sendProtocolCommand(0xB0, [0x01], 'Auto-sync preset');
       }, 7000);
@@ -1632,6 +1764,8 @@
       if (!connected) {
         stopAutoSync();
         popoverOpen = false;
+        ctrlPinkActive = false;
+        ctrlSavedBaseEnabled = null;
         rxBuffer = [];
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
@@ -1641,7 +1775,7 @@
       }
       renderChain();
       renderMiniEditor();
-      updateCtrlUi();
+      renderCtrlMiniCabin();
     }
 
     async function sendProtocolCommand(opcode, data, label) {
@@ -1831,8 +1965,8 @@
       }
 
       renderChain();
+      renderCtrlMiniCabin();
       if (!isDraggingDial) renderMiniEditor();
-      updateCtrlUi();
     }
 
     function drainIncomingStream() {
@@ -1884,7 +2018,10 @@
       if (isNaN(parsed)) return;
       const slot = Math.max(1, Math.min(200, parsed));
       lastLocalEditAt = performance.now();
+      ctrlPinkActive = false;
+      ctrlSavedBaseEnabled = null;
       setDisplayedPreset(slot);
+      renderCtrlMiniCabin();
       await sendProtocolCommand(0x96, [slot], `Preset ${formatBankName(slot)} (#${slot})`);
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
     }
@@ -1924,14 +2061,15 @@
     $('btnTapTempo').onclick = handleTapTempo;
     $('btnClear').onclick = () => { $('logBox').innerHTML = ''; };
 
-    $('btnCtrlSwitch').onclick = () => applyCtrlState(!ctrlActive);
-    $('selCtrlBlock').onchange = (e) => {
-      ctrlBlockIndex = Math.max(0, Math.min(8, parseInt(e.target.value, 10) || 0));
-      updateCtrlUi();
-    };
+    $('btnCtrlSwitch').onclick = runCtrlSwitchToggle;
     $('selCtrlAction').onchange = (e) => {
-      ctrlTargetEnabled = e.target.value === 'true';
-      updateCtrlUi();
+      ctrlActionMode = e.target.value === 'on' ? 'on' : 'off';
+      renderCtrlMiniCabin();
+    };
+    $('btnCtrlAllBlocks').onclick = () => {
+      const allNow = ctrlSelectedBlocks.every(Boolean);
+      ctrlSelectedBlocks = new Array(9).fill(!allNow);
+      renderCtrlMiniCabin();
     };
 
     $('slotInput').addEventListener('input', () => {
@@ -2036,7 +2174,7 @@
 
     renderChain();
     renderMiniEditor();
-    updateCtrlUi();
+    renderCtrlMiniCabin();
     restartTapBlink();
   </script>
 </body>
