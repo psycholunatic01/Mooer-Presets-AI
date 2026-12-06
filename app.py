@@ -61,31 +61,41 @@ div[data-testid="stSlider"] [role="slider"] {
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 
-DYNAMIC_PLACEHOLDERS = [
-    "Ej: Tono clean brillante tipo Soda Stereo con chorus suave",
-    "Ej: Riff hard rock clásico estilo AC/DC con pegada y cuerpo",
-    "Ej: Guitarra acústica cálida con reverb ambiental para arpegios",
-    "Ej: Overdrive blues cremoso tipo John Mayer o Stevie Ray Vaughan",
-    "Ej: Distorsión metal moderna tipo Avenged Sevenfold para riffs y solos",
-    "Ej: Tono funk limpio con compresor marcado y auto-wah",
-    "Ej: Lead melódico estilo Guthrie Govan con delay estéreo y sustain",
-    "Ej: Grunge noventero crudo tipo Nirvana o Alice in Chains",
-    "Ej: Ambient shimmer limpio para intros atmosféricas",
-    "Ej: Rock alternativo estilo Muse con fuzz grueso y definición",
+# Catálogo amplio de referencias aleatorias (prompt, etiqueta_corta, rol)
+RANDOM_CATALOG = [
+    # Rock & derivados
+    ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
+    ("Hard rock ochentero tipo Van Halen con presencia", "VH HARD RK", "crunch"),
+    ("Rock progresivo estilo Pink Floyd con espacialidad", "FLOYD PROG", "ambient"),
+    ("Grunge noventero crudo estilo Alice in Chains", "GRUNGE RAW", "heavy"),
+    ("Rock en español estilo Soda Stereo / Cerati", "SODA CLEAN", "clean"),
+    ("Rock argentino tipo Spinetta / Charly con calidez", "SPINETTA", "blues"),
+    ("Surf rock brillante con spring reverb", "SURF SPRNG", "surf"),
+    # Metal & Djent
+    ("Thrash metal agresivo estilo Metallica / Megadeth", "THRASH MTL", "heavy"),
+    ("Metal melódico y solos estilo Avenged Sevenfold", "A7X METAL", "heavy"),
+    ("Metal progresivo técnico estilo Dream Theater / Gojira", "PROG METAL", "djent"),
+    ("Djent moderno y graves definidos estilo Periphery / Meshuggah", "DJENT CORE", "djent"),
+    ("Doom / stoner metal pesado y denso", "STONER DOOM", "doom"),
+    # Blues, Country & Raíces
+    ("Texas blues eléctrico estilo Stevie Ray Vaughan", "SRV BLUES", "blues"),
+    ("Blues rock moderno expresivo estilo John Mayer / Bonamassa", "BLUES ROCK", "blues"),
+    ("Country / bluegrass limpio y ágil estilo Brad Paisley", "COUNTRY TW", "country"),
+    # Jazz, Fusión & Gypsy Jazz
+    ("Jazz tradicional cálido estilo Wes Montgomery / Jim Hall", "JAZZ WARM", "jazz"),
+    ("Jazz fusión articulado estilo Guthrie Govan / Scott Henderson", "FUSION LD", "fusion"),
+    ("Gypsy jazz manouche estilo Django Reinhardt", "GYPSY JAZZ", "acoustic"),
+    # Funk, Soul, R&B & Neo-Soul
+    ("Funk limpio percusivo estilo Nile Rodgers / Cory Wong", "FUNK GROOVE", "funk"),
+    ("Neo-soul y R&B suave estilo Tom Misch / Mateus Asato", "NEOSOUL RB", "neosoul"),
+    ("Reggae / ska limpio con offbeat y calidez", "REGGAE DUB", "reggae"),
+    # Virtuosos & Acústica
+    ("Shred y guitarra instrumental estilo Satriani / Vai", "SHRED LEAD", "lead"),
+    ("Flamenco y acústica expresiva estilo Paco de Lucía", "FLAMENCO", "acoustic"),
+    ("Fingerstyle moderno y folclor latinoamericano cálido", "FOLK LATAM", "acoustic"),
 ]
 
-RANDOM_PROMPTS_POOL = [
-    ("Tono acústico natural y brillante con reverb room", "acoustic"),
-    ("Clean cristalino con compresor y chorus estéreo", "clean"),
-    ("Blues overdrive cálido con dinámica al toque", "blues"),
-    ("Riff rock clásico estilo AC/DC con pegada", "crunch"),
-    ("Metal moderno high-gain estilo Avenged Sevenfold", "heavy"),
-    ("Solo lead con sustain largo y delay ping-pong", "lead"),
-    ("Ambient clean etéreo con shimmer y modulación", "ambient"),
-    ("Funk limpio percusivo con compresor y filtro", "clean"),
-    ("Hard rock ochentero con chorus y boost en medios", "crunch"),
-    ("Balada rock emocional con clean cálido y solo cantabile", "blues"),
-]
+DYNAMIC_PLACEHOLDERS = [f"Ej: {item[0]}" for item in RANDOM_CATALOG]
 
 if "placeholder_idx" not in st.session_state:
     st.session_state["placeholder_idx"] = random.randint(0, len(DYNAMIC_PLACEHOLDERS) - 1)
@@ -94,7 +104,6 @@ else:
 
 
 def estimate_wav_rms_db(audio_bytes: bytes):
-    """Calcula RMS y dBFS aproximados si el archivo es WAV PCM."""
     if not audio_bytes:
         return None
     try:
@@ -123,51 +132,117 @@ def estimate_wav_rms_db(audio_bytes: bytes):
         return None
 
 
-def generate_preset_name(prompt_text: str, mode_hint: str = "TONE") -> str:
+def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
+    return max(lo, min(hi, int(round(v))))
+
+
+def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
+    txt = (prompt_text or "").lower()
+
+    # Metal & Djent
+    if any(k in txt for k in ["djent", "meshuggah", "periphery", "animals as leaders", "tesseract", "gojira"]):
+        return "djent"
+    if any(k in txt for k in ["doom", "stoner", "fuzz", "queens of the stone", "kyuss"]):
+        return "doom"
+    if any(k in txt for k in ["metal", "thrash", "avenged", "metallica", "megadeth", "slayer", "pantera", "dream theater", "opeth", "killswitch", "trivium"]):
+        return "heavy"
+
+    # Virtuosos / Lead
+    if any(k in txt for k in ["shred", "vai", "satriani", "malmsteen", "gilbert", "solo", "lead", "guthrie", "fusion", "fusión"]):
+        return "fusion" if any(k in txt for k in ["fusion", "fusión", "guthrie", "henderson", "mclaughlin"]) else "lead"
+
+    # Jazz & Neo-soul
+    if any(k in txt for k in ["jazz", "bebop", "montgomery", "metheny", "bossa", "manouche", "django"]):
+        return "jazz"
+    if any(k in txt for k in ["neo-soul", "neosoul", "r&b", "tom misch", "mateus asato", "isaiah sharkey"]):
+        return "neosoul"
+    if any(k in txt for k in ["funk", "nile rodgers", "cory wong", "prince", "vulfpeck", "soul"]):
+        return "funk"
+    if any(k in txt for k in ["reggae", "ska", "dub"]):
+        return "reggae"
+
+    # Acústica, Flamenco, Folclor & Country
+    if any(k in txt for k in ["acust", "acúst", "flamenco", "paco", "clásica", "clasica", "fingerstyle", "bolero", "tango", "vallenato", "folclor"]):
+        return "acoustic"
+    if any(k in txt for k in ["country", "bluegrass", "brad paisley", "chet atkins", "folk"]):
+        return "country"
+
+    # Blues & Rock
+    if any(k in txt for k in ["blues", "srv", "stevie ray", "mayer", "bonamassa", "clapton", "gary moore", "bb king"]):
+        return "blues"
+    if any(k in txt for k in ["surf", "dick dale"]):
+        return "surf"
+    if any(k in txt for k in ["ambient", "shimmer", "pink floyd", "radiohead"]):
+        return "ambient"
+    if any(k in txt for k in ["clean", "limpia", "limpio", "soda stereo", "cerati", "spinetta"]):
+        return "clean"
+    if any(k in txt for k in ["acdc", "ac/dc", "zeppelin", "van halen", "guns", "rock", "grunge", "nirvana", "crunch"]):
+        return "crunch"
+
+    if measured_db is not None:
+        return "clean" if measured_db < -22.0 else "crunch"
+    return "crunch"
+
+
+def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
     txt = (prompt_text or "").strip().lower()
     clean_words = re.findall(r"[a-z0-9]+", txt)
     stop_words = {
         "de", "del", "la", "el", "los", "las", "un", "una", "con", "sin",
         "para", "por", "en", "y", "o", "que", "tono", "preset", "haz",
         "quiero", "tipo", "estilo", "cancion", "canción", "solo", "limpia",
-        "fuerte", "volumen", "guitarra", "suave", "clasico", "clásico"
+        "fuerte", "volumen", "guitarra", "suave", "clasico", "clásico", "moderno"
     }
     meaningful = [w for w in clean_words if w not in stop_words]
 
-    if mode_hint and mode_hint != "TONE":
-        style_tag = mode_hint.upper()
-    elif any(k in txt for k in ["acust", "acúst", "acoustic"]):
-        style_tag = "ACOUSTIC"
-    elif any(k in txt for k in ["clean", "limpia", "limpio", "ambient", "arpegio"]):
-        style_tag = "CLEAN"
-    elif any(k in txt for k in ["blues", "overdrive", "od"]):
-        style_tag = "BLUES"
-    elif any(k in txt for k in ["riff", "riffs", "base", "rhythm", "ritmo"]):
-        style_tag = "RIFF"
-    elif any(k in txt for k in ["lead", "solo"]):
-        style_tag = "LEAD"
-    elif any(k in txt for k in ["crunch"]):
-        style_tag = "CRUNCH"
-    elif any(k in txt for k in ["distorsion", "distorsión", "dist", "metal", "heavy", "gain"]):
-        style_tag = "DIST"
-    else:
-        style_tag = "TONE"
+    role_tags = {
+        "acoustic": "ACOUSTIC",
+        "country": "COUNTRY",
+        "clean": "CLEAN",
+        "ambient": "AMBIENT",
+        "surf": "SURF",
+        "jazz": "JAZZ",
+        "fusion": "FUSION",
+        "funk": "FUNK",
+        "neosoul": "NEOSOUL",
+        "reggae": "REGGAE",
+        "blues": "BLUES",
+        "crunch": "CRUNCH",
+        "heavy": "METAL",
+        "djent": "DJENT",
+        "doom": "DOOM",
+        "lead": "LEAD",
+    }
+
+    style_tag = mode_hint.upper() if (mode_hint and mode_hint != "TONE") else role_tags.get(role or "", "TONE")
 
     joined = "".join(clean_words)
-    if "acdc" in joined or ("ac" in clean_words and "dc" in clean_words):
-        artist_tag = "ACDC"
-    elif "avenged" in clean_words or "sevenfold" in clean_words or "a7x" in clean_words:
-        artist_tag = "AVENGED"
-    elif "soda" in clean_words:
-        artist_tag = "SODA"
-    elif "metallica" in clean_words:
-        artist_tag = "METALLICA"
-    elif "guns" in clean_words:
-        artist_tag = "GNR"
-    elif meaningful:
-        artist_tag = meaningful[0].upper()
-    else:
-        artist_tag = "CUSTOM"
+    artist_map = [
+        ("acdc", "ACDC"),
+        ("avenged", "AVENGED"),
+        ("zeppelin", "ZEPPELIN"),
+        ("floyd", "FLOYD"),
+        ("cerati", "CERATI"),
+        ("soda", "SODA"),
+        ("spinetta", "SPINETTA"),
+        ("metallica", "METALLICA"),
+        ("megadeth", "MEGADETH"),
+        ("periphery", "PERIPHERY"),
+        ("meshuggah", "MESHUGGAH"),
+        ("gojira", "GOJIRA"),
+        ("mayer", "MAYER"),
+        ("srv", "SRV"),
+        ("flamenco", "FLAMENCO"),
+        ("vai", "VAI"),
+        ("satriani", "SATRIANI"),
+    ]
+    artist_tag = None
+    for key_str, label_str in artist_map:
+        if key_str in joined or key_str in clean_words:
+            artist_tag = label_str
+            break
+    if not artist_tag:
+        artist_tag = meaningful[0].upper() if meaningful else "CUSTOM"
 
     candidate = f"{artist_tag} {style_tag}".strip()
     if len(candidate) > 14:
@@ -176,17 +251,15 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE") -> str:
     return candidate[:14]
 
 
-def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
-    return max(lo, min(hi, int(round(v))))
-
-
 def apply_volume_balance(modules: list, role: str, target_balance: int, measured_db):
-    """Equilibra el volumen percibido entre limpios/acústicas, blues/crunch y distorsiones."""
     delta = target_balance / 2.0
     audio_offset = 0.0
     if measured_db is not None and measured_db > -80.0:
         diff_db = -18.0 - measured_db
         audio_offset = max(-15.0, min(15.0, diff_db * 0.6))
+
+    quiet_roles = {"clean", "acoustic", "ambient", "jazz", "funk", "neosoul", "reggae", "country", "surf"}
+    loud_roles = {"heavy", "djent", "doom", "lead", "fusion"}
 
     balanced = []
     for i, item in enumerate(modules):
@@ -194,7 +267,7 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         enabled = bool(item["enabled"])
         model = int(item["model"])
 
-        if role in ("clean", "acoustic", "ambient"):
+        if role in quiet_roles:
             if i == 0:
                 enabled = True
                 if len(vals) >= 4:
@@ -206,12 +279,12 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
             elif i == 8 and len(vals) >= 2:
                 vals[1] = clamp_val(min(vals[1], 36) - delta * 0.2)
 
-        elif role in ("heavy", "lead"):
+        elif role in loud_roles:
             if i == 1 and len(vals) >= 1:
                 vals[0] = clamp_val(vals[0] - 6 - delta * 0.4 - audio_offset * 0.3)
             elif i == 2 and len(vals) >= 6:
-                boost_lead = 4 if role == "lead" else 0
-                vals[5] = clamp_val(vals[5] - 6 + boost_lead - delta * 0.6 - audio_offset * 0.5)
+                lead_boost = 4 if role in ("lead", "fusion") else 0
+                vals[5] = clamp_val(vals[5] - 6 + lead_boost - delta * 0.6 - audio_offset * 0.5)
 
         else:  # blues / crunch
             if i == 2 and len(vals) >= 6:
@@ -226,51 +299,29 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
     return balanced
 
 
-def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
-    txt = (prompt_text or "").lower()
-    if any(k in txt for k in ["acust", "acúst", "acoustic"]):
-        return "acoustic"
-    if any(k in txt for k in ["ambient", "shimmer", "atmosf"]):
-        return "ambient"
-    if any(k in txt for k in ["clean", "limpia", "limpio", "funk"]):
-        return "clean"
-    if any(k in txt for k in ["blues", "overdrive", "od"]):
-        return "blues"
-    if any(k in txt for k in ["solo", "lead"]):
-        return "lead"
-    if any(k in txt for k in ["metal", "heavy", "distorsion", "distorsión", "avenged", "high gain", "fuzz"]):
-        return "heavy"
-    if any(k in txt for k in ["crunch", "acdc", "ac/dc", "rock"]):
-        return "crunch"
-    if measured_db is not None:
-        return "clean" if measured_db < -22.0 else "crunch"
-    return "crunch"
-
-
 def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None) -> list:
     txt = (prompt_text or "").lower()
+    primary_role = detect_role_from_prompt(prompt_text, measured_db)
 
     if is_random:
-        presets_pool = [
-            [("ACOUSTIC", "acoustic"), ("BLUES OD", "blues"), ("RIFF", "heavy"), ("LEAD", "lead")],
-            [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "heavy"), ("SOLO", "lead")],
-            [("AMBIENT", "ambient"), ("CLEAN", "clean"), ("BLUES", "blues"), ("LEAD", "lead")],
-            [("CLEAN", "clean"), ("BLUES", "blues"), ("RIFF", "crunch"), ("SOLO", "lead")],
-            [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("AMBIENT", "ambient"), ("LEAD", "lead")],
+        random_banks = [
+            [("ACOUSTIC", "acoustic"), ("JAZZ", "jazz"), ("BLUES", "blues"), ("LEAD", "lead")],
+            [("CLEAN", "clean"), ("FUNK", "funk"), ("CRUNCH", "crunch"), ("DJENT", "djent")],
+            [("SURF", "surf"), ("COUNTRY", "country"), ("NEOSOUL", "neosoul"), ("FUSION", "fusion")],
+            [("AMBIENT", "ambient"), ("BLUES", "blues"), ("DOOM", "doom"), ("METAL", "heavy")],
+            [("REGGAE", "reggae"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("LEAD", "lead")],
         ]
-        return random.choice(presets_pool)
+        return random.choice(random_banks)
 
-    if any(k in txt for k in ["acust", "acúst", "acoustic"]):
-        return [("ACOUSTIC", "acoustic"), ("WARM AC", "acoustic"), ("AMBIENT", "ambient"), ("AC LEAD", "blues")]
-    if any(k in txt for k in ["metal", "heavy", "avenged", "metallica"]):
-        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("RIFF", "heavy"), ("LEAD", "lead")]
-    if any(k in txt for k in ["blues", "mayer", "vaughan"]):
-        return [("CLEAN", "clean"), ("BLUES OD", "blues"), ("CRUNCH", "crunch"), ("BLUES LD", "lead")]
-    if any(k in txt for k in ["acdc", "ac/dc"]):
-        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("RIFF", "crunch"), ("SOLO", "lead")]
+    if primary_role in ("djent", "heavy", "doom"):
+        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), (primary_role.upper(), primary_role), ("LEAD", "lead")]
+    if primary_role in ("jazz", "fusion", "neosoul", "funk"):
+        return [("CLEAN", "clean"), ("NEOSOUL", "neosoul"), ("FUNK", "funk"), ("FUSION", "fusion")]
+    if primary_role in ("acoustic", "country", "reggae", "surf"):
+        return [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues"), ("LEAD", "lead")]
 
     first_role = ("ACOUSTIC", "acoustic") if (measured_db is not None and measured_db < -26.0) else ("CLEAN", "clean")
-    return [first_role, ("BLUES", "blues"), ("DIST", "heavy"), ("LEAD", "lead")]
+    return [first_role, ("BLUES", "blues"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
 
 
 def build_preset_payload(
@@ -279,11 +330,11 @@ def build_preset_payload(
     slot: int,
     preset_name: str,
     role: str,
-    target_balance: int = 15,
+    target_balance: int = 16,
     measured_db=None,
 ):
-    if role == "acoustic":
-        base_modules = [
+    presets_by_role = {
+        "acoustic": [
             {"enabled": True,  "model": 6,  "values": [32, 42, 48, 65]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 52, "values": [24, 54, 46, 66, 58, 74]},
@@ -293,22 +344,74 @@ def build_preset_payload(
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": True,  "model": 0,  "values": [22, 28, 420, 3]},
             {"enabled": True,  "model": 1,  "values": [24, 34, 46, 55]},
-        ]
-    elif role in ("clean", "ambient"):
-        is_amb = role == "ambient"
-        base_modules = [
-            {"enabled": True,  "model": 6,  "values": [35, 45, 50, 64]},
+        ],
+        "jazz": [
+            {"enabled": True,  "model": 6,  "values": [38, 45, 45, 62]},
+            {"enabled": False, "model": 1,  "values": [45, 50, 20]},
+            {"enabled": True,  "model": 31, "values": [26, 62, 56, 48, 45, 72]},
+            {"enabled": True,  "model": 15, "values": [1, 1, 22, 25]},
+            {"enabled": True,  "model": 0,  "values": [28]},
+            {"enabled": True,  "model": 0,  "values": [2, 2, -1, -2, -2, 54]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [22, 26, 360, 1]},
+            {"enabled": True,  "model": 1,  "values": [24, 32, 48, 48]},
+        ],
+        "funk": [
+            {"enabled": True,  "model": 7,  "values": [25, 55, 65, 65]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 0,  "values": [30, 58, 52, 66, 55, 74]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 24, 20]},
+            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": True,  "model": 0,  "values": [2, 0, -1, 3, 4, 55]},
+            {"enabled": True,  "model": 5,  "values": [48, 55, 50]},
+            {"enabled": False, "model": 0,  "values": [20, 25, 350, 1]},
+            {"enabled": True,  "model": 0,  "values": [16, 22, 32, 52]},
+        ],
+        "neosoul": [
+            {"enabled": True,  "model": 6,  "values": [35, 48, 52, 64]},
             {"enabled": False, "model": 1,  "values": [50, 50, 25]},
-            {"enabled": True,  "model": 31, "values": [28, 56, 50, 64, 55, 74]},
-            {"enabled": True,  "model": 15, "values": [2, 1, 20, 25]},
+            {"enabled": True,  "model": 31, "values": [32, 60, 54, 60, 52, 72]},
+            {"enabled": True,  "model": 15, "values": [1, 1, 20, 24]},
             {"enabled": True,  "model": 0,  "values": [30]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": True,  "model": 12 if is_amb else 11, "values": [36, 48, 55, 42]},
-            {"enabled": True,  "model": 6 if is_amb else 0, "values": [32, 38, 460, 3]},
-            {"enabled": True,  "model": 7 if is_amb else 3, "values": [30, 38 if is_amb else 28, 60 if is_amb else 45, 52]},
-        ]
-    elif role == "blues":
-        base_modules = [
+            {"enabled": True,  "model": 12, "values": [34, 46, 54, 42]},
+            {"enabled": True,  "model": 4,  "values": [28, 34, 460, 45, 45, 3]},
+            {"enabled": True,  "model": 3,  "values": [26, 36, 52, 52]},
+        ],
+        "reggae": [
+            {"enabled": True,  "model": 6,  "values": [35, 50, 45, 62]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 31, "values": [28, 62, 52, 52, 48, 72]},
+            {"enabled": True,  "model": 15, "values": [1, 1, 22, 22]},
+            {"enabled": True,  "model": 0,  "values": [28]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [36, 44, 520, 2]},
+            {"enabled": True,  "model": 4,  "values": [28, 42, 55, 50]},
+        ],
+        "country": [
+            {"enabled": True,  "model": 8,  "values": [55, 65]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 1,  "values": [34, 56, 52, 66, 58, 74]},
+            {"enabled": True,  "model": 1,  "values": [1, 0, 22, 20]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [26, 28, 280, 1]},
+            {"enabled": True,  "model": 4,  "values": [22, 30, 40, 55]},
+        ],
+        "surf": [
+            {"enabled": False, "model": 6,  "values": [35, 50, 50, 50]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 1,  "values": [36, 55, 50, 66, 55, 74]},
+            {"enabled": True,  "model": 1,  "values": [1, 0, 22, 20]},
+            {"enabled": True,  "model": 0,  "values": [28]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [20, 25, 350, 1]},
+            {"enabled": True,  "model": 4,  "values": [30, 52, 65, 58]},
+        ],
+        "blues": [
             {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
             {"enabled": True,  "model": 25, "values": [60, 56, 36]},
             {"enabled": True,  "model": 5,  "values": [46, 58, 60, 62, 54, 68]},
@@ -318,8 +421,65 @@ def build_preset_payload(
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": True,  "model": 1,  "values": [26, 30, 380, 1]},
             {"enabled": True,  "model": 4,  "values": [20, 28, 38, 52]},
-        ]
-    elif role in ("heavy", "lead"):
+        ],
+        "djent": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 21, "values": [60, 58, 16]},
+            {"enabled": True,  "model": 10, "values": [72, 64, 46, 66, 62, 58]},
+            {"enabled": True,  "model": 9,  "values": [2, 0, 25, 18]},
+            {"enabled": True,  "model": 2,  "values": [68, 12, 32, 90]},
+            {"enabled": True,  "model": 0,  "values": [3, -3, -2, 2, 5, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 0,  "values": [20, 25, 410, 3]},
+            {"enabled": True,  "model": 3,  "values": [16, 20, 28, 50]},
+        ],
+        "doom": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 7,  "values": [64, 48, 68]},
+            {"enabled": True,  "model": 23, "values": [74, 68, 52, 54, 50, 58]},
+            {"enabled": True,  "model": 10, "values": [1, 2, 28, 22]},
+            {"enabled": True,  "model": 2,  "values": [58, 20, 40, 80]},
+            {"enabled": True,  "model": 0,  "values": [4, 2, 0, -2, -1, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [24, 34, 450, 2]},
+            {"enabled": True,  "model": 1,  "values": [22, 34, 52, 46]},
+        ],
+        "fusion": [
+            {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
+            {"enabled": True,  "model": 19, "values": [62, 58, 32]},
+            {"enabled": True,  "model": 17, "values": [62, 58, 64, 64, 58, 62]},
+            {"enabled": True,  "model": 8,  "values": [1, 0, 26, 20]},
+            {"enabled": True,  "model": 0,  "values": [42]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 54]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 2,  "values": [30, 34, 440, 3]},
+            {"enabled": True,  "model": 3,  "values": [22, 28, 36, 52]},
+        ],
+        "ambient": [
+            {"enabled": True,  "model": 6,  "values": [35, 45, 50, 64]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 25]},
+            {"enabled": True,  "model": 31, "values": [28, 56, 50, 64, 55, 74]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 20, 25]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": True,  "model": 12, "values": [36, 48, 55, 42]},
+            {"enabled": True,  "model": 6,  "values": [34, 40, 480, 3]},
+            {"enabled": True,  "model": 7,  "values": [32, 42, 65, 55, 55]},
+        ],
+        "clean": [
+            {"enabled": True,  "model": 6,  "values": [35, 45, 50, 64]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 25]},
+            {"enabled": True,  "model": 31, "values": [28, 56, 50, 64, 55, 74]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 20, 25]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": True,  "model": 11, "values": [35, 45, 55, 40]},
+            {"enabled": True,  "model": 0,  "values": [28, 34, 430, 3]},
+            {"enabled": True,  "model": 3,  "values": [24, 30, 45, 52]},
+        ],
+    }
+
+    if role in ("heavy", "lead"):
         is_lead = role == "lead"
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -332,7 +492,9 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [32 if is_lead else 20, 36 if is_lead else 26, 440, 3]},
             {"enabled": True,  "model": 3,  "values": [24 if is_lead else 16, 28 if is_lead else 20, 36, 50]},
         ]
-    else:  # crunch
+    elif role in presets_by_role:
+        base_modules = presets_by_role[role]
+    else:
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
             {"enabled": True,  "model": 19, "values": [58, 56, 38]},
@@ -367,7 +529,7 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
         bank_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)
         for idx, (hint_label, role_code) in enumerate(bank_plan):
             slot_num = idx + 1
-            p_name = generate_preset_name(prompt_text, hint_label)
+            p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
             generated_list.append(
                 build_preset_payload(
                     prompt_text,
@@ -382,13 +544,13 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
     else:
         count = 1 if qty_choice.startswith("1 Preset") else (2 if qty_choice.startswith("2 Presets") else 3)
         base_role = detect_role_from_prompt(prompt_text, measured_db)
-        seq_roles = [base_role, "crunch", "lead"] if base_role in ("clean", "acoustic", "ambient") else [base_role, "lead", "clean"]
+        seq_roles = [base_role, "blues", "lead"] if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul") else [base_role, "lead", "clean"]
 
         for idx in range(count):
             slot_num = idx + 1
             role_use = seq_roles[idx % len(seq_roles)]
             hint = role_use.upper() if count > 1 else "TONE"
-            p_name = generate_preset_name(prompt_text, hint)
+            p_name = generate_preset_name(prompt_text, hint, role=role_use)
             generated_list.append(
                 build_preset_payload(
                     prompt_text,
@@ -406,7 +568,7 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
 
 st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador inteligente de presets y bancos · Balance Clean vs. Distorsión · Modo Aleatorio</div>',
+    '<div class="hero-sub">Generador inteligente de presets y bancos · Rock, Metal, Djent, Blues, Jazz, Funk, Acústica y más</div>',
     unsafe_allow_html=True,
 )
 
@@ -444,20 +606,20 @@ with tab1:
         )
     with b_col:
         balance_val = st.slider(
-            "Compensación Clean / Acústica vs. Distorsión",
+            "Compensación Clean / Acústica / Jazz vs. Distorsión",
             min_value=-20,
             max_value=30,
             value=16,
-            help="Equilibra la salida de limpios y acústicas frente a distorsiones.",
+            help="Equilibra la salida de limpios, acústicas, jazz y funk frente a distorsiones y djent.",
         )
         if balance_val >= 15:
-            comp_label = "Impulso alto para Clean / Acústica + control de picos"
+            comp_label = "Impulso alto para Clean / Acústica / Jazz + control de picos"
             comp_color = "#38bdf8"
         elif balance_val >= 0:
-            comp_label = "Balance equilibrado entre canales"
+            comp_label = "Balance equilibrado entre estilos"
             comp_color = "#22c55e"
         else:
-            comp_label = "Prioridad de salida en Distorsión / Lead"
+            comp_label = "Prioridad de salida en Metal / Djent / Lead"
             comp_color = "#f59e0b"
 
         st.markdown(
@@ -492,9 +654,15 @@ with tab1:
             st.caption("Audio adjunto recibido (balance adaptado al tono solicitado).")
 
     if dice_clicked:
-        rand_prompt, _ = random.choice(RANDOM_PROMPTS_POOL)
-        run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
-        st.toast(f"🎲 Tono aleatorio generado: {rand_prompt}")
+        rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
+        if qty_val.startswith("1 Banco"):
+            run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
+        else:
+            p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
+            st.session_state["generated_presets"] = [
+                build_preset_payload(rand_prompt, guitar_val, 1, p_name, role=rand_role, target_balance=balance_val, measured_db=measured_db)
+            ]
+        st.toast(f"🎲 Aleatorio: {rand_prompt}")
 
     if st.button("Generar preset", type="primary"):
         effective_prompt = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
@@ -506,7 +674,7 @@ with tab1:
         st.success(f"Generado: {', '.join(resumen_items)}")
 
         for p in presets:
-            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Perfil: `{p['role']}`")
+            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
                 m = p["modules"][i]
