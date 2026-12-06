@@ -199,7 +199,7 @@ div[data-testid="stSlider"] [role="slider"] {
 
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
-MAX_BANK_PRESETS = 4  # Límite estricto de 1 a 4 presets / JSON por banco
+MAX_BANK_PRESETS = 4
 
 RANDOM_CATALOG = [
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
@@ -235,9 +235,6 @@ if "placeholder_idx" not in st.session_state:
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
 
-if "pedal_connected" not in st.session_state:
-    st.session_state["pedal_connected"] = False
-
 
 @st.cache_data
 def load_studio_html() -> str:
@@ -248,36 +245,97 @@ def load_studio_html() -> str:
     return ""
 
 
-def render_hid_status_listener():
+def render_hid_sync_bridge():
+    """Sincroniza el estado real de conexión WebHID con la pestaña 1 sin recargar."""
     components.html(
         """
         <script>
         (function() {
-            function syncStatus() {
+            const parentDoc = window.parent.document;
+
+            function applyStatusToParentUI(info) {
+                const isConn = Boolean(info && info.connected);
+                const devName = (info && info.deviceName) ? info.deviceName : 'GE150Max';
+                const box = parentDoc.getElementById('pedalStatusBoxEl');
+                const txt = parentDoc.getElementById('pedalLiveIndicatorText');
+
+                if (box) {
+                    box.classList.remove('pedal-status-ok', 'pedal-status-off');
+                    box.classList.add(isConn ? 'pedal-status-ok' : 'pedal-status-off');
+                }
+                if (txt) {
+                    txt.textContent = isConn
+                        ? `● Pedalera conectada (${devName}) — Lista para enviar los presets al banco`
+                        : '○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada';
+                }
+
+                const buttons = parentDoc.querySelectorAll('button');
+                buttons.forEach((btn) => {
+                    const label = (btn.innerText || '').trim();
+                    if (label.startsWith('Importar en todo el Banco') || label.startsWith('Importar en ')) {
+                        btn.disabled = !isConn;
+                        btn.style.opacity = isConn ? '1' : '0.45';
+                        btn.style.cursor = isConn ? 'pointer' : 'not-allowed';
+                    }
+                });
+            }
+
+            function inspectStudioIframeDirectly() {
                 try {
-                    const raw = localStorage.getItem('mooerig_hid_connected');
-                    if (!raw) return;
-                    const parsed = JSON.parse(raw);
-                    const isConn = Boolean(parsed && parsed.connected);
-                    const badge = window.parent.document.getElementById('pedalLiveIndicatorText');
-                    if (badge) {
-                        badge.textContent = isConn
-                            ? `● Pedalera conectada (${parsed.deviceName || 'GE150 Max Li'})`
-                            : '○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada';
+                    const iframes = parentDoc.querySelectorAll('iframe');
+                    for (const frame of iframes) {
+                        const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+                        if (!doc) continue;
+                        const textAll = (doc.body && doc.body.innerText) ? doc.body.innerText : '';
+                        if (textAll.includes('Conectado: GE150Max') || textAll.includes('Conectado: GE150')) {
+                            const info = { connected: true, deviceName: 'GE150Max', updatedAt: Date.now() };
+                            localStorage.setItem('mooerig_hid_connected', JSON.stringify(info));
+                            applyStatusToParentUI(info);
+                            return true;
+                        }
                     }
                 } catch (e) {}
+                return false;
             }
-            window.addEventListener('message', (ev) => {
-                if (ev.data && ev.data.type === 'MOOERIG_HID_STATUS') syncStatus();
+
+            function readStoredStatus() {
+                if (inspectStudioIframeDirectly()) return;
+                try {
+                    const raw = localStorage.getItem('mooerig_hid_connected');
+                    if (raw) {
+                        applyStatusToParentUI(JSON.parse(raw));
+                        return;
+                    }
+                } catch (e) {}
+                applyStatusToParentUI({ connected: false });
+            }
+
+            window.parent.addEventListener('message', (ev) => {
+                if (ev.data && ev.data.type === 'MOOERIG_HID_STATUS') {
+                    applyStatusToParentUI(ev.data.payload);
+                }
             });
+
             window.addEventListener('storage', (ev) => {
-                if (ev.key === 'mooerig_hid_connected') syncStatus();
+                if (ev.key === 'mooerig_hid_connected' && ev.newValue) {
+                    try {
+                        applyStatusToParentUI(JSON.parse(ev.newValue));
+                    } catch (e) {}
+                }
             });
-            const bc = new BroadcastChannel('mooerig_sync');
-            bc.onmessage = (ev) => {
-                if (ev.data && ev.data.type === 'HID_STATUS') syncStatus();
-            };
-            syncStatus();
+
+            try {
+                const bc = new BroadcastChannel('mooerig_sync');
+                bc.onmessage = (ev) => {
+                    if (ev.data && ev.data.type === 'HID_STATUS') {
+                        applyStatusToParentUI(ev.data.payload);
+                    }
+                };
+                bc.postMessage({ type: 'REQUEST_HID_STATUS' });
+            } catch (e) {}
+
+            readStoredStatus();
+            setInterval(readStoredStatus, 700);
         })();
         </script>
         """,
@@ -758,7 +816,7 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
 
 
 def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
-    """Envía al banco (A,B,C,D si son 4 o el canal elegido si es 1) sin refrescar la página."""
+    """Envía los 4 presets del banco (A, B, C, D) o 1 preset al canal elegido sin refrescar."""
     limited = presets_to_send[:MAX_BANK_PRESETS]
     b = max(1, min(50, int(bank_num)))
     start_slot = (b - 1) * 4 + 1
@@ -819,7 +877,7 @@ def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, chann
     )
 
 
-render_hid_status_listener()
+render_hid_sync_bridge()
 
 st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
@@ -931,25 +989,16 @@ with tab1:
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
         st.success(f"Generado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
 
-        pedal_ready = bool(st.session_state.get("pedal_connected", False))
-        status_cls = "pedal-status-ok" if pedal_ready else "pedal-status-off"
-        status_txt = (
-            "● Pedalera conectada por WebHID — Lista para exportar al banco"
-            if pedal_ready
-            else "○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada"
-        )
-
         st.markdown(
-            f"""
-            <div class="pedal-status-box {status_cls}">
-                <span id="pedalLiveIndicatorText">{status_txt}</span>
+            """
+            <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
+                <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
                 <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        # Selector por banco (Banco 1..50, con 50 y 49 visibles de inmediato)
         bank_options = list(range(50, 0, -1))
         b_col1, b_col2, b_col3 = st.columns([1.4, 1.2, 1.8])
 
@@ -987,14 +1036,10 @@ with tab1:
             if st.button(
                 btn_label,
                 type="primary",
-                disabled=not pedal_ready,
                 help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
                 use_container_width=True,
             ):
                 send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
-
-        if not pedal_ready:
-            st.caption("Nota: esta función solo está disponible si la pedalera está conectada.")
 
         for p in presets:
             st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
