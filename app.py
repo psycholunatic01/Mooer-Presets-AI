@@ -236,16 +236,20 @@ else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
 
 
+STUDIO_FILENAME = "mooerig_studio.html"
+
+
 @st.cache_data
+def _read_text_file(path: str, mtime: float) -> str:
+    # mtime forma parte de la clave de cache: si cambias el archivo, se vuelve a leer solo.
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
 def load_studio_html() -> str:
-    html_path = os.path.join(os.path.dirname(__file__), "mooerig_studio.html")
+    html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), STUDIO_FILENAME)
     if os.path.exists(html_path):
-        with open(html_path, "r", encoding="utf-8") as f:
-            return f.read()
-    alt_path = os.path.join(os.path.dirname(__file__), "mooerig_studio (5).html")
-    if os.path.exists(alt_path):
-        with open(alt_path, "r", encoding="utf-8") as f:
-            return f.read()
+        return _read_text_file(html_path, os.path.getmtime(html_path))
     return ""
 
 
@@ -1503,6 +1507,9 @@ with tab2:
     lava_title("Mooerig Studio V2 — Editor Completo y WebHID")
     studio_html = load_studio_html()
     if studio_html:
+        import datetime as _dt
+        _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), STUDIO_FILENAME)
+        st.caption(f"Archivo cargado: {STUDIO_FILENAME} · modificado {_dt.datetime.fromtimestamp(os.path.getmtime(_p)):%Y-%m-%d %H:%M:%S}")
         components.html(studio_html, height=1120, scrolling=True)
     else:
         st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
