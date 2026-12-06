@@ -39,16 +39,11 @@ CALIBRACIÓN DE VOLUMEN Y LÍMITE EN DISTORSIONES (CRÍTICO):
 - Los ajustes finos de nivel se realizan directamente desde la pedalera (no se reajustan libremente desde el JSON importado).
 
 3. PROGRAMACIÓN MUSICAL REAL DEL BOTÓN CTRL (CRÍTICO):
-El botón CTRL debe venir listo para usarse apenas se importe el preset, aplicando estas reglas según el tipo de guitarra:
-- CASO A — PRESET DE SOLO / LEAD (ej. Solo de AC/DC, Slash, etc.):
-  * En `modules` (estado base al cargar el preset), el bloque `DLY` (Delay, índice 7) o `DS` (Boost, índice 1) debe venir ENCENDIDO (`"enabled": true`) listo para solear.
-  * El botón `CTRL` debe programarse sobre ese bloque (`"target_block": "DLY"`, `"target_block_index": 7`) para APAGARLO (`"ctrl_enabled": false`, `"mode": "DISABLE"`) al pulsar CTRL y dejar el tono seco/base.
-- CASO B — PRESET CLEAN / LIMPIO (ej. Limpia de Avenged Sevenfold, baladas, arpegios):
-  * En `modules` (estado base), `MOD` (Chorus, índice 6, model 11 Ana Chorus o 12 Tri Chorus) debe venir APAGADO (`"enabled": false`) para sonar limpio puro.
-  * El botón `CTRL` debe programarse sobre `MOD` (`"target_block": "MOD"`, `"target_block_index": 6`) para ENCENDER el Chorus (`"ctrl_enabled": true`, `"mode": "ENABLE"`) al pulsar CTRL.
-- CASO C — PRESET RÍTMICO / RIFF:
-  * En `modules` (estado base), `DLY` (índice 7) o `DS` (índice 1) viene APAGADO (`"enabled": false`), y `CTRL` lo ENCIENDE (`"ctrl_enabled": true`, `"mode": "ENABLE"`).
-- Asegúrate de que `ctrl.ctrl_modules` tenga los 9 bloques completos (`0..8`) con el bloque objetivo ya cambiado al estado `ctrl_enabled`.
+El botón CTRL es obligatorio en cada preset y debe quedar programado para que al enviar o importar el preset la pedalera reconozca qué bloque se activa o desactiva:
+- SOLO / LEAD (ej. Solo de AC/DC): el bloque `DLY` (índice 7) o `DS` (índice 1) viene ENCENDIDO (`"enabled": true`) en `modules` (estado base) y `CTRL` queda asignado para APAGARLO (`"ctrl_enabled": false`, `"mode": "DISABLE"`).
+- CLEAN / LIMPIO (ej. Limpia de Avenged Sevenfold con Chorus): `MOD` (índice 6, Chorus) viene APAGADO (`"enabled": false`) en `modules` (estado base) y `CTRL` queda asignado para ENCENDERLO (`"ctrl_enabled": true`, `"mode": "ENABLE"`).
+- RITMO / RIFF: `DLY` (índice 7) o `DS` (índice 1) viene APAGADO (`"enabled": false`) en `modules` (estado base) y `CTRL` queda asignado para ENCENDERLO (`"ctrl_enabled": true`, `"mode": "ENABLE"`).
+- `ctrl.ctrl_modules` debe contener los 9 bloques (`0..8`) con el cambio exacto aplicado.
 
 4. CANTIDAD DE PRESETS:
 - Si se piden 1 preset: devuelve 1 objeto en `presets`.
@@ -58,21 +53,6 @@ El botón CTRL debe venir listo para usarse apenas se importe el preset, aplican
 ORDEN ESTRICTO DE LOS 9 BLOQUES EN `modules` Y `ctrl.ctrl_modules`:
 [0:FX, 1:DS, 2:AMP, 3:CAB, 4:NS, 5:EQ, 6:MOD, 7:DLY, 8:REV] (`model` base 0).
 Cada bloque es un objeto: {"enabled": bool, "model": int, "values": [float, ...]}.
-
-CATÁLOGO Y RANGOS DE LA MOOER GE150 MAX LI:
-- 0 FX (0..11): 0:Cry Wah, 1:535 Wah, 2:Auto Wah, 3:Talk Wah Ah, 4:Talk Wah Oh, 5:Touch Wah, 6:Yellow Comp, 7:Blue Comp, 8:S Comp, 9:Red Comp, 10:Limit, 11:Inter Reducer.
-  * 0,1,3,4: [POS 0..100, PEAK 0..100, LVL 0..100] | 2: [RATE, RANGE, PEAK, LVL 0..100] | 5: [SENS, RANGE, ATK, LVL 0..100] | 6,7: [ATK, THRES, RATIO, LVL 0..100] | 8: [SUS, LVL 0..100] | 9: [COMP, LVL 0..100] | 10: [THRES, LVL 0..100] | 11: [THRES 0..100]
-- 1 DS (0..27): 0:Tube DR, 1:808, 2:Pure Boost, 3:Flex Boost, 4:D-Drive, 5:Black Rat, 6:Grey Faze, 7:Muffy, 8:MTL Zone, 9:MTL Master, 10:Obsessive Dist, 11:Jimmy OD, 12:Full Drv, 13:Shred, 14:Beebee Pre, 15:Beebee+, 16:Riet, 17:Tight DS, 18:Full DS, 19:Gold Clon, 20:VX Tube OD, 21:Tight Metal, 22:The Juicer, 23:Rumble Drive, 24:Solo, 25:Blues Mood, 26:Blues Crab, 27:Hustle Drive.
-  * Todos: [VOL 0..100, TONE 0..100, GAIN 0..100]
-- 2 AMP (0..74; 0..54 amps, 55..74 GNR User): 0:65 US DLX, 1:65 US TW, 2:59 US BASS, 3:US Sonic, 4:US BLUES CL, 5:US BLUES OD, 6:J800, 7:J900, 8:PLX 100, 9:E650 CL, 10:E650 DS, 11:Powerbell CL, 12:Powerbell DS, 13:Blacknight CL, 14:Blacknight DS, 15:MARK III CL, 16:MARK III DS, 17:MARK V CL, 18:MARK V DS, 19:Tri Rec CL, 20:Tri Rec DS, 21:Rock Verb CL, 22:Rock Verb DS, 23:Citrus 30, 24:Citrus 50, 25:Slow 100 CR, 26:Slow 100 DS, 27:DR ZEE 18 JR, 28:DR ZEE Reck, 29:JET 100H CL, 30:Jet 100H OD, 31:JAZZ 120, 32:UK 30 CL, 33:UK 30 OD, 34:HWT 103, 35:PV 5050 CL, 36:PV 5050 DS, 37:Regal Tone CL, 38:Regal Tone OD1, 39:Regal Tone OD2, 40:Carol CL, 41:Carol OD, 42:Cardeff, 43:EV 5050 CL, 44:EV 5050 DS, 45:HT Club CL, 46:HT Club DS, 47:Hugen CL, 48:Hugen OD, 49:Hugen DS, 50:Koche OD, 51:Koche DS, 52:Acoustic 1, 53:Acoustic 2, 54:Acoustic 3, 55..74:GNR User 56..75.
-  * Todos: [GAIN 0..100, BASS 0..100, MID 0..100, TREBLE 0..100, PRES 0..100, MST 0..100]
-- 3 CAB (0..45; 0..25 cabs, 26..45 IR User): 0:US DLX 112, 1:US TWN 212, 2:US Bass 410, 3:Sonic 112, 4:Blues 112, 5:1960 412, 6:Eagle P412, 7:Eagle S412, 8:Mark 112, 9:Rec 412, 10:Citrus 412, 11:Citrus 212, 12:Slow 412, 13:Dr Zee 112 (A), 14:Dr Zee 112 (B), 15:Jazz 212, 16:UK 212, 17:HWT 412, 18:PV 5050 412, 19:Regal Tone 110, 20:Two Stones 212, 21:Cardeff 112, 22:EV 5050 412, 23:HT 412, 24:Gas Station 412, 25:Accoustic 112, 26..45:IR User 27..46.
-  * 0..25: [TUBE 0..4, MIC 0..4, CENTER 0..100, DISTANCE 0..100] | 26..45: [LOWCUT 20..500, HIGHCUT 1.0..20.0, LVL 0..100]
-- 4 NS (0..2): 0:Noise Killer, 1:Inter Reducer, 2:Noise Gate. (0,1:[THRES 0..100]; 2:[THRES, ATK, REL, DAMP 0..100])
-- 5 EQ (0..3): 0:Mooer G, 1:Mooer HM, 2:Mooer G-6, 3:Custom EQ. (bandas dB -18..18 + LVL 0..100)
-- 6 MOD (0..24): 0:Phaser, 1:Step Phaser, 2:Fat Phaser, 3:Flanger, 4:Jet Flanger, 5:Tremolo, 6:Stutter, 7:Vibrato, 8:Pitch Shift, 9:Detune, 10:Rotary, 11:Ana Chorus, 12:Tri Chorus, 13:Ring Mod, 14:Q-Filter, 15:High Pass, 16:Low Pass, 17:Slow Gear, 18:Lofi, 19:Multi Phaser, 20:Modern Phaser, 21:Flanger Pro, 22:Modern Rotary, 23:Optical Tremolo, 24:Octave.
-- 7 DELAY (0..8; SUB-D 0..5 = 0:OFF,1:1/4,2:1/8,3:1/8D,4:1/8T,5:1/16): 0:Digital(2000ms), 1:Analog(1000ms), 2:Real(2000ms), 3:Tape(1500ms), 4:Mod(2000ms), 5:Reverse(2000ms), 6:Pingpong(2000ms), 7:Dynamic(2000ms), 8:Dual Delay(2000ms).
-- 8 REVERB (0..7): 0:Room, 1:Hall, 2:Church, 3:Plate, 4:Spring, 5:Mod, 6:Cave, 7:Shimmer.
 
 RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra antes ni después) con esta estructura exacta:
 {
@@ -325,19 +305,21 @@ def enforce_pedal_volume_limits(modules: list | None, is_solo: bool = False) -> 
     return normalized
 
 
-def build_ctrl_config(
+def resolve_ctrl_binding(
     item: dict,
     base_modules: list[dict],
     role_tag: str = "",
     query_text: str = "",
+    pedal_ctrl_override: bool | None = None,
+    pedal_block_override: str | None = None,
 ) -> tuple[list[dict], dict, list[dict]]:
     """
-    Asegura coherencia musical entre estado base y CTRL:
-    - SOLO: bloque objetivo (DLY o DS boost) arranca ON en base y CTRL lo apaga (OFF).
-    - CLEAN / CHORUS: bloque objetivo (MOD Chorus) arranca OFF en base y CTRL lo enciende (ON).
+    Función central de control CTRL:
+    - Detecta o respeta el bloque objetivo (`FX..REV`) y qué cambia al pulsar `CTRL` (activar/desactivar).
+    - Soporta modificación tanto desde la IA como desde la pedalera (`pedal_ctrl_override` / `pedal_block_override`).
     """
     ctrl_info = item.get("ctrl") if isinstance(item.get("ctrl"), dict) else {}
-    raw_block = str(ctrl_info.get("target_block") or "").strip().upper()
+    raw_block = (pedal_block_override or ctrl_info.get("target_block") or "").strip().upper()
     q_low = f"{query_text} {item.get('song_section', '')} {item.get('name', '')}".lower()
 
     is_solo = role_tag == "SOLO"
@@ -347,10 +329,10 @@ def build_ctrl_config(
     if raw_block in BLOCK_NAMES:
         target_idx = BLOCK_NAMES.index(raw_block)
     elif is_clean or mentions_chorus:
-        target_idx = 6  # MOD (Chorus)
+        target_idx = 6
         raw_block = "MOD"
     elif is_solo:
-        target_idx = 7  # DLY
+        target_idx = 7
         raw_block = "DLY"
     else:
         try:
@@ -359,25 +341,26 @@ def build_ctrl_config(
             target_idx = 7
         raw_block = BLOCK_NAMES[target_idx]
 
-    # Ajusta estado base vs CTRL según el propósito musical del preset
-    if is_solo and target_idx in (7, 8, 1):
-        # En un solo: el efecto (Delay/Boost) viene encendido en base y CTRL lo apaga
+    if is_solo and target_idx in (7, 8, 1) and pedal_ctrl_override is None:
         base_modules[target_idx]["enabled"] = True
         target_ctrl_enabled = False
-    elif (is_clean or mentions_chorus) and target_idx == 6:
-        # En una limpia (ej. Avenged Sevenfold): Chorus empieza apagado y CTRL lo enciende
+    elif (is_clean or mentions_chorus) and target_idx == 6 and pedal_ctrl_override is None:
         if base_modules[6]["model"] not in (11, 12):
-            base_modules[6]["model"] = 11  # Ana Chorus
+            base_modules[6]["model"] = 11
         base_modules[6]["enabled"] = False
         target_ctrl_enabled = True
     else:
-        base_enabled = bool(base_modules[target_idx]["enabled"])
-        if "ctrl_enabled" in ctrl_info and isinstance(ctrl_info["ctrl_enabled"], bool):
+        base_enabled_now = bool(base_modules[target_idx]["enabled"])
+        if pedal_ctrl_override is not None:
+            target_ctrl_enabled = bool(pedal_ctrl_override)
+            if target_ctrl_enabled == base_enabled_now:
+                base_modules[target_idx]["enabled"] = not target_ctrl_enabled
+        elif "ctrl_enabled" in ctrl_info and isinstance(ctrl_info["ctrl_enabled"], bool):
             target_ctrl_enabled = ctrl_info["ctrl_enabled"]
-            if target_ctrl_enabled == base_enabled:
+            if target_ctrl_enabled == base_enabled_now:
                 base_modules[target_idx]["enabled"] = not target_ctrl_enabled
         else:
-            target_ctrl_enabled = not base_enabled
+            target_ctrl_enabled = not base_enabled_now
 
     base_modules = enforce_pedal_volume_limits(base_modules, is_solo=is_solo)
     base_enabled = bool(base_modules[target_idx]["enabled"])
@@ -392,7 +375,6 @@ def build_ctrl_config(
         ]
     )
 
-    # Sincroniza los demás bloques con el estado base para que CTRL cambie exactamente el bloque asignado
     for idx in range(9):
         if idx != target_idx:
             ctrl_mods[idx]["enabled"] = base_modules[idx]["enabled"]
@@ -456,17 +438,21 @@ def build_payload(
     use_ctrl: bool,
     query_text: str = "",
     detected_song: str = "",
+    pedal_ctrl_override: bool | None = None,
+    pedal_block_override: str | None = None,
 ) -> dict:
     section_text = f"{item.get('song_section', '')} {item.get('name', '')} {query_text}"
     role_tag = _detect_role_tag(section_text)
     is_solo = role_tag == "SOLO"
 
     base_modules = enforce_pedal_volume_limits(item.get("modules"), is_solo=is_solo)
-    base_modules, ctrl_meta, ctrl_modules = build_ctrl_config(
+    base_modules, ctrl_meta, ctrl_modules = resolve_ctrl_binding(
         item,
         base_modules,
         role_tag=role_tag,
         query_text=query_text,
+        pedal_ctrl_override=pedal_ctrl_override,
+        pedal_block_override=pedal_block_override,
     )
     active_modules = ctrl_modules if use_ctrl else base_modules
 
@@ -477,7 +463,7 @@ def build_payload(
         "song_section": item.get("song_section", ""),
         "guitar_analysis": item.get("guitar_analysis", ""),
         "pedal_locked": True,
-        "edit_source": "PEDAL_ONLY",
+        "edit_source": "PEDAL_AND_AI_CTRL",
         "ctrl_block": ctrl_meta["target_block"],
         "ctrl_block_index": ctrl_meta["target_block_index"],
         "ctrl_mode": ctrl_meta["mode"],
@@ -512,7 +498,7 @@ st.markdown(
     "MooeRig AI - Ge 150 Max Li</div></div>",
     unsafe_allow_html=True,
 )
-st.caption("Solo con Delay desactivable por CTRL · Limpia + Chorus activable por CTRL · Nombres fieles · Límite en distorsiones")
+st.caption("CTRL programado por IA y modificable desde la pedalera · Nombres fieles · Límite en distorsiones")
 
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
@@ -545,6 +531,23 @@ with tab_ai:
             "Guitarra / pastillas (opcional)",
             placeholder="Ej: Humbucker / hot rail con coil-split",
         )
+
+    st.markdown("**🎛️ Ajuste directo desde pedalera / CTRL (opcional)**")
+    p_col1, p_col2, p_col3 = st.columns([1.2, 1.2, 1.6])
+    with p_col1:
+        pedal_block_choice = st.selectbox(
+            "Bloque asignado a CTRL",
+            ["Auto (Según IA)"] + BLOCK_NAMES,
+            index=0,
+        )
+    with p_col2:
+        pedal_state_choice = st.selectbox(
+            "Estado del bloque al pisar CTRL",
+            ["Auto (Según IA)", "Encender bloque (ON)", "Apagar bloque (OFF)"],
+            index=0,
+        )
+    with p_col3:
+        st.caption("Permite que la pedalera y la IA reconozcan qué bloque activa o desactiva CTRL al enviar el preset.")
 
     st.markdown("**🎙️ Muestra de audio (opcional): graba ahora o sube desde tus documentos**")
     a_col1, a_col2 = st.columns(2)
@@ -641,6 +644,14 @@ with tab_ai:
         detected_song = str(ai_res.get("detected_tone_or_song", ""))
         use_ctrl = export_mode == "Modo CTRL activo"
 
+        pedal_block_override = None if pedal_block_choice == "Auto (Según IA)" else pedal_block_choice
+        if pedal_state_choice == "Encender bloque (ON)":
+            pedal_ctrl_override = True
+        elif pedal_state_choice == "Apagar bloque (OFF)":
+            pedal_ctrl_override = False
+        else:
+            pedal_ctrl_override = None
+
         st.success(
             f"**{ai_res.get('detected_tone_or_song', 'TONO')}** · "
             f"BPM estimado: **{ai_res.get('estimated_bpm', 120)}**"
@@ -649,7 +660,16 @@ with tab_ai:
         items = ai_res.get("presets", [])
         if q_mode.startswith("1 Preset") and items:
             first_item = items[0]
-            payload = build_payload(first_item, b_num, s_let, use_ctrl, saved_query, detected_song)
+            payload = build_payload(
+                first_item,
+                b_num,
+                s_let,
+                use_ctrl,
+                saved_query,
+                detected_song,
+                pedal_ctrl_override=pedal_ctrl_override,
+                pedal_block_override=pedal_block_override,
+            )
             json_single = json.dumps(payload, indent=2)
             slug = payload["name"].lower().replace(" ", "_") or "preset"
 
@@ -683,7 +703,16 @@ with tab_ai:
             combined_preview = []
             for idx_item, it in enumerate(items):
                 let_code = letters_assigned[idx_item]
-                pl = build_payload(it, b_num, let_code, use_ctrl, saved_query, detected_song)
+                pl = build_payload(
+                    it,
+                    b_num,
+                    let_code,
+                    use_ctrl,
+                    saved_query,
+                    detected_song,
+                    pedal_ctrl_override=pedal_ctrl_override,
+                    pedal_block_override=pedal_block_override,
+                )
                 combined_preview.append(pl)
                 slug = pl["name"].lower().replace(" ", "_") or f"preset_{let_code.lower()}"
                 bank_files.append((f"{idx_item + 1}_{pl['bank'].lower()}_{slug}.json", json.dumps(pl, indent=2)))
