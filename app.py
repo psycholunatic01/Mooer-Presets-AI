@@ -242,6 +242,10 @@ def load_studio_html() -> str:
     if os.path.exists(html_path):
         with open(html_path, "r", encoding="utf-8") as f:
             return f.read()
+    alt_path = os.path.join(os.path.dirname(__file__), "mooerig_studio (5).html")
+    if os.path.exists(alt_path):
+        with open(alt_path, "r", encoding="utf-8") as f:
+            return f.read()
     return ""
 
 
@@ -394,7 +398,392 @@ def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, int(round(v))))
 
 
+# ==============================================================================
+# MOTOR DE INGENIERÍA DE TONO EXACTO — MOOER GE150 MAX LI (ÍNDICES 0-BASED REALES)
+# ==============================================================================
+EXACT_TONE_PROFILES = [
+    {
+        "id": "metallica_thrash",
+        "keywords": ["metallica", "master of puppets", "enter sandman", "ride the lightning", "and justice", "hetfield", "thrash"],
+        "name": "METALLICA THR",
+        "role": "heavy",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 1,  "values": [72, 62, 12]},
+            {"enabled": True,  "model": 16, "values": [76, 68, 32, 72, 66, 60]},
+            {"enabled": True,  "model": 9,  "values": [2, 0, 22, 18]},
+            {"enabled": True,  "model": 2,  "values": [64, 10, 28, 92]},
+            {"enabled": True,  "model": 1,  "values": [4, 2, -6, 3, 5, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [18, 22, 380, 0]},
+            {"enabled": True,  "model": 0,  "values": [10, 14, 24, 52]},
+        ],
+    },
+    {
+        "id": "avenged_sevenfold",
+        "keywords": ["avenged", "a7x", "synyster", "nightmare", "hail to the king", "bat country", "afterlife"],
+        "name": "A7X SYNYSTER",
+        "role": "heavy",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 1,  "values": [74, 65, 15]},
+            {"enabled": True,  "model": 49, "values": [74, 62, 54, 68, 64, 60]},
+            {"enabled": True,  "model": 9,  "values": [1, 0, 24, 20]},
+            {"enabled": True,  "model": 2,  "values": [62, 12, 30, 90]},
+            {"enabled": True,  "model": 0,  "values": [2, -1, 3, 3, 4, 53]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 0,  "values": [24, 28, 420, 1]},
+            {"enabled": True,  "model": 3,  "values": [18, 22, 32, 54]},
+        ],
+    },
+    {
+        "id": "killswitch_metalcore",
+        "keywords": ["killswitch", "trivium", "as i lay dying", "bullet for my valentine", "metalcore", "5150", "evh"],
+        "name": "5150 METALCORE",
+        "role": "heavy",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 1,  "values": [75, 64, 10]},
+            {"enabled": True,  "model": 36, "values": [72, 60, 48, 66, 64, 60]},
+            {"enabled": True,  "model": 18, "values": [2, 0, 20, 18]},
+            {"enabled": True,  "model": 2,  "values": [66, 10, 26, 94]},
+            {"enabled": True,  "model": 1,  "values": [3, -2, -2, 3, 4, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [20, 24, 400, 1]},
+            {"enabled": True,  "model": 3,  "values": [14, 16, 26, 50]},
+        ],
+    },
+    {
+        "id": "djent_modern",
+        "keywords": ["djent", "periphery", "meshuggah", "tesseract", "animals as leaders", "gojira", "spiritbox"],
+        "name": "DJENT TIGHT",
+        "role": "djent",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 21, "values": [76, 66, 8]},
+            {"enabled": True,  "model": 10, "values": [70, 56, 52, 68, 66, 59]},
+            {"enabled": True,  "model": 6,  "values": [2, 0, 18, 16]},
+            {"enabled": True,  "model": 2,  "values": [72, 8, 22, 96]},
+            {"enabled": True,  "model": 1,  "values": [-3, -3, 2, 4, 5, 53]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [18, 22, 400, 1]},
+            {"enabled": True,  "model": 3,  "values": [15, 16, 24, 55]},
+        ],
+    },
+    {
+        "id": "system_of_a_down",
+        "keywords": ["system of a down", "soad", "chop suey", "toxicity", "malakian"],
+        "name": "SOAD CRUNCH",
+        "role": "heavy",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 2,  "values": [64, 55, 45]},
+            {"enabled": True,  "model": 20, "values": [74, 64, 50, 66, 62, 60]},
+            {"enabled": True,  "model": 9,  "values": [1, 3, 25, 20]},
+            {"enabled": True,  "model": 2,  "values": [60, 12, 30, 88]},
+            {"enabled": True,  "model": 0,  "values": [3, 0, 2, 2, 3, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
+            {"enabled": True,  "model": 0,  "values": [14, 18, 28, 50]},
+        ],
+    },
+    {
+        "id": "doom_stoner",
+        "keywords": ["doom", "stoner", "black sabbath", "kyuss", "queens of the stone", "fuzz", "sleep"],
+        "name": "STONER DOOM",
+        "role": "doom",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 7,  "values": [68, 46, 72]},
+            {"enabled": True,  "model": 24, "values": [72, 70, 58, 52, 48, 60]},
+            {"enabled": True,  "model": 10, "values": [1, 2, 30, 24]},
+            {"enabled": True,  "model": 2,  "values": [54, 18, 42, 82]},
+            {"enabled": True,  "model": 0,  "values": [5, 3, 1, -2, -2, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [22, 30, 440, 1]},
+            {"enabled": True,  "model": 1,  "values": [20, 30, 48, 45]},
+        ],
+    },
+    {
+        "id": "acdc_rock",
+        "keywords": ["acdc", "ac/dc", "angus", "back in black", "highway to hell", "thunderstruck"],
+        "name": "ACDC PLX100",
+        "role": "crunch",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 8,  "values": [56, 52, 68, 64, 58, 68]},
+            {"enabled": True,  "model": 5,  "values": [1, 0, 28, 22]},
+            {"enabled": True,  "model": 0,  "values": [34]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 1, 52]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 0,  "values": [15, 20, 350, 0]},
+            {"enabled": True,  "model": 0,  "values": [14, 18, 26, 52]},
+        ],
+    },
+    {
+        "id": "guns_slash",
+        "keywords": ["guns", "slash", "sweet child", "november rain", "welcome to the jungle", "j800", "marshall"],
+        "name": "SLASH J800",
+        "role": "crunch",
+        "modules": [
+            {"enabled": False, "model": 0,  "values": [50, 55, 50]},
+            {"enabled": True,  "model": 1,  "values": [64, 54, 24]},
+            {"enabled": True,  "model": 6,  "values": [68, 62, 66, 60, 54, 65]},
+            {"enabled": True,  "model": 5,  "values": [1, 0, 26, 20]},
+            {"enabled": True,  "model": 0,  "values": [40]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 3,  "values": [24, 30, 410, 1]},
+            {"enabled": True,  "model": 1,  "values": [18, 24, 36, 48]},
+        ],
+    },
+    {
+        "id": "led_zeppelin",
+        "keywords": ["zeppelin", "jimmy page", "whole lotta love", "stairway", "black dog", "kashmir"],
+        "name": "ZEPP PAGE",
+        "role": "crunch",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 19, "values": [62, 56, 30]},
+            {"enabled": True,  "model": 8,  "values": [60, 56, 64, 62, 56, 66]},
+            {"enabled": True,  "model": 5,  "values": [1, 2, 32, 26]},
+            {"enabled": True,  "model": 0,  "values": [35]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 3,  "values": [22, 26, 360, 1]},
+            {"enabled": True,  "model": 0,  "values": [20, 26, 36, 50]},
+        ],
+    },
+    {
+        "id": "van_halen",
+        "keywords": ["van halen", "evh", "eruption", "panama", "ain't talkin", "brown sound"],
+        "name": "VH BROWN SND",
+        "role": "crunch",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 2,  "values": [66, 58, 35]},
+            {"enabled": True,  "model": 8,  "values": [74, 58, 68, 66, 60, 66]},
+            {"enabled": True,  "model": 5,  "values": [1, 0, 22, 18]},
+            {"enabled": True,  "model": 0,  "values": [42]},
+            {"enabled": True,  "model": 0,  "values": [2, 1, 3, 2, 2, 52]},
+            {"enabled": True,  "model": 0,  "values": [28, 45, 25]},
+            {"enabled": True,  "model": 3,  "values": [24, 26, 320, 1]},
+            {"enabled": True,  "model": 3,  "values": [22, 28, 42, 54]},
+        ],
+    },
+    {
+        "id": "grunge_nirvana_aic",
+        "keywords": ["nirvana", "cobain", "smells like", "alice in chains", "grunge", "pearl jam", "soundgarden"],
+        "name": "GRUNGE 90S",
+        "role": "heavy",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 5,  "values": [64, 52, 58]},
+            {"enabled": True,  "model": 2,  "values": [54, 62, 58, 64, 56, 64]},
+            {"enabled": True,  "model": 2,  "values": [2, 0, 26, 20]},
+            {"enabled": True,  "model": 0,  "values": [44]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [38, 52, 50, 45]},
+            {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
+            {"enabled": True,  "model": 0,  "values": [16, 20, 30, 50]},
+        ],
+    },
+    {
+        "id": "soda_cerati",
+        "keywords": ["soda", "cerati", "de musica ligera", "persiana", "profugos", "crimen", "puente"],
+        "name": "CERATI SODA",
+        "role": "clean",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [34, 46, 48, 64]},
+            {"enabled": False, "model": 5,  "values": [58, 54, 42]},
+            {"enabled": True,  "model": 31, "values": [28, 56, 52, 66, 56, 74]},
+            {"enabled": True,  "model": 15, "values": [2, 4, 24, 22]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": True,  "model": 12, "values": [36, 52, 56, 48]},
+            {"enabled": True,  "model": 0,  "values": [32, 36, 440, 3]},
+            {"enabled": True,  "model": 3,  "values": [24, 32, 48, 56]},
+        ],
+    },
+    {
+        "id": "pink_floyd_gilmour",
+        "keywords": ["pink floyd", "gilmour", "comfortably numb", "time", "shine on", "wish you were here", "ambient"],
+        "name": "GILMOUR LEAD",
+        "role": "ambient",
+        "modules": [
+            {"enabled": True,  "model": 7,  "values": [32, 46, 55, 65]},
+            {"enabled": True,  "model": 7,  "values": [66, 54, 62]},
+            {"enabled": True,  "model": 34, "values": [52, 60, 56, 62, 56, 68]},
+            {"enabled": True,  "model": 17, "values": [1, 1, 28, 24]},
+            {"enabled": True,  "model": 0,  "values": [36]},
+            {"enabled": True,  "model": 0,  "values": [2, 1, 3, 2, 1, 53]},
+            {"enabled": True,  "model": 10, "values": [38, 48, 35]},
+            {"enabled": True,  "model": 3,  "values": [34, 42, 490, 3]},
+            {"enabled": True,  "model": 1,  "values": [28, 36, 56, 52]},
+        ],
+    },
+    {
+        "id": "srv_texas_blues",
+        "keywords": ["srv", "stevie ray", "pride and joy", "texas flood", "little wing", "vaughan"],
+        "name": "SRV TEXAS BL",
+        "role": "blues",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [35, 45, 50, 60]},
+            {"enabled": True,  "model": 1,  "values": [76, 56, 26]},
+            {"enabled": True,  "model": 0,  "values": [54, 58, 56, 64, 54, 68]},
+            {"enabled": True,  "model": 1,  "values": [2, 0, 26, 20]},
+            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": False, "model": 1,  "values": [20, 24, 340, 1]},
+            {"enabled": True,  "model": 4,  "values": [22, 34, 46, 54]},
+        ],
+    },
+    {
+        "id": "john_mayer_blues",
+        "keywords": ["mayer", "slow dancing", "gravity", "bonamassa", "bb king", "clapton", "blues"],
+        "name": "MAYER BLUES",
+        "role": "blues",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [30, 44, 48, 60]},
+            {"enabled": True,  "model": 25, "values": [64, 55, 34]},
+            {"enabled": True,  "model": 4,  "values": [46, 60, 62, 60, 52, 68]},
+            {"enabled": True,  "model": 20, "values": [2, 1, 28, 24]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [24, 28, 390, 1]},
+            {"enabled": True,  "model": 4,  "values": [20, 30, 42, 52]},
+        ],
+    },
+    {
+        "id": "guthrie_fusion",
+        "keywords": ["guthrie", "govan", "waves", "erotic cakes", "fusion", "fusión", "henderson", "aristocrats"],
+        "name": "GOVAN FUSION",
+        "role": "fusion",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [28, 44, 46, 58]},
+            {"enabled": True,  "model": 19, "values": [62, 56, 30]},
+            {"enabled": True,  "model": 39, "values": [62, 58, 64, 62, 58, 64]},
+            {"enabled": True,  "model": 16, "values": [1, 0, 26, 20]},
+            {"enabled": True,  "model": 0,  "values": [38]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 53]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 2,  "values": [28, 32, 430, 3]},
+            {"enabled": True,  "model": 3,  "values": [20, 26, 36, 52]},
+        ],
+    },
+    {
+        "id": "shred_satriani_vai",
+        "keywords": ["satriani", "vai", "malmsteen", "gilbert", "shred", "always with me", "for the love of god"],
+        "name": "VAI SATRIANI",
+        "role": "lead",
+        "modules": [
+            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
+            {"enabled": True,  "model": 13, "values": [66, 58, 34]},
+            {"enabled": True,  "model": 18, "values": [68, 58, 62, 64, 60, 62]},
+            {"enabled": True,  "model": 16, "values": [1, 0, 24, 20]},
+            {"enabled": True,  "model": 2,  "values": [56, 14, 34, 86]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 4, 2, 2, 54]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 0,  "values": [32, 38, 450, 3]},
+            {"enabled": True,  "model": 3,  "values": [24, 30, 42, 54]},
+        ],
+    },
+    {
+        "id": "jazz_warm",
+        "keywords": ["jazz", "wes montgomery", "jim hall", "pat metheny", "bossa", "bebop"],
+        "name": "JAZZ ARCHTOP",
+        "role": "jazz",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [38, 46, 44, 62]},
+            {"enabled": False, "model": 1,  "values": [45, 50, 20]},
+            {"enabled": True,  "model": 31, "values": [26, 62, 58, 44, 40, 74]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 32, 28]},
+            {"enabled": True,  "model": 0,  "values": [26]},
+            {"enabled": True,  "model": 0,  "values": [2, 2, 0, -3, -4, 54]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 1,  "values": [18, 22, 340, 1]},
+            {"enabled": True,  "model": 1,  "values": [22, 28, 44, 46]},
+        ],
+    },
+    {
+        "id": "funk_clean",
+        "keywords": ["funk", "nile rodgers", "cory wong", "vulfpeck", "prince", "disco", "groove"],
+        "name": "FUNK NILE",
+        "role": "funk",
+        "modules": [
+            {"enabled": True,  "model": 7,  "values": [22, 56, 68, 66]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 1,  "values": [28, 54, 50, 68, 58, 75]},
+            {"enabled": True,  "model": 1,  "values": [2, 4, 24, 20]},
+            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": True,  "model": 0,  "values": [-2, 0, -2, 3, 4, 55]},
+            {"enabled": False, "model": 5,  "values": [48, 55, 50]},
+            {"enabled": False, "model": 0,  "values": [18, 20, 320, 1]},
+            {"enabled": True,  "model": 0,  "values": [14, 18, 26, 54]},
+        ],
+    },
+    {
+        "id": "neosoul_rnb",
+        "keywords": ["neo-soul", "neosoul", "r&b", "tom misch", "mateus asato", "isaiah sharkey"],
+        "name": "NEOSOUL ASATO",
+        "role": "neosoul",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [34, 48, 52, 64]},
+            {"enabled": False, "model": 19, "values": [58, 54, 22]},
+            {"enabled": True,  "model": 0,  "values": [32, 58, 56, 62, 54, 74]},
+            {"enabled": True,  "model": 0,  "values": [4, 1, 26, 22]},
+            {"enabled": True,  "model": 0,  "values": [28]},
+            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
+            {"enabled": True,  "model": 11, "values": [32, 44, 52, 38]},
+            {"enabled": True,  "model": 1,  "values": [24, 28, 420, 1]},
+            {"enabled": True,  "model": 3,  "values": [24, 34, 48, 52]},
+        ],
+    },
+    {
+        "id": "acoustic_flamenco",
+        "keywords": ["acust", "acúst", "flamenco", "paco", "clasica", "clásica", "fingerstyle", "bolero", "vallenato", "folclor"],
+        "name": "ACOUSTIC SIM",
+        "role": "acoustic",
+        "modules": [
+            {"enabled": True,  "model": 6,  "values": [30, 44, 48, 66]},
+            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
+            {"enabled": True,  "model": 52, "values": [24, 54, 46, 66, 58, 76]},
+            {"enabled": True,  "model": 25, "values": [0, 4, 20, 22]},
+            {"enabled": True,  "model": 0,  "values": [24]},
+            {"enabled": True,  "model": 0,  "values": [2, -2, -1, 3, 4, 56]},
+            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
+            {"enabled": True,  "model": 0,  "values": [20, 24, 410, 1]},
+            {"enabled": True,  "model": 1,  "values": [22, 32, 44, 56]},
+        ],
+    },
+]
+
+
+def match_exact_profile(prompt_text: str):
+    txt = (prompt_text or "").lower().strip()
+    if not txt:
+        return None
+    best_profile = None
+    best_score = 0
+    for prof in EXACT_TONE_PROFILES:
+        score = 0
+        for kw in prof["keywords"]:
+            if kw in txt:
+                score += len(kw) * 2
+        if score > best_score:
+            best_score = score
+            best_profile = prof
+    return best_profile
+
+
 def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
+    prof = match_exact_profile(prompt_text)
+    if prof:
+        return prof["role"]
+
     txt = (prompt_text or "").lower()
 
     if any(k in txt for k in ["djent", "meshuggah", "periphery", "animals as leaders", "tesseract", "gojira"]):
@@ -433,7 +822,52 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
     return "crunch"
 
 
+def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> list:
+    """Ajuste exacto de sonidista según el tipo de pastilla declarado."""
+    g = (guitar_info or "").lower()
+    if not g.strip():
+        return modules
+
+    is_split_or_single = any(k in g for k in ["split", "single", "strat", "tele", "sss", "bobina simple"])
+    is_hot_rail = any(k in g for k in ["hot rail", "hotrail", "rail", "alta salida", "emg", "activa"])
+    is_humbucker = any(k in g for k in ["humbucker", "hb", "les paul", "hh", "hsh"]) and not is_split_or_single
+
+    out = []
+    for i, m in enumerate(modules):
+        vals = list(m["values"])
+        en = m["enabled"]
+
+        if is_split_or_single:
+            if i == 1 and en and len(vals) >= 3:
+                vals[0] = clamp_val(vals[0] + 6)
+                vals[2] = clamp_val(vals[2] + 5)
+            elif i == 2 and len(vals) >= 6:
+                vals[0] = clamp_val(vals[0] + 5)
+                vals[1] = clamp_val(vals[1] + 5)
+                vals[3] = clamp_val(vals[3] - 4)
+                vals[5] = clamp_val(vals[5] + 4)
+            elif i == 4 and en and len(vals) >= 1:
+                vals[0] = clamp_val(vals[0] + 6)
+        elif is_hot_rail:
+            if i == 2 and len(vals) >= 6:
+                if role in ("clean", "jazz", "funk", "neosoul", "acoustic"):
+                    vals[0] = clamp_val(vals[0] - 6)
+                vals[1] = clamp_val(vals[1] - 4)
+                vals[4] = clamp_val(vals[4] + 3)
+        elif is_humbucker:
+            if i == 2 and len(vals) >= 6 and role in ("clean", "funk", "acoustic"):
+                vals[0] = clamp_val(vals[0] - 4)
+                vals[3] = clamp_val(vals[3] + 3)
+
+        out.append({"enabled": en, "model": m["model"], "values": vals})
+    return out
+
+
 def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
+    prof = match_exact_profile(prompt_text)
+    if prof and mode_hint in ("TONE", prof["role"].upper()):
+        return prof["name"][:14]
+
     txt = (prompt_text or "").strip().lower()
     clean_words = re.findall(r"[a-z0-9]+", txt)
     stop_words = {
@@ -586,7 +1020,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 6,  "values": [32, 42, 48, 65]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 52, "values": [24, 54, 46, 66, 58, 74]},
-            {"enabled": True,  "model": 25, "values": [2, 1, 20, 22]},
+            {"enabled": True,  "model": 25, "values": [0, 4, 20, 22]},
             {"enabled": True,  "model": 0,  "values": [25]},
             {"enabled": True,  "model": 0,  "values": [2, -1, 0, 2, 3, 55]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -597,7 +1031,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 6,  "values": [38, 45, 45, 62]},
             {"enabled": False, "model": 1,  "values": [45, 50, 20]},
             {"enabled": True,  "model": 31, "values": [26, 62, 56, 48, 45, 72]},
-            {"enabled": True,  "model": 15, "values": [1, 1, 22, 25]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 22, 25]},
             {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": True,  "model": 0,  "values": [2, 2, -1, -2, -2, 54]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -608,7 +1042,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 7,  "values": [25, 55, 65, 65]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 0,  "values": [30, 58, 52, 66, 55, 74]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 24, 20]},
+            {"enabled": True,  "model": 0,  "values": [2, 0, 24, 20]},
             {"enabled": True,  "model": 0,  "values": [32]},
             {"enabled": True,  "model": 0,  "values": [2, 0, -1, 3, 4, 55]},
             {"enabled": True,  "model": 5,  "values": [48, 55, 50]},
@@ -619,7 +1053,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 6,  "values": [35, 48, 52, 64]},
             {"enabled": False, "model": 1,  "values": [50, 50, 25]},
             {"enabled": True,  "model": 31, "values": [32, 60, 54, 60, 52, 72]},
-            {"enabled": True,  "model": 15, "values": [1, 1, 20, 24]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 20, 24]},
             {"enabled": True,  "model": 0,  "values": [30]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": True,  "model": 12, "values": [34, 46, 54, 42]},
@@ -630,7 +1064,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 6,  "values": [35, 50, 45, 62]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 31, "values": [28, 62, 52, 52, 48, 72]},
-            {"enabled": True,  "model": 15, "values": [1, 1, 22, 22]},
+            {"enabled": True,  "model": 15, "values": [2, 1, 22, 22]},
             {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -641,7 +1075,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 8,  "values": [55, 65]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 1,  "values": [34, 56, 52, 66, 58, 74]},
-            {"enabled": True,  "model": 1,  "values": [1, 0, 22, 20]},
+            {"enabled": True,  "model": 1,  "values": [2, 0, 22, 20]},
             {"enabled": True,  "model": 0,  "values": [30]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -652,7 +1086,7 @@ def build_preset_payload(
             {"enabled": False, "model": 6,  "values": [35, 50, 50, 50]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 1,  "values": [36, 55, 50, 66, 55, 74]},
-            {"enabled": True,  "model": 1,  "values": [1, 0, 22, 20]},
+            {"enabled": True,  "model": 1,  "values": [2, 0, 22, 20]},
             {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -663,7 +1097,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
             {"enabled": True,  "model": 25, "values": [60, 56, 36]},
             {"enabled": True,  "model": 5,  "values": [46, 58, 60, 62, 54, 68]},
-            {"enabled": True,  "model": 4,  "values": [1, 0, 28, 22]},
+            {"enabled": True,  "model": 4,  "values": [2, 0, 28, 22]},
             {"enabled": True,  "model": 0,  "values": [34]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -672,11 +1106,11 @@ def build_preset_payload(
         ],
         "djent": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 21, "values": [60, 58, 16]},
-            {"enabled": True,  "model": 10, "values": [72, 64, 46, 66, 62, 58]},
-            {"enabled": True,  "model": 9,  "values": [2, 0, 25, 18]},
-            {"enabled": True,  "model": 2,  "values": [68, 12, 32, 90]},
-            {"enabled": True,  "model": 0,  "values": [3, -3, -2, 2, 5, 52]},
+            {"enabled": True,  "model": 21, "values": [72, 62, 12]},
+            {"enabled": True,  "model": 10, "values": [72, 60, 48, 66, 62, 58]},
+            {"enabled": True,  "model": 6,  "values": [2, 0, 22, 18]},
+            {"enabled": True,  "model": 2,  "values": [68, 10, 28, 92]},
+            {"enabled": True,  "model": 1,  "values": [-2, -2, 1, 3, 4, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": True,  "model": 0,  "values": [20, 25, 410, 3]},
             {"enabled": True,  "model": 3,  "values": [16, 20, 28, 50]},
@@ -684,7 +1118,7 @@ def build_preset_payload(
         "doom": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
             {"enabled": True,  "model": 7,  "values": [64, 48, 68]},
-            {"enabled": True,  "model": 23, "values": [74, 68, 52, 54, 50, 58]},
+            {"enabled": True,  "model": 24, "values": [72, 68, 56, 52, 48, 58]},
             {"enabled": True,  "model": 10, "values": [1, 2, 28, 22]},
             {"enabled": True,  "model": 2,  "values": [58, 20, 40, 80]},
             {"enabled": True,  "model": 0,  "values": [4, 2, 0, -2, -1, 52]},
@@ -695,8 +1129,8 @@ def build_preset_payload(
         "fusion": [
             {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
             {"enabled": True,  "model": 19, "values": [62, 58, 32]},
-            {"enabled": True,  "model": 17, "values": [62, 58, 64, 64, 58, 62]},
-            {"enabled": True,  "model": 8,  "values": [1, 0, 26, 20]},
+            {"enabled": True,  "model": 39, "values": [62, 58, 64, 64, 58, 62]},
+            {"enabled": True,  "model": 16, "values": [1, 0, 26, 20]},
             {"enabled": True,  "model": 0,  "values": [42]},
             {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 54]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
@@ -727,35 +1161,43 @@ def build_preset_payload(
         ],
     }
 
-    if role in ("heavy", "lead"):
+    exact_prof = match_exact_profile(prompt_text)
+
+    if exact_prof and exact_prof["role"] == role:
+        base_modules = [
+            {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
+            for m in exact_prof["modules"]
+        ]
+    elif role in ("heavy", "lead"):
         is_lead = role == "lead"
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [66 if is_lead else 62, 62, 22]},
-            {"enabled": True,  "model": 36, "values": [70, 60, 48 if is_lead else 44, 65, 60, 60]},
-            {"enabled": True,  "model": 9,  "values": [2, 0, 25, 20]},
-            {"enabled": True,  "model": 2,  "values": [62, 15, 35, 85]},
-            {"enabled": True,  "model": 0,  "values": [2, -1, 2 if is_lead else -3, 2, 4, 54 if is_lead else 52]},
+            {"enabled": True,  "model": 1,  "values": [72 if is_lead else 70, 62, 16]},
+            {"enabled": True,  "model": 36, "values": [70, 60, 52 if is_lead else 46, 66, 62, 60]},
+            {"enabled": True,  "model": 18, "values": [2, 0, 24, 20]},
+            {"enabled": True,  "model": 2,  "values": [62, 12, 30, 90]},
+            {"enabled": True,  "model": 0,  "values": [2, -1, 3 if is_lead else -2, 2, 4, 54 if is_lead else 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [32 if is_lead else 20, 36 if is_lead else 26, 440, 3]},
-            {"enabled": True,  "model": 3,  "values": [24 if is_lead else 16, 28 if is_lead else 20, 36, 50]},
+            {"enabled": True,  "model": 0,  "values": [30 if is_lead else 18, 34 if is_lead else 22, 440, 3]},
+            {"enabled": True,  "model": 3,  "values": [22 if is_lead else 14, 28 if is_lead else 18, 36, 52]},
         ]
     elif role in presets_by_role:
         base_modules = presets_by_role[role]
     else:
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 19, "values": [58, 56, 38]},
-            {"enabled": True,  "model": 8,  "values": [58, 58, 62, 62, 55, 65]},
-            {"enabled": True,  "model": 5,  "values": [1, 0, 30, 20]},
-            {"enabled": True,  "model": 0,  "values": [40]},
+            {"enabled": True,  "model": 19, "values": [60, 56, 32]},
+            {"enabled": True,  "model": 8,  "values": [58, 56, 64, 62, 56, 66]},
+            {"enabled": True,  "model": 5,  "values": [1, 0, 28, 22]},
+            {"enabled": True,  "model": 0,  "values": [38]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [24, 30, 390, 1]},
-            {"enabled": True,  "model": 0,  "values": [18, 26, 35, 50]},
+            {"enabled": True,  "model": 1,  "values": [22, 26, 380, 1]},
+            {"enabled": True,  "model": 0,  "values": [18, 24, 34, 52]},
         ]
 
-    balanced_modules = apply_volume_balance(base_modules, role, target_balance, measured_db)
+    pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role)
+    balanced_modules = apply_volume_balance(pickup_adjusted, role, target_balance, measured_db)
     bank_num = ((slot - 1) // 4) + 1
     ch_let = CHANNELS[(slot - 1) % 4]
 
@@ -797,8 +1239,8 @@ def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_
 
         for idx in range(count):
             slot_num = idx + 1
-            role_use = seq_roles[idx % len(seq_roles)]
-            hint = role_use.upper() if count > 1 else "TONE"
+            role_use = base_role if idx == 0 else seq_roles[idx % len(seq_roles)]
+            hint = "TONE" if idx == 0 else role_use.upper()
             p_name = generate_preset_name(prompt_text, hint, role=role_use)
             generated_list.append(
                 build_preset_payload(
