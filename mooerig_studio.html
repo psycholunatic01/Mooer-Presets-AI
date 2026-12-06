@@ -109,6 +109,68 @@
       border: 1px solid rgba(125, 211, 252, 0.5);
     }
     .ai-bridge-banner.visible { display: flex; }
+
+    .safe-queue-panel {
+      display: none;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 26, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .safe-queue-panel.visible { display: block; }
+    .safe-queue-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .safe-queue-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      letter-spacing: 0.02em;
+    }
+    .safe-queue-meta {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .preset-progress-item {
+      margin-bottom: 10px;
+    }
+    .preset-progress-item:last-child {
+      margin-bottom: 0;
+    }
+    .preset-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+    .preset-progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #060911;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .preset-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #2dd4bf, #c084fc);
+      transition: width 0.22s ease;
+    }
+    .preset-progress-fill.done {
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+    }
+
     .telemetry-grid { display: grid; grid-template-columns: 1fr 0.9fr 1.8fr; gap: 10px; }
     .metric-card {
       background: linear-gradient(180deg, rgba(24, 34, 52, 0.85) 0%, rgba(14, 21, 35, 0.85) 100%);
@@ -490,7 +552,7 @@
           <h1 class="brand-title">Mooerig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Sincronización instantánea por evento (RX 02..0A) · Orden de DSP fijo en pedalera</p>
+        <p class="brand-sub">Sincronización instantánea por evento (RX 02..0A) · Carga segura 1 a 1 con barras de progreso</p>
       </div>
       <span id="statusBadge" class="status-pill">Desconectado</span>
     </header>
@@ -501,9 +563,17 @@
           <div id="aiBridgeText" style="font-size:0.92rem; font-weight:800; color:#f8fafc; margin-top:2px;">--</div>
         </div>
         <div class="btn-row">
-          <button id="btnApplyAiTransfer" type="button" class="btn-save">Cargar en editor / pedalera</button>
+          <button id="btnApplyAiTransfer" type="button" class="btn-save">Cargar 1 a 1 en pedalera</button>
           <button id="btnDismissAiTransfer" type="button" class="btn-clear">Ocultar</button>
         </div>
+      </div>
+
+      <div id="safeQueuePanel" class="safe-queue-panel">
+        <div class="safe-queue-head">
+          <span id="safeQueueTitle" class="safe-queue-title">Carga segura paso a paso (1 preset a la vez)</span>
+          <span id="safeQueueMeta" class="safe-queue-meta">0%</span>
+        </div>
+        <div id="safeQueueBars"></div>
       </div>
 
       <div class="telemetry-grid">
@@ -598,7 +668,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">Mooerig Studio V2 listo (sincronización instantánea por evento). Conecta la GE150 Max Li.</div>
+        <div class="log-entry log-sys">Mooerig Studio V2 listo (carga segura 1 a 1 para proteger la GE150 Max Li).</div>
       </div>
     </section>
   </main>
@@ -1050,11 +1120,13 @@
     let lastTapTime = 0;
     let tapBlinkTimer = null;
     let isDraggingDial = false;
+    let isWritingQueue = false;
     let pendingAiPayload = null;
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
 
     const $ = (id) => document.getElementById(id);
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     const CRC_TABLE = (() => {
       const tbl = new Uint16Array(256);
@@ -1087,6 +1159,89 @@
     function formatBankName(slot1Based) {
       const zeroIdx = Math.max(0, Math.min(199, slot1Based - 1));
       return `${Math.floor(zeroIdx / 4) + 1}${CHANNELS[zeroIdx % 4]}`;
+    }
+
+    function emitConnectionState() {
+      const isConn = Boolean(device && device.opened);
+      const devName = (device && device.productName) ? device.productName : 'GE150Max';
+      const info = { connected: isConn, deviceName: devName, updatedAt: Date.now() };
+      try { localStorage.setItem('mooerig_hid_connected', JSON.stringify(info)); } catch (e) {}
+      try {
+        const bc = new BroadcastChannel('mooerig_sync');
+        bc.postMessage({ type: 'HID_STATUS', payload: info });
+        bc.close();
+      } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'MOOERIG_HID_STATUS', payload: info }, '*');
+        }
+      } catch (e) {}
+    }
+
+    function initSafeQueueBars(items, bankNum) {
+      const panel = $('safeQueuePanel');
+      const barsWrap = $('safeQueueBars');
+      const titleEl = $('safeQueueTitle');
+      const metaEl = $('safeQueueMeta');
+      if (!panel || !barsWrap) return;
+
+      panel.classList.add('visible');
+      titleEl.textContent = `Carga segura 1 a 1 → Banco ${bankNum} (${items.length} preset${items.length > 1 ? 's' : ''})`;
+      metaEl.textContent = `0/${items.length} listos`;
+
+      barsWrap.innerHTML = items.map((item, idx) => {
+        const chLet = CHANNELS[idx] || 'A';
+        const slotOneBased = (bankNum - 1) * 4 + idx + 1;
+        const pName = String(item.name || 'PRESET').slice(0, 14);
+        return `
+          <div class="preset-progress-item">
+            <div class="preset-progress-top">
+              <span id="qLabel_${idx}"><b>Banco ${bankNum} · ${bankNum}${chLet}</b> (Slot #${slotOneBased}) — <b>${pName}</b> · En espera</span>
+              <span id="qPct_${idx}" style="font-family:monospace; color:#94a3b8;">0%</span>
+            </div>
+            <div class="preset-progress-track">
+              <div id="qBar_${idx}" class="preset-progress-fill"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSafeQueueItem(idx, bankNum, presetName, pct, statusText, done = false) {
+      const chLet = CHANNELS[idx] || 'A';
+      const slotOneBased = (bankNum - 1) * 4 + idx + 1;
+      const pName = String(presetName || 'PRESET').slice(0, 14);
+      const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+
+      const lbl = $(`qLabel_${idx}`);
+      const pctEl = $(`qPct_${idx}`);
+      const barEl = $(`qBar_${idx}`);
+      if (lbl) lbl.innerHTML = `<b>Banco ${bankNum} · ${bankNum}${chLet}</b> (Slot #${slotOneBased}) — <b>${pName}</b> · ${statusText}`;
+      if (pctEl) {
+        pctEl.textContent = `${safePct}%`;
+        pctEl.style.color = done ? '#86efac' : '#7dd3fc';
+      }
+      if (barEl) {
+        barEl.style.width = `${safePct}%`;
+        barEl.classList.toggle('done', done);
+      }
+
+      try {
+        const progressPayload = {
+          bank: bankNum,
+          channel: `${bankNum}${chLet}`,
+          slot: slotOneBased,
+          name: pName,
+          percent: safePct,
+          status: statusText,
+          done,
+          updatedAt: Date.now()
+        };
+        localStorage.setItem('mooerig_transfer_progress', JSON.stringify(progressPayload));
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'MOOERIG_TRANSFER_PROGRESS', payload: progressPayload }, '*');
+        }
+      } catch (e) {}
     }
 
     function getActiveModelName(modIdx) {
@@ -1484,7 +1639,7 @@
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
        'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset',
        'rngInputLvl', 'rngScreen', 'rngOtg', 'selCabThru', 'selSpillover'].forEach(id => $(id).disabled = !connected);
-      $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150 Max Li'}` : 'Desconectado';
+      $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
         popoverOpen = false;
@@ -1495,6 +1650,7 @@
       }
       renderChain();
       renderMiniEditor();
+      emitConnectionState();
     }
 
     async function sendProtocolCommand(opcode, data, label) {
@@ -1510,6 +1666,7 @@
         await device.sendReport(reportId, report);
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
+      await sleep(35);
     }
 
     function encodeSpecWord(spec, val) {
@@ -1560,7 +1717,7 @@
       }
     }
 
-    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true) {
+    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true, progressCb = null) {
       const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       setDisplayedPreset(slot);
       const name = ($('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
@@ -1569,15 +1726,78 @@
       if (device?.opened) {
         for (let i = 0; i < MODULES.length; i++) {
           await sendProtocolCommand(MODULES[i].writeOp, buildModulePayload(i), `Enviar ${MODULES[i].code} a #${slot}`);
+          if (progressCb) {
+            const pct = 20 + Math.round(((i + 1) / MODULES.length) * 45);
+            progressCb(pct, `Enviando bloque ${MODULES[i].code}...`);
+          }
+          await sleep(45);
         }
         if (savePermanent) {
           const body = [slot & 0xFF];
           for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
           for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
+          if (progressCb) progressCb(75, 'Preparando guardado en flash...');
           await sendProtocolCommand(0xB4, [0x05, 0x00], 'Preparar guardado');
+          await sleep(160);
+          if (progressCb) progressCb(88, `Guardando #${slot} (${name})...`);
           await sendProtocolCommand(0xC3, body, `Guardar preset #${slot} (${name})`);
+          await sleep(220);
         }
         await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset');
+        if (progressCb) progressCb(96, 'Sincronizando estado...');
+      }
+    }
+
+    async function runOneByOneBankTransfer(payload) {
+      if (!payload || !Array.isArray(payload.presets) || payload.presets.length === 0) return;
+      if (isWritingQueue) return;
+
+      emitConnectionState();
+      if (!device || !device.opened) {
+        logHTML('No se puede cargar: conecta primero la pedalera en WebHID.', 'log-err');
+        return;
+      }
+
+      isWritingQueue = true;
+      try {
+        const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
+        const list = payload.presets.slice(0, 4);
+        const startSlot = (bankNum - 1) * 4 + 1;
+
+        initSafeQueueBars(list, bankNum);
+
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          const chLet = CHANNELS[i] || 'A';
+          const destSlot = payload.mode === 'single'
+            ? Math.max(1, Math.min(200, parseInt(item.slot || payload.target || startSlot, 10)))
+            : (startSlot + i);
+          const pName = String(item.name || 'MOOORIG').slice(0, 14);
+
+          $('safeQueueMeta').textContent = `Preset ${i + 1} de ${list.length} · ${bankNum}${chLet} (#${destSlot})`;
+          updateSafeQueueItem(i, bankNum, pName, 10, `Preparando ${bankNum}${chLet}...`, false);
+
+          applyPresetObjectToEditor(item);
+          setDisplayedPreset(destSlot);
+          await sleep(180);
+
+          await pushCurrentEditorToPedalSlot(destSlot, true, (pct, statusMsg) => {
+            updateSafeQueueItem(i, bankNum, pName, pct, statusMsg, false);
+          });
+
+          await sleep(250);
+          updateSafeQueueItem(i, bankNum, pName, 100, `Guardado seguro en ${bankNum}${chLet}`, true);
+          $('safeQueueMeta').textContent = `${i + 1}/${list.length} listos`;
+
+          if (i < list.length - 1) {
+            await sleep(550);
+          }
+        }
+
+        $('safeQueueMeta').textContent = `Completado (${list.length}/${list.length} al 100%)`;
+        logHTML(`Carga segura 1 a 1 completada en Banco ${bankNum} (${list.length} preset${list.length > 1 ? 's' : ''}).`, 'log-ok');
+      } finally {
+        isWritingQueue = false;
       }
     }
 
@@ -1589,7 +1809,7 @@
       if (payload.mode === 'bank') {
         const b = Math.max(1, Math.min(50, parseInt(payload.target, 10) || 1));
         const startSlot = (b - 1) * 4 + 1;
-        txt.textContent = `Banco completo (${payload.presets.length} presets) → Banco ${b} (${b}A-${b}D · Slots #${startSlot}-#${startSlot + 3})`;
+        txt.textContent = `Banco completo (${payload.presets.length} presets) → Banco ${b} (${b}A-${b}D · Slots #${startSlot}-#${startSlot + payload.presets.length - 1})`;
       } else {
         const p = payload.presets[0];
         const s = Math.max(1, Math.min(200, parseInt(payload.target, 10) || 1));
@@ -1597,6 +1817,10 @@
       }
       banner.classList.add('visible');
       logHTML(`Recibido desde MoooRig AI: ${txt.textContent}`, 'log-ok');
+
+      if (device && device.opened) {
+        runOneByOneBankTransfer(payload);
+      }
     }
 
     async function toggleSelectedModule() {
@@ -1785,24 +2009,9 @@
     }
 
     $('btnApplyAiTransfer').onclick = async () => {
-      if (!pendingAiPayload || !Array.isArray(pendingAiPayload.presets)) return;
-      if (pendingAiPayload.mode === 'bank') {
-        const b = Math.max(1, Math.min(50, parseInt(pendingAiPayload.target, 10) || 1));
-        const startSlot = (b - 1) * 4 + 1;
-        const list = pendingAiPayload.presets.slice(0, 4);
-        for (let i = 0; i < list.length; i++) {
-          const destSlot = startSlot + i;
-          applyPresetObjectToEditor(list[i]);
-          await pushCurrentEditorToPedalSlot(destSlot, true);
-        }
-        logHTML(`Banco ${b} aplicado (${list.length} presets en slots #${startSlot}-#${startSlot + list.length - 1}).`, 'log-ok');
-      } else {
-        const destSlot = Math.max(1, Math.min(200, parseInt(pendingAiPayload.target, 10) || 1));
-        applyPresetObjectToEditor(pendingAiPayload.presets[0]);
-        await pushCurrentEditorToPedalSlot(destSlot, true);
-        logHTML(`Preset aplicado en ${formatBankName(destSlot)} (#${destSlot}).`, 'log-ok');
-      }
+      if (!pendingAiPayload) return;
       $('aiBridgeBanner').classList.remove('visible');
+      await runOneByOneBankTransfer(pendingAiPayload);
     };
 
     $('btnDismissAiTransfer').onclick = () => {
@@ -1812,17 +2021,18 @@
     try {
       const bc = new BroadcastChannel('mooerig_sync');
       bc.onmessage = (ev) => {
-        if (ev.data && ev.data.type === 'LOAD_FROM_AI') {
+        if (!ev.data) return;
+        if (ev.data.type === 'LOAD_FROM_AI' || ev.data.type === 'DIRECT_WRITE_TO_PEDAL') {
           handleIncomingAiPayload(ev.data.payload);
+        } else if (ev.data.type === 'REQUEST_HID_STATUS') {
+          emitConnectionState();
         }
       };
       window.addEventListener('storage', (ev) => {
-        if (ev.key === 'mooerig_transfer_payload' && ev.newValue) {
+        if ((ev.key === 'mooerig_transfer_payload' || ev.key === 'mooerig_direct_transfer') && ev.newValue) {
           try { handleIncomingAiPayload(JSON.parse(ev.newValue)); } catch (e) {}
         }
       });
-      const initialStored = localStorage.getItem('mooerig_transfer_payload');
-      if (initialStored) handleIncomingAiPayload(JSON.parse(initialStored));
     } catch (e) {}
 
     document.addEventListener('click', () => {
@@ -1917,165 +2127,8 @@
     renderChain();
     renderMiniEditor();
     restartTapBlink();
- (function() {
-  function mooerigIsConnected() {
-    try {
-      if (typeof device !== 'undefined' && device && device.opened) return true;
-    } catch (e) {}
-    try {
-      const txt = (document.body && document.body.innerText) ? document.body.innerText : '';
-      if (txt.includes('Conectado: GE150Max') || txt.includes('Conectado: GE150')) return true;
-    } catch (e) {}
-    return false;
-  }
-
-  function mooerigGetDeviceName() {
-    try {
-      if (typeof device !== 'undefined' && device && device.productName) return device.productName;
-    } catch (e) {}
-    return 'GE150Max';
-  }
-
-  function mooerigEmitConnectionState() {
-    const info = {
-      connected: mooerigIsConnected(),
-      deviceName: mooerigGetDeviceName(),
-      updatedAt: Date.now()
-    };
-    try {
-      localStorage.setItem('mooerig_hid_connected', JSON.stringify(info));
-    } catch (e) {}
-    try {
-      const bc = new BroadcastChannel('mooerig_sync');
-      bc.postMessage({ type: 'HID_STATUS', payload: info });
-      bc.close();
-    } catch (e) {}
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'MOOERIG_HID_STATUS', payload: info }, '*');
-      }
-    } catch (e) {}
-  }
-
-  function mooerigSleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-
-  function mooerigApplyPresetData(presetObj, slotZeroBased) {
-    if (!presetObj) return;
-    const cleanName = String(presetObj.name || 'MOOORIG').slice(0, 14);
-
-    if (typeof presets !== 'undefined' && Array.isArray(presets) && presets[slotZeroBased]) {
-      presets[slotZeroBased].name = cleanName.padEnd(14, ' ');
-      if (Array.isArray(presetObj.modules)) {
-        presets[slotZeroBased].modules = JSON.parse(JSON.stringify(presetObj.modules));
-      }
-    }
-
-    if (typeof currentPreset !== 'undefined' && currentPreset) {
-      currentPreset.name = cleanName.padEnd(14, ' ');
-      if (Array.isArray(presetObj.modules)) {
-        currentPreset.modules = JSON.parse(JSON.stringify(presetObj.modules));
-      }
-    }
-
-    const nameInput =
-      document.querySelector('#presetNameInput') ||
-      document.querySelector('input[placeholder*="Nombre"]') ||
-      document.querySelector('input[type="text"]');
-    if (nameInput) {
-      nameInput.value = cleanName;
-      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-      nameInput.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    if (typeof renderAll === 'function') {
-      try { renderAll(); } catch (e) {}
-    } else {
-      if (typeof renderChain === 'function') try { renderChain(); } catch (e) {}
-      if (typeof renderMiniEditor === 'function') try { renderMiniEditor(); } catch (e) {}
-    }
-  }
-
-  async function mooerigDirectWriteSlot(presetObj, bankNum, channelIndex) {
-    const b = Math.max(1, Math.min(50, parseInt(bankNum, 10) || 1));
-    const ch = Math.max(0, Math.min(3, parseInt(channelIndex, 10) || 0));
-    const slotZeroBased = (b - 1) * 4 + ch;
-    const slotOneBased = slotZeroBased + 1;
-    const chLetter = ['A', 'B', 'C', 'D'][ch];
-
-    if (typeof selectSlot === 'function') {
-      try { await selectSlot(slotZeroBased); } catch (e) {}
-    } else if (typeof currentSlot !== 'undefined') {
-      try { currentSlot = slotZeroBased; } catch (e) {}
-    }
-
-    mooerigApplyPresetData(presetObj, slotZeroBased);
-    await mooerigSleep(80);
-
-    if (typeof sendPresetToSlot === 'function') {
-      await sendPresetToSlot(slotZeroBased, true);
-    } else if (typeof writePresetToPedal === 'function') {
-      await writePresetToPedal(slotZeroBased, true);
-    } else if (typeof savePresetToDevice === 'function') {
-      await savePresetToDevice(slotZeroBased, true);
-    } else {
-      const buttons = Array.from(document.querySelectorAll('button'));
-      const saveBtn = buttons.find((btn) => {
-        const t = (btn.innerText || btn.textContent || '').trim().toLowerCase();
-        return t.includes('guardar en slot') || t.includes('guardar') || t.includes('enviar') || t.includes('write');
-      });
-      if (saveBtn) saveBtn.click();
-    }
-
-    if (typeof logHTML === 'function') {
-      logHTML(`Guardado directo en ${b}${chLetter} (slot #${slotOneBased})`, 'log-ok');
-    }
-  }
-
-  async function mooerigProcessBankPayload(payload) {
-    if (!payload || !Array.isArray(payload.presets) || payload.presets.length === 0) return;
-    mooerigEmitConnectionState();
-
-    if (!mooerigIsConnected()) {
-      if (typeof logHTML === 'function') {
-        logHTML('No se puede guardar: la pedalera no está conectada en WebHID.', 'log-err');
-      }
-      return;
-    }
-
-    const bankNum = Math.max(1, Math.min(50, parseInt(payload.bank || payload.target || 1, 10)));
-    const list = payload.presets.slice(0, 4);
-
-    for (let ch = 0; ch < list.length; ch++) {
-      await mooerigDirectWriteSlot(list[ch], bankNum, ch);
-      await mooerigSleep(240);
-    }
-  }
-
-  try {
-    const ch = new BroadcastChannel('mooerig_sync');
-    ch.addEventListener('message', async (ev) => {
-      if (!ev.data) return;
-      if (ev.data.type === 'DIRECT_WRITE_TO_PEDAL' || ev.data.type === 'LOAD_FROM_AI') {
-        await mooerigProcessBankPayload(ev.data.payload);
-      } else if (ev.data.type === 'REQUEST_HID_STATUS') {
-        mooerigEmitConnectionState();
-      }
-    });
-  } catch (e) {}
-
-  window.addEventListener('storage', async (ev) => {
-    if (ev.key === 'mooerig_direct_transfer' && ev.newValue) {
-      try {
-        await mooerigProcessBankPayload(JSON.parse(ev.newValue));
-      } catch (e) {}
-    }
-  });
-
-  mooerigEmitConnectionState();
-  setInterval(mooerigEmitConnectionState, 1000);
-})();
+    emitConnectionState();
+    setInterval(emitConnectionState, 1200);
   </script>
 </body>
 </html>
