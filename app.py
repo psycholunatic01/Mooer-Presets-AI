@@ -316,7 +316,8 @@ def resolve_ctrl_binding(
     """
     Función central de control CTRL:
     - Detecta o respeta el bloque objetivo (`FX..REV`) y qué cambia al pulsar `CTRL` (activar/desactivar).
-    - Soporta modificación tanto desde la IA como desde la pedalera (`pedal_ctrl_override` / `pedal_block_override`).
+    - Soporta modificación desde la IA y desde la pedalera, y expone los bytes de estado (`01` ON / `00` OFF)
+      alineados con la trama `AA 55 ...` de la GE150 Max Li.
     """
     ctrl_info = item.get("ctrl") if isinstance(item.get("ctrl"), dict) else {}
     raw_block = (pedal_block_override or ctrl_info.get("target_block") or "").strip().upper()
@@ -392,6 +393,8 @@ def resolve_ctrl_binding(
         "mode": mode,
         "base_enabled": base_enabled,
         "ctrl_enabled": target_ctrl_enabled,
+        "base_state_byte": "01" if base_enabled else "00",
+        "ctrl_state_byte": "01" if target_ctrl_enabled else "00",
         "action_summary": summary,
     }
     return base_modules, ctrl_meta, ctrl_mods
@@ -468,6 +471,7 @@ def build_payload(
         "ctrl_block_index": ctrl_meta["target_block_index"],
         "ctrl_mode": ctrl_meta["mode"],
         "ctrl_enabled": ctrl_meta["ctrl_enabled"],
+        "ctrl_state_byte": ctrl_meta["ctrl_state_byte"],
         "modules": active_modules,
         "ctrl": {
             **ctrl_meta,
@@ -498,7 +502,7 @@ st.markdown(
     "MooeRig AI - Ge 150 Max Li</div></div>",
     unsafe_allow_html=True,
 )
-st.caption("CTRL programado por IA y modificable desde la pedalera · Nombres fieles · Límite en distorsiones")
+st.caption("CTRL programado por IA y pedalera · Trama AA 55 (01 ON / 00 OFF) · Nombres fieles · Límite en distorsiones")
 
 tab_ai, tab_studio = st.tabs(["🤖 1. IA de Presets & Audio (+ CTRL)", "🎛️ 2. Mooerig Studio V2 (WebHID)"])
 
@@ -543,11 +547,11 @@ with tab_ai:
     with p_col2:
         pedal_state_choice = st.selectbox(
             "Estado del bloque al pisar CTRL",
-            ["Auto (Según IA)", "Encender bloque (ON)", "Apagar bloque (OFF)"],
+            ["Auto (Según IA)", "Encender bloque (ON / 01)", "Apagar bloque (OFF / 00)"],
             index=0,
         )
     with p_col3:
-        st.caption("Permite que la pedalera y la IA reconozcan qué bloque activa o desactiva CTRL al enviar el preset.")
+        st.caption("Sincroniza el bloque y byte de estado (01/00) para pedalera, estudio y API.")
 
     st.markdown("**🎙️ Muestra de audio (opcional): graba ahora o sube desde tus documentos**")
     a_col1, a_col2 = st.columns(2)
@@ -645,9 +649,9 @@ with tab_ai:
         use_ctrl = export_mode == "Modo CTRL activo"
 
         pedal_block_override = None if pedal_block_choice == "Auto (Según IA)" else pedal_block_choice
-        if pedal_state_choice == "Encender bloque (ON)":
+        if pedal_state_choice.startswith("Encender"):
             pedal_ctrl_override = True
-        elif pedal_state_choice == "Apagar bloque (OFF)":
+        elif pedal_state_choice.startswith("Apagar"):
             pedal_ctrl_override = False
         else:
             pedal_ctrl_override = None
@@ -676,7 +680,7 @@ with tab_ai:
             st.markdown(f"### Preset {payload['bank']} — {payload['name']} ({first_item.get('song_section', '')})")
             st.write(first_item.get("guitar_analysis", ""))
             st.info(
-                f"**CTRL:** {payload['ctrl_meta']['target_block']} ({payload['ctrl']['mode']}) · "
+                f"**CTRL:** {payload['ctrl_meta']['target_block']} ({payload['ctrl']['mode']} · Byte {payload['ctrl_state_byte']}) · "
                 f"{payload['ctrl_meta']['action_summary']} · *Ajuste fino: solo desde pedalera*"
             )
 
@@ -720,7 +724,7 @@ with tab_ai:
                 st.markdown(f"### Preset {pl['bank']} — {pl['name']} · *{it.get('song_section', '')}*")
                 st.write(it.get("guitar_analysis", ""))
                 st.caption(
-                    f"**CTRL:** {pl['ctrl_meta']['target_block']} ({pl['ctrl']['mode']}) · "
+                    f"**CTRL:** {pl['ctrl_meta']['target_block']} ({pl['ctrl']['mode']} · Byte {pl['ctrl_state_byte']}) · "
                     f"{pl['ctrl_meta']['action_summary']} · *Ajuste fino: solo desde pedalera*"
                 )
 
