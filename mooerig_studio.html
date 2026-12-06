@@ -538,7 +538,7 @@
       </div>
 
       <div class="mo-reboot-reason">
-        <strong>¿Por qué se reinicia la pedalera si se envía todo junto?</strong> El procesador y la flash de la GE150 Max Li necesitan tiempo para escribir cada preset y actualizar el banco activo; enviar varios presets de golpe satura el canal HID y provoca reinicio o pérdida de guardado. Por eso se cargan <strong>uno por uno</strong> y se decide si se guardan antes de pasar al siguiente.
+        <strong>Cómo funciona:</strong> cada preset se carga <strong>uno por uno</strong> en la pedalera y <strong>el guardado lo haces tú</strong> con el botón <strong>SAVE</strong> de la GE150 Max Li. Esta pantalla te avisa cuándo está listo para guardar y cuándo te toca el siguiente.
       </div>
 
       <div>
@@ -554,12 +554,12 @@
 
       <div id="moSavePromptBox" class="mo-save-prompt">
         <div>
-          <div id="moSavePromptTitle" class="mo-save-prompt-title">¿Quieres guardar este preset?</div>
-          <div id="moSavePromptSub" class="mo-save-prompt-sub">Elige Sí o No aquí, o presiona SAVE en la pedalera para continuar con el siguiente preset.</div>
+          <div id="moSavePromptTitle" class="mo-save-prompt-title">Preset listo para guardar</div>
+          <div id="moSavePromptSub" class="mo-save-prompt-sub">Presiona SAVE en la pedalera para guardarlo y luego pulsa el botón de abajo.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="moBtnSaveYes" type="button" class="mo-btn-save-step">Sí, guardar</button>
-          <button id="moBtnSaveNo" type="button" class="mo-btn mo-btn-cancel">No, sin guardar</button>
+          <button id="moBtnSaveYes" type="button" class="mo-btn-save-step">Ya guardé · siguiente preset</button>
+          <button id="moBtnSaveNo" type="button" class="mo-btn mo-btn-cancel">Seguir sin guardar</button>
         </div>
       </div>
 
@@ -637,7 +637,7 @@
           <span style="font-size:0.78rem; color:#94a3b8; font-weight:700;">Nombre del preset:</span>
           <input id="presetNameInput" type="text" maxlength="15" placeholder="Nombre del preset" style="width:210px;" disabled>
           <button id="btnRenamePreset" class="btn-nav" disabled>Renombrar</button>
-          <button id="btnSavePreset" class="btn-save" disabled>Guardar en slot</button>
+          <button id="btnSavePreset" class="btn-save" disabled>Enviar a la pedalera</button>
         </div>
       </div>
 
@@ -962,7 +962,6 @@
     let suppressLiveSync = false;
     let ignoreRxUntil = 0;
     let txChain = Promise.resolve();
-    let rxWaiters = [];
     let lastHandledSeq = 0;
 
     let moQueue = [];
@@ -1366,25 +1365,6 @@
       return p;
     }
 
-    // Espera una respuesta concreta de la pedalera (ej: RX 43 = guardado confirmado)
-    function waitForRx(opcode, matchFn, timeoutMs) {
-      return new Promise((resolve) => {
-        const w = { opcode, matchFn, resolve, timer: null };
-        w.timer = setTimeout(() => { rxWaiters = rxWaiters.filter(x => x !== w); resolve(null); }, timeoutMs);
-        rxWaiters.push(w);
-      });
-    }
-
-    function notifyRxWaiters(opcode, data) {
-      for (const w of rxWaiters.slice()) {
-        if (w.opcode === opcode && (!w.matchFn || w.matchFn(data))) {
-          clearTimeout(w.timer);
-          rxWaiters = rxWaiters.filter(x => x !== w);
-          w.resolve(data);
-        }
-      }
-    }
-
     function encodeSpecWord(spec, val) {
       if (spec.options) return Math.max(0, Math.min(spec.options.length - 1, Math.round(val)));
       if (spec.key === 'timeMs' || spec.key === 'timeBMs') return Math.round(val);
@@ -1459,11 +1439,11 @@
         const item = moQueue[moIndex] || {};
         const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
         const activeLabel = label || moLoadedLabel || formatBankName(moLoadedSlot || currentSlot);
-        moDoneMap[moIndex] = savedFlag ? `Guardado (${activeLabel})` : `Sin guardar (${activeLabel})`;
+        moDoneMap[moIndex] = savedFlag ? `Guardado desde la pedalera (${activeLabel})` : `Sin guardar (${activeLabel})`;
         logHTML(
           savedFlag
-            ? `GUARDADO: "${pName}" en ${activeLabel}. Pasando al siguiente preset...`
-            : `SIN GUARDAR: "${pName}" en ${activeLabel}. Pasando al siguiente preset...`,
+            ? `Marcado como guardado desde la pedalera: "${pName}" en ${activeLabel}. Toca el siguiente preset.`
+            : `SIN GUARDAR: "${pName}" en ${activeLabel}. Toca el siguiente preset.`,
           'log-ok'
         );
         moIndex += 1;
@@ -1555,17 +1535,19 @@
 
       if (moStepPhase === 'ask_save' || moStepPhase === 'saving') {
         $('moSavePromptBox').classList.add('visible');
-        $('moSavePromptTitle').textContent = `¿Quieres guardar este preset? ("${pName}" en ${moLoadedLabel})`;
-        $('moSavePromptSub').textContent = 'Pulsa Sí, guardar o No, sin guardar — o presiona SAVE en la pedalera para continuar con el siguiente preset.';
+        $('moSavePromptTitle').textContent = `✅ ¡Ya puedes guardar el preset! Presiona el botón SAVE de la pedalera ("${pName}" en ${moLoadedLabel})`;
+        $('moSavePromptSub').textContent = `En la pedalera: pulsa SAVE dos veces, escribe el nombre "${pName}" si quieres y confirma. No cambies de preset en la pedalera antes de guardar. Cuando termines, pulsa «Ya guardé · siguiente preset».`;
         $('moBtnSaveYes').disabled = moBusy;
         $('moBtnSaveNo').disabled = moBusy;
         $('moBtnAccept').disabled = true;
         $('moBtnSkip').disabled = true;
         $('moTargetSlotInput').disabled = true;
-        $('moQuestionText').textContent = `Preset "${pName}" importado en ${moLoadedLabel}. ¿Quieres guardar este preset?`;
+        $('moStepBadge').textContent = `Preset ${moIndex + 1} de ${moQueue.length}`;
+        $('moCurrentPresetTitle').textContent = `Guardando: "${pName}"`;
+        $('moQuestionText').textContent = `Preset "${pName}" cargado en ${moLoadedLabel}. Solo falta guardarlo con SAVE en la pedalera.`;
         $('moStepDetail').textContent = nextSw
-          ? `También puedes presionar SAVE en la pedalera para continuar al switch ${nextSw}.`
-          : 'También puedes presionar SAVE en la pedalera para finalizar.';
+          ? `Después te avisaré cuándo tocar el siguiente preset (switch ${nextSw}).`
+          : 'Este es el último preset de la cola.';
         refreshSwitchesAndQueueUI();
         return;
       }
@@ -1581,11 +1563,13 @@
       applyPresetObjectToEditor(item);
 
       $('moStepBadge').textContent = `Preset ${moIndex + 1} de ${moQueue.length}`;
-      $('moCurrentPresetTitle').textContent = `Preset en turno: "${pName}"`;
+      $('moCurrentPresetTitle').textContent = moIndex > 0
+        ? `👉 Toca el siguiente preset (${moIndex + 1} de ${moQueue.length}): "${pName}"`
+        : `Preset en turno: "${pName}"`;
       $('moQuestionText').textContent = `¿Seguro que deseas importar el preset "${pName}" en el switch ${expectedSw} (Slot #${expectedSlot})?`;
       $('moStepDetail').textContent = nextSw
-        ? `Al terminar de importar este preset te preguntará si deseas guardarlo antes de pasar a ${nextSw}.`
-        : `Al terminar de importar este preset te preguntará si deseas guardarlo.`;
+        ? `Pulsa «Aceptar y cargar este preset»: se enviará a la pedalera y te avisaré cuándo presionar SAVE. Luego seguirá el switch ${nextSw}.`
+        : `Pulsa «Aceptar y cargar este preset»: se enviará a la pedalera y te avisaré cuándo presionar SAVE.`;
 
       if (!moBusy) setMoBar(12, `Esperando aceptación para ${expectedSw} (#${expectedSlot})`);
       refreshSwitchesAndQueueUI();
@@ -1623,51 +1607,10 @@
           setMoBar(25 + Math.round(((i + 1) / MODULES.length) * 35), `Escribiendo bloque ${MODULES[i].code} (${i + 1}/9)...`);
           await sleep(130);
         }
-        setMoBar(62, `Importado en #${slot}. ¿Quieres guardar este preset?`);
+        setMoBar(75, `Preset listo en #${slot}. Presiona SAVE en la pedalera.`);
       } finally {
         ignoreRxUntil = Date.now() + 1500;
         suppressLiveSync = false;
-      }
-    }
-
-    async function executeDoubleSaveOnSlot(targetSlot) {
-      const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
-      const name = String($('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 14);
-      setPresetNameDisplay(name);
-
-      if (!device?.opened) throw new Error('Pedalera no conectada');
-      suppressLiveSync = true;
-      try {
-        // Paso 1: abrir la vista SAVE en la pedalera (ella responde RX 34 05)
-        setMoBar(72, `1/2 Abriendo menú SAVE en #${slot}...`);
-        const viewAck = waitForRx(0x34, (d) => d[0] === 0x05, 3000);
-        await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 150);
-        const gotView = await viewAck;
-        if (!gotView) logHTML('AVISO: la pedalera no confirmó la vista SAVE (no llegó RX 34 05). Se intenta guardar igual.', 'log-err');
-        await sleep(400);
-
-        // Paso 2: reemplazar y guardar (la pedalera confirma con RX 43 + slot)
-        const body = [slot & 0xFF];
-        for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
-        for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
-
-        setMoBar(88, `2/2 Guardando "${name}" en #${slot}...`);
-        const savedAck = waitForRx(0x43, (d) => d[0] === (slot & 0xFF), 5000);
-        await sendProtocolCommand(0xC3, body, `Reemplazar y guardar #${slot} (${name})`, 100);
-        const gotSaved = await savedAck;
-        if (!gotSaved) throw new Error(`La pedalera NO confirmó el guardado de #${slot} (no llegó RX 43).`);
-        logHTML(`Pedalera confirmó el guardado de #${slot} (RX 43).`, 'log-ok');
-        await sleep(300);
-      } finally {
-        ignoreRxUntil = Date.now() + 1500;
-        suppressLiveSync = false;
-      }
-    }
-
-    async function pushCurrentEditorToPedalSlot(targetSlot, savePermanent = true) {
-      await loadPresetBufferToSlot(targetSlot);
-      if (savePermanent) {
-        await executeDoubleSaveOnSlot(targetSlot);
       }
     }
 
@@ -1718,7 +1661,7 @@
         moLoadedLabel = `${info.bank}${info.sw} #${targetSlot}`;
         moStepPhase = 'ask_save';
         moBusy = false;
-        setMoBar(75, `Importado en ${moLoadedLabel}. ¿Quieres guardar este preset?`);
+        setMoBar(75, `Preset listo en ${moLoadedLabel}. Presiona SAVE en la pedalera.`);
         renderCurrentMoStep();
       } catch (err) {
         moBusy = false;
@@ -1732,32 +1675,19 @@
       }
     };
 
+    // El usuario guarda con el botón SAVE de la pedalera y luego confirma aquí.
     $('moBtnSaveYes').onclick = async () => {
       if (moBusy || moStepPhase !== 'ask_save') return;
       moBusy = true;
-      moStepPhase = 'saving';
       $('moBtnSaveYes').disabled = true;
       $('moBtnSaveNo').disabled = true;
-      const targetSlot = moLoadedSlot || Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
-      try {
-        setMoBar(88, `Guardando en ${moLoadedLabel}...`);
-        await executeDoubleSaveOnSlot(targetSlot);
-        setMoBar(100, `Guardado en ${moLoadedLabel}`);
-        await advanceAfterSaveChoice(true, moLoadedLabel);
-      } catch (err) {
-        moBusy = false;
-        moStepPhase = 'ask_save';
-        $('moBtnSaveYes').disabled = false;
-        $('moBtnSaveNo').disabled = false;
-        logHTML(`ERROR al guardar: ${err.message || err}`, 'log-err');
-        renderCurrentMoStep();
-      }
+      setMoBar(100, `Listo (${moLoadedLabel}). Siguiente preset...`);
+      await advanceAfterSaveChoice(true, moLoadedLabel);
     };
 
     $('moBtnSaveNo').onclick = async () => {
       if (moBusy || moStepPhase !== 'ask_save') return;
       moBusy = true;
-      moStepPhase = 'saving';
       $('moBtnSaveYes').disabled = true;
       $('moBtnSaveNo').disabled = true;
       setMoBar(100, `Continuando sin guardar (${moLoadedLabel})`);
@@ -1830,12 +1760,12 @@
       // si no, un volcado tardío pisa los módulos y se guarda un preset vacío.
       const modalOpen = $('moStepModal')?.classList.contains('open') && moStepPhase !== 'done';
       if (modalOpen) {
-        // RX 43 = la pedalera confirmó un guardado hecho con sus propios botones
-        if (moStepPhase === 'ask_save' && !moBusy && opcode === 0x43) {
-          moBusy = true;
-          moStepPhase = 'saving';
-          setMoBar(100, `SAVE detectado en pedalera (${moLoadedLabel}) -> Siguiente preset`);
-          await advanceAfterSaveChoice(true, moLoadedLabel);
+        // RX 43 = la pedalera confirmó un guardado. Solo se muestra el aviso; avanzar lo decides tú con el botón.
+        if (moStepPhase === 'ask_save' && opcode === 0x43) {
+          const sl = data && data.length ? data[0] : '?';
+          $('moSavePromptTitle').textContent = `✔ La pedalera confirmó el guardado (slot #${sl}). Pulsa «Ya guardé · siguiente preset».`;
+          setMoBar(100, `Guardado confirmado por la pedalera (slot #${sl})`);
+          logHTML(`La pedalera confirmó un guardado (RX 43, slot #${sl}).`, 'log-ok');
         }
         return;
       }
@@ -1900,7 +1830,6 @@
           const opcode = fullFrame[4];
           const data = fullFrame.slice(5, 4 + len);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
-          notifyRxWaiters(opcode, data);
           await applyOpcodePayload(opcode, data);
         } else {
           logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
@@ -2005,7 +1934,14 @@
       await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset');
     };
 
-    $('btnSavePreset').onclick = async () => { await pushCurrentEditorToPedalSlot(currentSlot, true); };
+    $('btnSavePreset').onclick = async () => {
+      try {
+        await loadPresetBufferToSlot(currentSlot);
+        logHTML(`LISTO: el preset está cargado en #${currentSlot}. Ahora presiona SAVE en la pedalera para guardarlo.`, 'log-ok');
+      } catch (err) {
+        logHTML(`ERROR al enviar: ${err.message || err}`, 'log-err');
+      }
+    };
 
     $('rngInputLvl').oninput = async (e) => { const v = parseInt(e.target.value, 10); $('valInputLvl').textContent = v; await sendProtocolCommand(0xA4, [v & 0xFF, (v >> 8) & 0xFF], `Entrada ${v}`); };
     $('rngScreen').oninput = async (e) => { const v = parseInt(e.target.value, 10); $('valScreen').textContent = v; await sendProtocolCommand(0xA5, [v & 0xFF, (v >> 8) & 0xFF], `Brillo ${v}`); };
