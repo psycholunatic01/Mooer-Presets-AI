@@ -962,6 +962,7 @@
     let suppressLiveSync = false;
     let ignoreRxUntil = 0;
     let txChain = Promise.resolve();
+    let rxWaiters = [];
     let lastHandledSeq = 0;
 
     let moQueue = [];
@@ -1365,6 +1366,25 @@
       return p;
     }
 
+    // Espera una respuesta concreta de la pedalera (ej: RX 43 = guardado confirmado)
+    function waitForRx(opcode, matchFn, timeoutMs) {
+      return new Promise((resolve) => {
+        const w = { opcode, matchFn, resolve, timer: null };
+        w.timer = setTimeout(() => { rxWaiters = rxWaiters.filter(x => x !== w); resolve(null); }, timeoutMs);
+        rxWaiters.push(w);
+      });
+    }
+
+    function notifyRxWaiters(opcode, data) {
+      for (const w of rxWaiters.slice()) {
+        if (w.opcode === opcode && (!w.matchFn || w.matchFn(data))) {
+          clearTimeout(w.timer);
+          rxWaiters = rxWaiters.filter(x => x !== w);
+          w.resolve(data);
+        }
+      }
+    }
+
     function encodeSpecWord(spec, val) {
       if (spec.options) return Math.max(0, Math.min(spec.options.length - 1, Math.round(val)));
       if (spec.key === 'timeMs' || spec.key === 'timeBMs') return Math.round(val);
@@ -1618,16 +1638,26 @@
       if (!device?.opened) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
       try {
-        setMoBar(72, `1/2 SAVE en #${slot}...`);
-        await sendProtocolCommand(0xB4, [0x05, 0x00], `SAVE pulso 1 ${formatBankName(slot)}`, 500);
+        // Paso 1: abrir la vista SAVE en la pedalera (ella responde RX 34 05)
+        setMoBar(72, `1/2 Abriendo menú SAVE en #${slot}...`);
+        const viewAck = waitForRx(0x34, (d) => d[0] === 0x05, 3000);
+        await sendProtocolCommand(0xB4, [0x05, 0x00], `Vista SAVE ${formatBankName(slot)}`, 150);
+        const gotView = await viewAck;
+        if (!gotView) logHTML('AVISO: la pedalera no confirmó la vista SAVE (no llegó RX 34 05). Se intenta guardar igual.', 'log-err');
+        await sleep(400);
 
+        // Paso 2: reemplazar y guardar (la pedalera confirma con RX 43 + slot)
         const body = [slot & 0xFF];
         for (let i = 0; i < 14; i++) body.push(i < name.length ? name.charCodeAt(i) & 0x7F : 0);
         for (let i = 0; i < MODULES.length; i++) body.push(...buildModulePayload(i));
 
-        setMoBar(88, `2/2 SAVE confirmando "${name}" en #${slot}...`);
-        await sendProtocolCommand(0xC3, body, `SAVE pulso 2 #${slot} (${name})`, 800);
-        await sleep(600);
+        setMoBar(88, `2/2 Guardando "${name}" en #${slot}...`);
+        const savedAck = waitForRx(0x43, (d) => d[0] === (slot & 0xFF), 5000);
+        await sendProtocolCommand(0xC3, body, `Reemplazar y guardar #${slot} (${name})`, 100);
+        const gotSaved = await savedAck;
+        if (!gotSaved) throw new Error(`La pedalera NO confirmó el guardado de #${slot} (no llegó RX 43).`);
+        logHTML(`Pedalera confirmó el guardado de #${slot} (RX 43).`, 'log-ok');
+        await sleep(300);
       } finally {
         ignoreRxUntil = Date.now() + 1500;
         suppressLiveSync = false;
@@ -1796,11 +1826,17 @@
     async function applyOpcodePayload(opcode, data) {
       if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
-      if ($('moStepModal')?.classList.contains('open') && moStepPhase === 'ask_save' && !moBusy && opcode === 0x34) {
-        moBusy = true;
-        moStepPhase = 'saving';
-        setMoBar(100, `SAVE detectado en pedalera (${moLoadedLabel}) -> Siguiente preset`);
-        await advanceAfterSaveChoice(true, moLoadedLabel);
+      // Con la ventana de importar/guardar abierta NO se toca el editor con lo que llegue de la pedalera:
+      // si no, un volcado tardío pisa los módulos y se guarda un preset vacío.
+      const modalOpen = $('moStepModal')?.classList.contains('open') && moStepPhase !== 'done';
+      if (modalOpen) {
+        // RX 43 = la pedalera confirmó un guardado hecho con sus propios botones
+        if (moStepPhase === 'ask_save' && !moBusy && opcode === 0x43) {
+          moBusy = true;
+          moStepPhase = 'saving';
+          setMoBar(100, `SAVE detectado en pedalera (${moLoadedLabel}) -> Siguiente preset`);
+          await advanceAfterSaveChoice(true, moLoadedLabel);
+        }
         return;
       }
 
@@ -1864,6 +1900,7 @@
           const opcode = fullFrame[4];
           const data = fullFrame.slice(5, 4 + len);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
+          notifyRxWaiters(opcode, data);
           await applyOpcodePayload(opcode, data);
         } else {
           logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
