@@ -141,8 +141,8 @@
       gap: 7px;
       padding: 7px 14px;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(35, 23, 58, 0.95), rgba(14, 20, 36, 0.98));
-      border: 1.5px solid rgba(248, 250, 252, 0.55);
+      background: linear-gradient(135deg, rgba(126, 34, 206, 0.35), rgba(14, 20, 36, 0.98));
+      border: 1.5px solid rgba(192, 132, 252, 0.75);
       color: #f8fafc;
       font-size: 0.78rem;
       font-weight: 900;
@@ -154,17 +154,17 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #f8fafc;
-      box-shadow: 0 0 8px #f8fafc;
+      background: #c084fc;
+      box-shadow: 0 0 8px #c084fc;
     }
-    .ctrl-top-btn.ctrl-active {
-      border-color: #a3e635;
-      background: linear-gradient(135deg, rgba(77, 124, 15, 0.5), rgba(20, 30, 48, 0.98));
-      box-shadow: 0 0 18px rgba(163, 230, 53, 0.65);
+    .ctrl-top-btn.pulse-sent {
+      border-color: #e879f9;
+      background: linear-gradient(135deg, rgba(126, 34, 206, 0.65), rgba(30, 20, 56, 0.98));
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.75);
     }
-    .ctrl-top-btn.ctrl-active .ctrl-dot {
-      background: #a3e635;
-      box-shadow: 0 0 12px #a3e635;
+    .ctrl-top-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .ctrl-top-btn:hover:not(:disabled) {
       transform: translateY(-1px);
@@ -929,10 +929,10 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL en pedalera · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">CTRL · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL en la Mooer GE150 Max Li" disabled>
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Probar Pulso PC (B4 1F)" disabled>
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1005,7 +1005,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL abre el menú en la pedalera · Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · Botón CTRL asignado a Probar Pulso PC (B4 1F) · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1014,6 +1014,11 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
+
+    // Trama de Pulso PC (B4 1F) rellenada a 64 bytes con 0x00
+    const CAPTURED_FRAMES = {
+      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
+    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1275,7 +1280,6 @@
     let ignoreRxUntil = 0;
     let txChain = Promise.resolve();
     let rxWaiters = [];
-    let ctrlModeActive = false;
 
     const sysState = {
       inputDb: 0.0,
@@ -1337,6 +1341,35 @@
       const body = [len & 0xFF, (len >> 8) & 0xFF, ...payload];
       const crc = crc16Gsm(body);
       return [0xAA, 0x55, ...body, (crc >> 8) & 0xFF, crc & 0xFF];
+    }
+
+    function pad64Bytes(rawList) {
+      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
+      while (slice.length < 64) slice.push(0x00);
+      return slice;
+    }
+
+    async function sendRaw64Frame(rawBytes, label) {
+      if (!device || !device.opened) return;
+      const packet64 = pad64Bytes(rawBytes);
+      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
+      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
+      const report = new Uint8Array(64);
+      report[0] = 63;
+      report.set(packet64.slice(0, 63), 1);
+      await device.sendReport(reportId, report);
+      logHTML(`TX PULSO PC [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
+      await sleep(160);
+    }
+
+    async function triggerPulsePcFromCtrlButton() {
+      if (!device?.opened) return;
+      const btn = $('btnOpenCtrlMenu');
+      if (btn) {
+        btn.classList.add('pulse-sent');
+        setTimeout(() => btn.classList.remove('pulse-sent'), 900);
+      }
+      await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'CTRL -> PULSO PC B4 1F');
     }
 
     function formatBankName(slot1Based) {
@@ -1408,13 +1441,6 @@
         dots += `<span style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:${lit ? color : '#1e293b'};box-shadow:${lit ? `0 0 6px ${color}` : 'none'};"></span>`;
       }
       return dots;
-    }
-
-    function renderCtrlButtonUI() {
-      const btn = $('btnOpenCtrlMenu');
-      if (!btn) return;
-      btn.disabled = !device?.opened;
-      btn.classList.toggle('ctrl-active', Boolean(device?.opened && ctrlModeActive));
     }
 
     function formatGlobalEqVal(spec, val) {
@@ -1886,12 +1912,11 @@
     function setConnectedUI(connected) {
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
-       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset'].forEach(id => $(id).disabled = !connected);
+       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset', 'btnOpenCtrlMenu'].forEach(id => $(id).disabled = !connected);
       $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
         popoverOpen = false;
-        ctrlModeActive = false;
         rxBuffer = [];
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
@@ -1900,7 +1925,6 @@
       renderChain();
       renderMiniEditor();
       renderSystemMenuUI();
-      renderCtrlButtonUI();
       emitConnectionState();
     }
 
@@ -2297,18 +2321,6 @@
     }
 
     async function applyOpcodePayload(opcode, data) {
-      if (opcode === 0x34 && Array.isArray(data) && data.length >= 1) {
-        if (data[0] === 0x1F) {
-          ctrlModeActive = true;
-          renderCtrlButtonUI();
-          logHTML('PEDALERA EN MODO CTRL (RX 34 1F)', 'log-ok');
-        } else if (data[0] === 0x05) {
-          ctrlModeActive = false;
-          renderCtrlButtonUI();
-          logHTML('PEDALERA SALIÓ DEL MODO CTRL (RX 34 05)', 'log-sys');
-        }
-      }
-
       if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
       if (opcode === 0x16 && data.length > 0) {
@@ -2447,13 +2459,8 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Botón CTRL: envía la trama para abrir el modo CTRL en la Mooer GE150 Max Li (no en el programa)
-    $('btnOpenCtrlMenu').onclick = async () => {
-      if (!device?.opened) return;
-      ctrlModeActive = true;
-      renderCtrlButtonUI();
-      await sendProtocolCommand(0x34, [0x1F], 'CTRL ENTRAR (34 1F)');
-    };
+    // Botón CTRL -> ejecuta directamente Probar Pulso PC (B4 1F)
+    $('btnOpenCtrlMenu').onclick = triggerPulsePcFromCtrlButton;
 
     $('btnOpenSysMenu').onclick = () => {
       $('btnOpenSysMenu').classList.add('glow-active');
@@ -2511,7 +2518,7 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · CTRL abre el menú en la pedalera · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML('MooeRig Studio V2 · Botón CTRL asignado a Probar Pulso PC (B4 1F) · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -2582,7 +2589,6 @@
     renderChain();
     renderMiniEditor();
     renderSystemMenuUI();
-    renderCtrlButtonUI();
     restartTapBlink();
     emitConnectionState();
     setInterval(emitConnectionState, 1200);
