@@ -900,7 +900,7 @@
       <div class="ctrl-footer-actions">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlClearAll" type="button" class="ctrl-pill-btn">Limpiar todo</button>
-          <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">CTRL</button>
+          <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">Activar / Desactivar</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlSendNow" type="button" class="btn-save" disabled>Enviar mapa CTRL (0x2A)</button>
@@ -1611,8 +1611,21 @@
         setTimeout(() => topBtn.classList.remove('pulse-sent'), 900);
       }
       renderCtrlMenuUI();
-      if (device?.opened) {
-        await sendCtrlMapFrame('Botón CTRL barra -> Envío mapa 0x2A');
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
+
+      if (assignedIndices.length > 0 && device?.opened) {
+        const summary = [];
+        for (const idx of assignedIndices) {
+          const mod = MODULES[idx];
+          const nextVal = !modStates[idx].enabled;
+          setModuleEnabledLive(idx, nextVal, 'CTRL Barra');
+          summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
+        }
+        await sendCtrlMapFrame('Botón CTRL barra -> Sync 0x2A');
+        logHTML(`CTRL BARRA &rarr; ${summary.join(' · ')}`, 'log-ok');
       } else {
         $('ctrlMenuModal').classList.add('open');
       }
@@ -2719,11 +2732,31 @@
     // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
     $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
 
-    // Botón dentro del menú CTRL (reemplazando al botón anterior): abre/actualiza el menú CTRL
-    $('btnCtrlActionSwap').onclick = () => {
-      renderCtrlMenuUI();
-      $('ctrlMenuModal').classList.add('open');
-      logHTML('CTRL menú activo: selecciona bloques y envía con "Enviar mapa CTRL (0x2A)".', 'log-ok');
+    // Botón dentro del menú CTRL: alterna (activa/desactiva) en la cadena y pedalera los bloques asignados a CTRL
+    $('btnCtrlActionSwap').onclick = async () => {
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
+
+      if (!assignedIndices.length) {
+        logHTML('CTRL: no hay bloques asignados para activar/desactivar. Marca al menos uno en el mapa 0x2A.', 'log-err');
+        return;
+      }
+
+      const summary = [];
+      for (const idx of assignedIndices) {
+        const mod = MODULES[idx];
+        const nextVal = !modStates[idx].enabled;
+        setModuleEnabledLive(idx, nextVal, 'CTRL Toggle');
+        summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+        if (device?.opened) {
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
+        }
+      }
+      if (device?.opened) {
+        await sendCtrlMapFrame('CTRL estado actualizado');
+      }
+      logHTML(`CTRL ACT/DESACT &rarr; ${summary.join(' · ')}`, 'log-ok');
     };
 
     $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
