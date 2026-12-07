@@ -1,3 +1,4 @@
+import datetime as _dt
 import io
 import json
 import math
@@ -9,7 +10,7 @@ import wave
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="MoooRig AI - Ge 150 Max Li", layout="wide")
+st.set_page_config(page_title="MooeRig AI - GE150 Max Li", layout="wide")
 
 st.markdown("""
 <style>
@@ -168,7 +169,7 @@ div[data-testid="stSlider"] [role="slider"] {
     border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: 10px;
     padding: 8px 12px;
-    margin-top: 4px;
+    margin-top: -6px;
     margin-bottom: 10px;
     font-size: 0.8rem;
 }
@@ -194,43 +195,12 @@ div[data-testid="stSlider"] [role="slider"] {
     border: 1px solid rgba(248, 113, 113, 0.45);
     color: #fca5a5;
 }
-.level-pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-family: monospace;
-    font-size: 0.74rem;
-    font-weight: 800;
-    background: rgba(56, 189, 248, 0.14);
-    color: #7dd3fc;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-}
 </style>
 """, unsafe_allow_html=True)
 
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 MAX_BANK_PRESETS = 4
-
-# Nivel base de salida percibida por estilo antes de ecualizar (0-100)
-ROLE_BASE_OUTPUT_SCORE = {
-    "acoustic": 54.0,
-    "clean": 56.0,
-    "ambient": 57.0,
-    "jazz": 58.0,
-    "reggae": 59.0,
-    "country": 60.0,
-    "surf": 60.0,
-    "funk": 62.0,
-    "neosoul": 62.0,
-    "blues": 66.0,
-    "crunch": 70.0,
-    "fusion": 73.0,
-    "lead": 75.0,
-    "heavy": 78.0,
-    "djent": 80.0,
-    "doom": 79.0,
-}
 
 RANDOM_CATALOG = [
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
@@ -265,7 +235,6 @@ if "placeholder_idx" not in st.session_state:
     st.session_state["placeholder_idx"] = random.randint(0, len(DYNAMIC_PLACEHOLDERS) - 1)
 else:
     st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
-
 
 STUDIO_FILENAME = "mooerig_studio.html"
 
@@ -856,69 +825,8 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
     return "crunch"
 
 
-def infer_role_from_preset_object(preset: dict) -> str:
-    """Identifica automáticamente el rol de salida de un preset al recibirlo/enviarlo."""
-    explicit_role = str(preset.get("role") or "").strip().lower()
-    if explicit_role in ROLE_BASE_OUTPUT_SCORE:
-        return explicit_role
-
-    name_l = str(preset.get("name") or "").lower()
-    if any(k in name_l for k in ["djent", "periphery", "meshuggah"]):
-        return "djent"
-    if any(k in name_l for k in ["doom", "stoner"]):
-        return "doom"
-    if any(k in name_l for k in ["metal", "thrash", "a7x", "5150", "grunge"]):
-        return "heavy"
-    if any(k in name_l for k in ["lead", "shred", "vai", "satriani"]):
-        return "lead"
-    if any(k in name_l for k in ["fusion", "govan"]):
-        return "fusion"
-    if any(k in name_l for k in ["acoustic", "flamenco"]):
-        return "acoustic"
-    if any(k in name_l for k in ["jazz"]):
-        return "jazz"
-    if any(k in name_l for k in ["funk"]):
-        return "funk"
-    if any(k in name_l for k in ["neosoul", "r&b"]):
-        return "neosoul"
-    if any(k in name_l for k in ["blues", "mayer", "srv"]):
-        return "blues"
-    if any(k in name_l for k in ["clean", "soda", "cerati"]):
-        return "clean"
-    if any(k in name_l for k in ["ambient", "floyd"]):
-        return "ambient"
-
-    mods = preset.get("modules") or []
-    ds_on = len(mods) > 1 and bool(mods[1].get("enabled"))
-    amp_gain = 40
-    if len(mods) > 2 and isinstance(mods[2].get("values"), list) and len(mods[2]["values"]) > 0:
-        amp_gain = mods[2]["values"][0]
-    if ds_on and amp_gain >= 68:
-        return "heavy"
-    if amp_gain <= 36:
-        return "clean"
-    return "crunch"
-
-
-def estimate_preset_output_score(preset: dict) -> float:
-    """Estima la salida relativa (0-100) del preset según su rol y parámetros de AMP/DS/FX/EQ."""
-    role = infer_role_from_preset_object(preset)
-    base = ROLE_BASE_OUTPUT_SCORE.get(role, 68.0)
-    mods = preset.get("modules") or []
-    adj = 0.0
-
-    if len(mods) > 1 and mods[1].get("enabled") and isinstance(mods[1].get("values"), list) and len(mods[1]["values"]) > 0:
-        adj += (float(mods[1]["values"][0]) - 50.0) * 0.14
-    if len(mods) > 2 and isinstance(mods[2].get("values"), list) and len(mods[2]["values"]) > 5:
-        adj += (float(mods[2]["values"][5]) - 64.0) * 0.45
-    if len(mods) > 5 and mods[5].get("enabled") and isinstance(mods[5].get("values"), list) and len(mods[5]["values"]) > 5:
-        adj += (float(mods[5]["values"][5]) - 52.0) * 0.35
-
-    return round(max(20.0, min(98.0, base + adj)), 1)
-
-
 def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> list:
-    """Ajuste exacto de sonidista según el tipo de pastilla declarado."""
+    """Ajuste de sonidista según el tipo de pastilla declarado."""
     g = (guitar_info or "").lower()
     if not g.strip():
         return modules
@@ -1020,7 +928,7 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
             artist_tag = label_str
             break
     if not artist_tag:
-        artist_tag = meaningful[0].upper() if meaningful else "CUSTOM"
+        artist_tag = meaningful[0].upper() if meaningful else "MOOERIG"
 
     candidate = f"{artist_tag} {style_tag}".strip()
     if len(candidate) > 14:
@@ -1029,7 +937,7 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
     return candidate[:14]
 
 
-def apply_volume_balance(modules: list, role: str, target_balance: int, measured_db, uniform_bank: bool = False, target_score: float = 68.0):
+def apply_volume_balance(modules: list, role: str, target_balance: int, measured_db):
     delta = target_balance / 2.0
     audio_offset = 0.0
     if measured_db is not None and measured_db > -80.0:
@@ -1038,12 +946,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
 
     quiet_roles = {"clean", "acoustic", "ambient", "jazz", "funk", "neosoul", "reggae", "country", "surf"}
     loud_roles = {"heavy", "djent", "doom", "lead", "fusion"}
-
-    if uniform_bank:
-        base_score = ROLE_BASE_OUTPUT_SCORE.get(role, 68.0)
-        uniform_shift = (target_score - base_score) * 0.65
-    else:
-        uniform_shift = 0.0
 
     balanced = []
     for i, item in enumerate(modules):
@@ -1055,28 +957,24 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
             if i == 0:
                 enabled = True
                 if len(vals) >= 4:
-                    vals[3] = clamp_val(vals[3] + 10 + delta * 0.45 + max(0.0, uniform_shift) * 0.35 + audio_offset * 0.3)
+                    vals[3] = clamp_val(vals[3] + 10 + delta * 0.45 + audio_offset * 0.3)
             elif i == 2 and len(vals) >= 6:
-                vals[5] = clamp_val(vals[5] + 16 + delta + uniform_shift + audio_offset)
-            elif i == 5 and enabled and len(vals) >= 6 and uniform_bank:
-                vals[5] = clamp_val(vals[5] + max(-8.0, min(14.0, uniform_shift * 0.45)))
+                vals[5] = clamp_val(vals[5] + 16 + delta + audio_offset)
             elif i == 7 and len(vals) >= 1:
-                vals[0] = clamp_val(min(vals[0], 32) - delta * 0.2)
+                vals[0] = clamp_val(min(vals[0], 34) - delta * 0.2)
             elif i == 8 and len(vals) >= 2:
-                vals[1] = clamp_val(min(vals[1], 34) - delta * 0.2)
+                vals[1] = clamp_val(min(vals[1], 36) - delta * 0.2)
 
         elif role in loud_roles:
             if i == 1 and len(vals) >= 1:
-                vals[0] = clamp_val(vals[0] - 6 - delta * 0.4 - max(0.0, -uniform_shift) * 0.3 - audio_offset * 0.3)
+                vals[0] = clamp_val(vals[0] - 6 - delta * 0.4 - audio_offset * 0.3)
             elif i == 2 and len(vals) >= 6:
                 lead_boost = 4 if role in ("lead", "fusion") else 0
-                vals[5] = clamp_val(vals[5] - 6 + lead_boost - delta * 0.6 + uniform_shift - audio_offset * 0.5)
-            elif i == 5 and enabled and len(vals) >= 6 and uniform_bank:
-                vals[5] = clamp_val(vals[5] + max(-12.0, min(8.0, uniform_shift * 0.4)))
+                vals[5] = clamp_val(vals[5] - 6 + lead_boost - delta * 0.6 - audio_offset * 0.5)
 
         else:
             if i == 2 and len(vals) >= 6:
-                vals[5] = clamp_val(vals[5] + 5 + delta * 0.5 + uniform_shift + audio_offset * 0.5)
+                vals[5] = clamp_val(vals[5] + 5 + delta * 0.5 + audio_offset * 0.5)
 
         balanced.append({
             "enabled": enabled,
@@ -1085,76 +983,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         })
 
     return balanced
-
-
-def equalize_presets_for_export(presets: list, uniform_bank: bool = True, target_balance: int = 16, measured_db=None) -> list:
-    """Identifica automáticamente el rol de cada preset y regula la salida del banco antes de enviar/importar."""
-    if not presets:
-        return []
-
-    enriched = []
-    for p in presets[:MAX_BANK_PRESETS]:
-        item = {
-            "slot": int(p.get("slot", 1)),
-            "bank": str(p.get("bank", "1A")),
-            "name": str(p.get("name", "PRESET"))[:14],
-            "role": infer_role_from_preset_object(p),
-            "measured_db": p.get("measured_db", measured_db),
-            "guitar": str(p.get("guitar", "")),
-            "modules": [
-                {
-                    "enabled": bool(m.get("enabled", False)),
-                    "model": int(m.get("model", 0)),
-                    "values": list(m.get("values", [])),
-                }
-                for m in (p.get("modules") or [])
-            ],
-        }
-        enriched.append(item)
-
-    if not uniform_bank:
-        for item in enriched:
-            item["modules"] = apply_volume_balance(
-                item["modules"],
-                item["role"],
-                target_balance,
-                item["measured_db"],
-                uniform_bank=False,
-            )
-            item["output_score"] = estimate_preset_output_score(item)
-            item["level_tag"] = f"Rol {item['role'].upper()} · Nivel {item['output_score']}"
-        return enriched
-
-    # En modo banco parejo, llevamos clean/acústica/jazz/funk y distorsión/djent/lead a un objetivo común
-    target_common_score = round(66.0 + (target_balance / 30.0) * 6.0, 1)
-    target_common_score = max(58.0, min(76.0, target_common_score))
-
-    for item in enriched:
-        role = item["role"]
-        item["modules"] = apply_volume_balance(
-            item["modules"],
-            role,
-            target_balance,
-            item["measured_db"],
-            uniform_bank=True,
-            target_score=target_common_score,
-        )
-        # Ajuste fino según la diferencia entre el score estimado del preset y el objetivo común
-        current_score = estimate_preset_output_score(item)
-        diff = target_common_score - current_score
-        mods = item["modules"]
-        if len(mods) > 2 and len(mods[2].get("values", [])) >= 6:
-            mods[2]["values"][5] = clamp_val(mods[2]["values"][5] + diff * 0.75, 25, 95)
-        if len(mods) > 1 and mods[1].get("enabled") and len(mods[1].get("values", [])) >= 1 and diff < -3:
-            mods[1]["values"][0] = clamp_val(mods[1]["values"][0] + diff * 0.45, 25, 90)
-        if len(mods) > 0 and mods[0].get("enabled") and len(mods[0].get("values", [])) >= 4 and diff > 3:
-            mods[0]["values"][3] = clamp_val(mods[0]["values"][3] + diff * 0.45, 30, 92)
-
-        final_score = estimate_preset_output_score(item)
-        item["output_score"] = final_score
-        item["level_tag"] = f"Parejo ({final_score}/{target_common_score}) · {role.upper()}"
-
-    return enriched
 
 
 def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None) -> list:
@@ -1189,7 +1017,6 @@ def build_preset_payload(
     role: str,
     target_balance: int = 16,
     measured_db=None,
-    uniform_bank: bool = True,
 ):
     presets_by_role = {
         "acoustic": [
@@ -1373,35 +1200,22 @@ def build_preset_payload(
         ]
 
     pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role)
+    balanced_modules = apply_volume_balance(pickup_adjusted, role, target_balance, measured_db)
     bank_num = ((slot - 1) // 4) + 1
     ch_let = CHANNELS[(slot - 1) % 4]
 
-    raw_preset = {
+    return {
         "slot": slot,
         "bank": f"{bank_num}{ch_let}",
         "name": preset_name[:14],
         "role": role,
         "measured_db": measured_db,
         "guitar": guitar_info.strip(),
-        "modules": pickup_adjusted,
+        "modules": balanced_modules,
     }
-    return equalize_presets_for_export(
-        [raw_preset],
-        uniform_bank=uniform_bank,
-        target_balance=target_balance,
-        measured_db=measured_db,
-    )[0]
 
 
-def run_generation(
-    prompt_text: str,
-    qty_choice: str,
-    guitar_text: str,
-    balance_val: int,
-    measured_db,
-    uniform_bank: bool = True,
-    is_random: bool = False,
-):
+def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_val: int, measured_db, is_random: bool = False):
     generated_list = []
 
     if qty_choice.startswith("4"):
@@ -1418,7 +1232,6 @@ def run_generation(
                     role=role_code,
                     target_balance=balance_val,
                     measured_db=measured_db,
-                    uniform_bank=uniform_bank,
                 )
             )
     else:
@@ -1441,41 +1254,24 @@ def run_generation(
                     role=role_use,
                     target_balance=balance_val,
                     measured_db=measured_db,
-                    uniform_bank=uniform_bank,
                 )
             )
 
-    st.session_state["generated_presets"] = equalize_presets_for_export(
-        generated_list[:MAX_BANK_PRESETS],
-        uniform_bank=uniform_bank,
-        target_balance=balance_val,
-        measured_db=measured_db,
-    )
+    st.session_state["generated_presets"] = generated_list[:MAX_BANK_PRESETS]
+    st.session_state["gen_batch_id"] = st.session_state.get("gen_batch_id", 0) + 1
 
 
-def send_bank_export_without_refresh(
-    presets_to_send: list,
-    bank_num: int,
-    channel_letter: str = None,
-    uniform_bank: bool = True,
-    target_balance: int = 16,
-    measured_db=None,
-):
-    """Regula automáticamente la salida del banco/preset antes de enviarlo y exportarlo sin refrescar."""
-    regulated_presets = equalize_presets_for_export(
-        presets_to_send[:MAX_BANK_PRESETS],
-        uniform_bank=uniform_bank,
-        target_balance=target_balance,
-        measured_db=measured_db,
-    )
+def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
+    """Envía los presets al MooeRig Studio V2 sin refrescar la página."""
+    limited = presets_to_send[:MAX_BANK_PRESETS]
     b = max(1, min(50, int(bank_num)))
     start_slot = (b - 1) * 4 + 1
 
-    if len(regulated_presets) == 4:
+    if len(limited) == 4:
         mode = "bank"
         target_val = b
         mapped_presets = []
-        for idx, p in enumerate(regulated_presets):
+        for idx, p in enumerate(limited):
             item = dict(p)
             item["slot"] = start_slot + idx
             item["bank"] = f"{b}{CHANNELS[idx]}"
@@ -1485,7 +1281,7 @@ def send_bank_export_without_refresh(
         dest_slot = bank_channel_to_slot(b, ch)
         mode = "single"
         target_val = dest_slot
-        item = dict(regulated_presets[0])
+        item = dict(limited[0])
         item["slot"] = dest_slot
         item["bank"] = f"{b}{ch}"
         mapped_presets = [item]
@@ -1497,7 +1293,6 @@ def send_bank_export_without_refresh(
         "mode": mode,
         "bank": b,
         "target": target_val,
-        "uniformOutput": bool(uniform_bank),
         "presets": mapped_presets,
     }
     raw_json = json.dumps(payload)
@@ -1530,13 +1325,13 @@ def send_bank_export_without_refresh(
 
 render_hid_sync_bridge()
 
-st.markdown('<div class="hero-title">MoooRig AI - Ge 150 Max Li</div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-title">MooeRig AI - GE150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Detección automática de rol y nivel parejo antes de importar</div>',
+    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Exportación directa a GE150 Max Li sin refrescar</div>',
     unsafe_allow_html=True,
 )
 
-tab1, tab2 = st.tabs(["1. IA de Presets & Audio", "2. Mooerig Studio V2 (WebHID)"])
+tab1, tab2 = st.tabs(["1. IA de Presets & Audio", "2. MooeRig Studio V2 (WebHID)"])
 
 with tab1:
     lava_title("Búsqueda y configuración del tono")
@@ -1570,11 +1365,6 @@ with tab1:
             "Guitarra / pastillas (opcional)",
             placeholder="Ej: Humbucker / hot rail con coil-split",
         )
-        uniform_bank_val = st.checkbox(
-            "Igualar salida de todo el banco (mismo volumen entre Clean, Distorsión y Djent)",
-            value=True,
-            help="Detecta automáticamente el estilo de cada preset al generarlo o enviarlo y equilibra limpios, crunch, lead, metal y djent para que suenen parejos.",
-        )
     with b_col:
         balance_val = st.slider(
             "Compensación Clean / Acústica / Jazz vs. Distorsión",
@@ -1583,10 +1373,7 @@ with tab1:
             value=16,
             help="Equilibra la salida de limpios, acústicas, jazz y funk frente a distorsiones y djent.",
         )
-        if uniform_bank_val:
-            comp_label = "Salida parejo automática activada por estilo antes de exportar"
-            comp_color = "#4ade80"
-        elif balance_val >= 15:
+        if balance_val >= 15:
             comp_label = "Impulso alto para Clean / Acústica / Jazz + control de picos"
             comp_color = "#38bdf8"
         elif balance_val >= 0:
@@ -1614,7 +1401,7 @@ with tab1:
         up_audio = st.file_uploader(
             "Subir audio desde documentos",
             type=["wav", "mp3", "ogg", "m4a", "flac", "aac"],
-            help="200MB per file · WAV, MP3, OGG, M4A, FLAC, AAC",
+            help="200MB por archivo · WAV, MP3, OGG, M4A, FLAC, AAC",
         )
 
     measured_db = None
@@ -1630,53 +1417,25 @@ with tab1:
     if dice_clicked:
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
         if qty_val.startswith("4"):
-            run_generation(
-                rand_prompt,
-                qty_val,
-                guitar_val,
-                balance_val,
-                measured_db,
-                uniform_bank=uniform_bank_val,
-                is_random=True,
-            )
+            run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
         else:
             p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
             st.session_state["generated_presets"] = [
-                build_preset_payload(
-                    rand_prompt,
-                    guitar_val,
-                    1,
-                    p_name,
-                    role=rand_role,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
-                    uniform_bank=uniform_bank_val,
-                )
+                build_preset_payload(rand_prompt, guitar_val, 1, p_name, role=rand_role, target_balance=balance_val, measured_db=measured_db)
             ]
+            st.session_state["gen_batch_id"] = st.session_state.get("gen_batch_id", 0) + 1
         st.toast(f"🎲 Aleatorio: {rand_prompt}")
 
     if st.button("Generar preset", type="primary"):
         effective_prompt = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
-        run_generation(
-            effective_prompt,
-            qty_val,
-            guitar_val,
-            balance_val,
-            measured_db,
-            uniform_bank=uniform_bank_val,
-            is_random=False,
-        )
+        run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
 
     if "generated_presets" in st.session_state:
         lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
-        presets = equalize_presets_for_export(
-            st.session_state["generated_presets"][:MAX_BANK_PRESETS],
-            uniform_bank=uniform_bank_val,
-            target_balance=balance_val,
-            measured_db=measured_db,
-        )
-        resumen_items = [f"{p['bank']} ({p['name']} · {p['role'].upper()})" for p in presets]
-        st.success(f"Generado y regulado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
+        presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
+        batch_id = st.session_state.get("gen_batch_id", 0)
+        resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
+        st.success(f"Generado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
 
         st.markdown(
             """
@@ -1725,25 +1484,13 @@ with tab1:
             if st.button(
                 btn_label,
                 type="primary",
-                help="Regula la salida del banco y envía a la pedalera si está conectada por WebHID.",
+                help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
                 use_container_width=True,
             ):
-                send_bank_export_without_refresh(
-                    presets,
-                    selected_bank,
-                    chosen_channel,
-                    uniform_bank=uniform_bank_val,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
-                )
+                send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
 
-        for p in presets:
-            lvl_text = p.get("level_tag") or f"Rol {p['role'].upper()} · Nivel {estimate_preset_output_score(p)}"
-            st.markdown(
-                f"**Canal {p['bank']} — `{p['name']}`** · Estilo detectado: `{p['role']}` "
-                f"<span class='level-pill'>{lvl_text}</span>",
-                unsafe_allow_html=True,
-            )
+        for idx_p, p in enumerate(presets):
+            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
                 m = p["modules"][i]
@@ -1755,14 +1502,13 @@ with tab1:
                 data=json.dumps(p, indent=2),
                 file_name=f"ge150_max_li_{p['bank']}_{p['name'].lower().replace(' ', '_')}.json",
                 mime="application/json",
-                key=f"dl_{p['slot']}_{p['name']}_{random.randint(1000, 9999)}",
+                key=f"dl_{batch_id}_{idx_p}_{p['slot']}_{p['name']}",
             )
 
 with tab2:
-    lava_title("Mooerig Studio V2 — Editor Completo y WebHID")
+    lava_title("MooeRig Studio V2 — Editor Completo y WebHID")
     studio_html = load_studio_html()
     if studio_html:
-        import datetime as _dt
         _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), STUDIO_FILENAME)
         st.caption(f"Archivo cargado: {STUDIO_FILENAME} · modificado {_dt.datetime.fromtimestamp(os.path.getmtime(_p)):%Y-%m-%d %H:%M:%S}")
         components.html(studio_html, height=1120, scrolling=True)
