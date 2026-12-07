@@ -59,6 +59,13 @@
       82%  { opacity: 0.74; transform: translate3d(-2%, 1%, 0) scale(1.06); filter: blur(60px) hue-rotate(310deg); }
       100% { opacity: 0.12; transform: translate3d(-2%, -2%, 0) scale(0.94); filter: blur(60px) hue-rotate(360deg); }
     }
+    @keyframes gearRainbowPulse {
+      0%   { box-shadow: 0 0 14px rgba(56, 189, 248, 0.75), 0 0 26px rgba(192, 132, 252, 0.45); border-color: #38bdf8; }
+      33%  { box-shadow: 0 0 16px rgba(163, 230, 53, 0.8), 0 0 28px rgba(45, 212, 191, 0.5); border-color: #a3e635; }
+      66%  { box-shadow: 0 0 16px rgba(192, 132, 252, 0.8), 0 0 28px rgba(251, 146, 60, 0.5); border-color: #c084fc; }
+      100% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.75), 0 0 26px rgba(192, 132, 252, 0.45); border-color: #38bdf8; }
+    }
+
     .app-shell {
       position: relative;
       z-index: 1;
@@ -81,6 +88,7 @@
       backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
+    .top-bar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand-title { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.02em; }
     .v2-badge {
@@ -96,7 +104,306 @@
     .brand-sub { margin: 3px 0 0; font-size: 0.82rem; color: #94a3b8; }
     .status-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.25); }
     .status-pill.connected { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.3); }
+
+    .sys-gear-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(20, 30, 50, 0.95), rgba(10, 15, 28, 0.98));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      color: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .sys-gear-btn svg {
+      width: 17px;
+      height: 17px;
+      transition: transform 0.35s ease;
+    }
+    .sys-gear-btn:hover,
+    .sys-gear-btn.glow-active {
+      transform: translateY(-1px) scale(1.03);
+      animation: gearRainbowPulse 3.2s linear infinite;
+    }
+    .sys-gear-btn:hover svg,
+    .sys-gear-btn.glow-active svg {
+      transform: rotate(95deg);
+    }
+
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Modal SYSTEM estilo MooeRig con neones */
+    .sys-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 15, 0.86);
+      backdrop-filter: blur(10px);
+    }
+    .sys-modal-backdrop.open { display: flex; }
+    .sys-modal-card {
+      width: 100%;
+      max-width: 900px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(192, 132, 252, 0.14), transparent 38%),
+        linear-gradient(180deg, #111a2e 0%, #060912 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      border-radius: 18px;
+      padding: 18px 20px 22px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 32px rgba(56, 189, 248, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sys-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 10px;
+    }
+    .sys-modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+    }
+    .sys-close-btn {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 4px 11px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .sys-top-faders {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .sys-fader-card {
+      background: rgba(9, 14, 26, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .sys-fader-title {
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      color: #e2e8f0;
+    }
+    .sys-fader-stage {
+      position: relative;
+      width: 56px;
+      height: 150px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .sys-fader-track {
+      position: relative;
+      width: 10px;
+      height: 138px;
+      border-radius: 999px;
+      background: #050811;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+    .sys-fader-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(180deg, #a3e635 0%, #2dd4bf 55%, #38bdf8 100%);
+      box-shadow: 0 0 14px var(--bar-glow, #a3e635);
+      transition: height 0.08s ease;
+    }
+    .sys-fader-thumb {
+      position: absolute;
+      left: 50%;
+      width: 28px;
+      height: 12px;
+      transform: translate(-50%, 50%);
+      border-radius: 4px;
+      background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+      border: 1.5px solid #f8fafc;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+    .sys-vrange {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ns-resize;
+      writing-mode: vertical-lr;
+      direction: rtl;
+    }
+    .sys-stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .sys-step-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sys-step-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    .sys-sub-note {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-family: monospace;
+      text-align: center;
+    }
+
+    .sys-block {
+      background: rgba(9, 14, 26, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sys-row-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .sys-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+    .sys-toggle-pill input { display: none; }
+    .sys-switch-track {
+      position: relative;
+      width: 44px;
+      height: 22px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .sys-switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f8fafc;
+      transition: transform 0.18s ease;
+    }
+    .sys-toggle-pill input:checked + .sys-switch-track {
+      background: linear-gradient(90deg, #22c55e, #a3e635);
+      border-color: #bef264;
+      box-shadow: 0 0 12px rgba(163, 230, 53, 0.65);
+    }
+    .sys-toggle-pill input:checked + .sys-switch-track::after {
+      transform: translateX(22px);
+    }
+    .sys-route-banner {
+      font-size: 0.74rem;
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: monospace;
+    }
+    .sys-eq-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .sys-knob-card {
+      background: linear-gradient(180deg, #131d32 0%, #0b111e 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+    .sys-knob-title {
+      font-size: 0.68rem;
+      font-weight: 900;
+      color: #cbd5e1;
+      letter-spacing: 0.04em;
+    }
+    .sys-knob-step-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+    .sys-backup-btn {
+      padding: 9px 18px;
+      border-radius: 9px;
+      font-weight: 900;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.22));
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+    .sys-backup-btn:hover:not(:disabled) {
+      box-shadow: 0 0 20px rgba(192, 132, 252, 0.65);
+      border-color: #c084fc;
+    }
 
     .mo-modal-backdrop {
       position: fixed;
@@ -163,66 +470,24 @@
     }
     .mo-btn-save-step:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
-    .mo-preset-queue {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .mo-queue-pill {
-      border-radius: 10px;
-      padding: 8px;
-      background: #0b111e;
-      border: 1px solid #26344d;
-      font-size: 0.75rem;
-    }
-    .mo-queue-pill.active {
-      border-color: #38bdf8;
-      background: rgba(14, 165, 233, 0.18);
-    }
-    .mo-queue-pill.done {
-      border-color: #22c55e;
-      background: rgba(34, 197, 94, 0.15);
-    }
-    .mo-queue-pill.locked {
-      opacity: 0.45;
-      border-style: dashed;
-    }
+    .mo-preset-queue { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .mo-queue-pill { border-radius: 10px; padding: 8px; background: #0b111e; border: 1px solid #26344d; font-size: 0.75rem; }
+    .mo-queue-pill.active { border-color: #38bdf8; background: rgba(14, 165, 233, 0.18); }
+    .mo-queue-pill.done { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); }
+    .mo-queue-pill.locked { opacity: 0.45; border-style: dashed; }
 
-    .mo-confirm-box {
-      background: #050811;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 12px;
-      padding: 14px;
-    }
+    .mo-confirm-box { background: #050811; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; padding: 14px; }
     .mo-confirm-title { font-size: 1.04rem; font-weight: 900; color: #7dd3fc; }
     .mo-confirm-question { font-size: 0.98rem; font-weight: 800; color: #ffffff; margin-top: 6px; }
     .mo-confirm-detail { font-size: 0.78rem; color: #cbd5e1; margin-top: 6px; font-family: monospace; }
 
-    .mo-footswitches-board {
-      background: linear-gradient(180deg, #16181f 0%, #090b0f 100%);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 14px;
-      padding: 14px 12px;
-    }
-    .mo-footswitches-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
+    .mo-footswitches-board { background: linear-gradient(180deg, #16181f 0%, #090b0f 100%); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 14px; padding: 14px 12px; }
+    .mo-footswitches-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .mo-sw-btn {
       --sw-glow: #38bdf8;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      padding: 12px 6px;
-      border-radius: 12px;
-      background: #0e131f;
-      border: 2px solid #2b3850;
-      color: #e2e8f0;
-      cursor: pointer;
-      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 6px; border-radius: 12px; background: #0e131f; border: 2px solid #2b3850;
+      color: #e2e8f0; cursor: pointer; transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .mo-sw-btn[data-sw="A"] { --sw-glow: #fb923c; }
     .mo-sw-btn[data-sw="B"] { --sw-glow: #38bdf8; }
@@ -230,85 +495,25 @@
     .mo-sw-btn[data-sw="D"] { --sw-glow: #4ade80; }
 
     .mo-sw-ring {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
+      width: 44px; height: 44px; border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #475569 0%, #0f172a 78%);
-      border: 3px solid #334155;
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 0.95rem;
-      color: #f8fafc;
+      border: 3px solid #334155; display: grid; place-items: center; font-weight: 900; font-size: 0.95rem; color: #f8fafc;
     }
-    .mo-sw-btn.selected .mo-sw-ring {
-      border-color: var(--sw-glow);
-      box-shadow: 0 0 18px var(--sw-glow), inset 0 0 10px var(--sw-glow);
-    }
-    .mo-sw-btn.selected {
-      border-color: var(--sw-glow);
-      background: color-mix(in srgb, var(--sw-glow) 18%, #0e131f);
-      transform: translateY(-2px);
-    }
-    .mo-sw-btn.done-sw {
-      border-color: #22c55e;
-      background: rgba(34, 197, 94, 0.14);
-    }
-    .mo-sw-btn.locked-sw {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
+    .mo-sw-btn.selected .mo-sw-ring { border-color: var(--sw-glow); box-shadow: 0 0 18px var(--sw-glow), inset 0 0 10px var(--sw-glow); }
+    .mo-sw-btn.selected { border-color: var(--sw-glow); background: color-mix(in srgb, var(--sw-glow) 18%, #0e131f); transform: translateY(-2px); }
+    .mo-sw-btn.done-sw { border-color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+    .mo-sw-btn.locked-sw { opacity: 0.42; cursor: not-allowed; }
     .mo-sw-slot { font-family: monospace; font-size: 0.78rem; font-weight: 800; color: #94a3b8; }
 
     .mo-progress-wrap { display: flex; flex-direction: column; gap: 6px; }
     .mo-progress-top { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; }
-    .mo-progress-track {
-      width: 100%;
-      height: 11px;
-      border-radius: 999px;
-      background: #050811;
-      border: 1px solid #334155;
-      overflow: hidden;
-    }
-    .mo-progress-bar {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #fb923c, #38bdf8, #4ade80);
-      transition: width 0.25s ease;
-    }
+    .mo-progress-track { width: 100%; height: 11px; border-radius: 999px; background: #050811; border: 1px solid #334155; overflow: hidden; }
+    .mo-progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #fb923c, #38bdf8, #4ade80); transition: width 0.25s ease; }
 
-    .mo-actions-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .mo-slot-picker {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-    .mo-slot-picker input {
-      width: 82px;
-      background: #070b14;
-      color: #4ade80;
-      border: 1px solid #38bdf8;
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-family: monospace;
-      font-size: 1rem;
-      text-align: center;
-    }
-    .mo-btn {
-      border: none;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .mo-actions-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .mo-slot-picker { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 800; }
+    .mo-slot-picker input { width: 82px; background: #070b14; color: #4ade80; border: 1px solid #38bdf8; border-radius: 8px; padding: 6px 8px; font-family: monospace; font-size: 1rem; text-align: center; }
+    .mo-btn { border: none; border-radius: 9px; padding: 9px 14px; font-weight: 800; cursor: pointer; }
     .mo-btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .mo-btn-cancel { background: #334155; color: #f8fafc; }
     .mo-btn-skip { background: #f59e0b; color: #1c1917; }
@@ -504,12 +709,10 @@
     .dial-indicator { position: absolute; top: 3px; left: 50%; width: 2.5px; height: 10px; margin-left: -1.25px; border-radius: 2px; background: #ffffff; }
     .pedal-dial-num { font-family: monospace; font-size: 0.78rem; font-weight: 900; color: #f8fafc; text-align: center; }
 
-    .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 0.86rem; }
     button { border: none; border-radius: 8px; padding: 9px 13px; font-weight: 700; color: #fff; cursor: pointer; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     input[type="number"], input[type="text"], select { background: #0b111e; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 6px 9px; font-family: monospace; font-weight: 700; }
     input[type="number"].slot-box { width: 82px; font-size: 1.05rem; text-align: center; color: #4ade80; }
-    input[type="range"] { width: 135px; accent-color: #22c55e; }
     .btn-connect { background: #ef4444; }
     .btn-all { background: #3b82f6; }
     .btn-disc { background: #475569; }
@@ -521,15 +724,142 @@
     .console-box { background: #060911; border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 11px; padding: 12px 14px; height: 165px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; line-height: 1.5; }
     .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,.08); }
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
-    @media (max-width: 900px) { .knobs-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px) { .knobs-grid, .sys-eq-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 820px) {
-      .telemetry-grid, .mini-editor-wrap { grid-template-columns: 1fr; }
+      .telemetry-grid, .mini-editor-wrap, .sys-top-faders { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
       .mo-preset-queue, .mo-footswitches-row { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
+  <!-- MENÚ SYSTEM NEÓN ESTILO MOOERIG (GE150 MAX LI) -->
+  <div id="sysMenuModal" class="sys-modal-backdrop" aria-live="polite">
+    <div class="sys-modal-card">
+      <div class="sys-modal-header">
+        <h2 class="sys-modal-title">SYSTEM · GE150 MAX LI</h2>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-family:monospace; font-size:0.72rem; color:#94a3b8;">MOOERIG NEON DSP</span>
+          <button id="btnCloseSysMenu" type="button" class="sys-close-btn">✕</button>
+        </div>
+      </div>
+
+      <!-- 1 & 2: INPUT LEVEL, BRIGHTNESS (PWM), OTG LEVEL -->
+      <div class="sys-top-faders">
+        <div class="sys-fader-card">
+          <div class="sys-fader-title">INPUT LEVEL</div>
+          <div class="sys-fader-stage">
+            <div class="sys-fader-track">
+              <div id="barInputDb" class="sys-fader-fill"></div>
+              <div id="thumbInputDb" class="sys-fader-thumb" style="bottom:50%;"></div>
+            </div>
+            <input id="vRangeInputDb" type="range" class="sys-vrange" min="-60.5" max="6.0" step="0.5" value="0.0">
+          </div>
+          <div class="sys-stepper-row">
+            <button id="btnInputDown" type="button" class="sys-step-btn" disabled>◀</button>
+            <span id="lblInputDb" style="color:#a3e635;">0.0 dB</span>
+            <button id="btnInputUp" type="button" class="sys-step-btn" disabled>▶</button>
+          </div>
+          <div id="lblInputGain" class="sys-sub-note">Ganancia lineal: 1.000x</div>
+        </div>
+
+        <div class="sys-fader-card">
+          <div class="sys-fader-title">BRIGHTNESS (PWM)</div>
+          <div class="sys-fader-stage">
+            <div class="sys-fader-track">
+              <div id="barScreen" class="sys-fader-fill"></div>
+              <div id="thumbScreen" class="sys-fader-thumb" style="bottom:50%;"></div>
+            </div>
+            <input id="vRangeScreen" type="range" class="sys-vrange" min="1" max="20" step="1" value="10">
+          </div>
+          <div class="sys-stepper-row">
+            <button id="btnScreenDown" type="button" class="sys-step-btn" disabled>◀</button>
+            <span id="lblScreen" style="color:#38bdf8;">10</span>
+            <button id="btnScreenUp" type="button" class="sys-step-btn" disabled>▶</button>
+          </div>
+          <div id="lblScreenPwm" class="sys-sub-note">PWM: 50% (Mín. 1 / 5% seguro)</div>
+        </div>
+
+        <div class="sys-fader-card">
+          <div class="sys-fader-title">OTG LEVEL (USB)</div>
+          <div class="sys-fader-stage">
+            <div class="sys-fader-track">
+              <div id="barOtg" class="sys-fader-fill"></div>
+              <div id="thumbOtg" class="sys-fader-thumb" style="bottom:50%;"></div>
+            </div>
+            <input id="vRangeOtg" type="range" class="sys-vrange" min="0" max="100" step="1" value="50">
+          </div>
+          <div class="sys-stepper-row">
+            <button id="btnOtgDown" type="button" class="sys-step-btn" disabled>◀</button>
+            <span id="lblOtg" style="color:#c084fc;">50</span>
+            <button id="btnOtgUp" type="button" class="sys-step-btn" disabled>▶</button>
+          </div>
+          <div id="lblOtgCurve" class="sys-sub-note">Curva UAC logarítmica: 0.0 dB ref</div>
+        </div>
+      </div>
+
+      <!-- 3: CAB SIM THRU (L & R) -->
+      <div class="sys-block">
+        <div class="sys-row-flex">
+          <span style="font-size:0.78rem; font-weight:900; letter-spacing:0.08em; color:#facc15;">CAB SIM THRU</span>
+          <div style="display:flex; gap:20px; flex-wrap:wrap;">
+            <label class="sys-toggle-pill">
+              <span style="color:#cbd5e1;">LEFT OUT CAB</span>
+              <input id="chkCabLeft" type="checkbox" checked disabled>
+              <span class="sys-switch-track"></span>
+              <span id="lblCabLeftState" style="color:#a3e635; font-family:monospace;">ON</span>
+            </label>
+            <label class="sys-toggle-pill">
+              <span style="color:#cbd5e1;">RIGHT OUT CAB</span>
+              <input id="chkCabRight" type="checkbox" checked disabled>
+              <span class="sys-switch-track"></span>
+              <span id="lblCabRightState" style="color:#a3e635; font-family:monospace;">ON</span>
+            </label>
+          </div>
+        </div>
+        <div id="lblCabRouteRule" class="sys-route-banner">L=ON & R=ON: CAB en su posición normal de cadena.</div>
+      </div>
+
+      <!-- 4: GLOBAL EQ (3 BANDAS + HPF/LPF) -->
+      <div class="sys-block">
+        <div class="sys-row-flex">
+          <span style="font-size:0.78rem; font-weight:900; letter-spacing:0.08em; color:#38bdf8;">GLOBAL EQ</span>
+          <label class="sys-toggle-pill">
+            <input id="chkGlobalEq" type="checkbox" disabled>
+            <span class="sys-switch-track"></span>
+            <span id="lblGlobalEqState" style="color:#94a3b8; font-family:monospace;">OFF</span>
+          </label>
+        </div>
+        <div id="sysEqKnobsGrid" class="sys-eq-grid"></div>
+      </div>
+
+      <!-- 5: SPILL-OVER & BACKUP / RECALL -->
+      <div class="sys-block">
+        <div class="sys-row-flex">
+          <span style="font-size:0.78rem; font-weight:900; letter-spacing:0.08em; color:#c084fc;">SPILL-OVER</span>
+          <label class="sys-toggle-pill">
+            <input id="chkSpilloverSys" type="checkbox" disabled>
+            <span class="sys-switch-track"></span>
+            <span id="lblSpilloverSysState" style="color:#94a3b8; font-family:monospace;">OFF</span>
+          </label>
+        </div>
+        <div id="lblSpilloverDesc" class="sys-sub-note" style="text-align:left;">
+          OFF: Limpieza inmediata del buffer circular al cambiar de preset (sin colas residuales).
+        </div>
+      </div>
+
+      <div class="sys-block">
+        <div class="sys-row-flex" style="justify-content:flex-start; gap:18px;">
+          <span style="font-size:0.78rem; font-weight:900; letter-spacing:0.08em; color:#2dd4bf;">BACKUP</span>
+          <button id="btnSysBackup" type="button" class="sys-backup-btn" disabled>BACKUP</button>
+          <button id="btnSysRecall" type="button" class="sys-backup-btn" disabled>RECALL</button>
+          <span id="lblBackupStatus" class="sys-sub-note">Sin respaldo en memoria</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE IMPORTACIÓN PASO A PASO -->
   <div id="moStepModal" class="mo-modal-backdrop" aria-live="polite">
     <div class="mo-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -606,9 +936,18 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">Carga secuencial A &rarr; B &rarr; C &rarr; D · Pregunta de guardado o SAVE en pedalera · Sincronización por evento</p>
+        <p class="brand-sub">Carga secuencial A &rarr; B &rarr; C &rarr; D · Menú SYSTEM neón · Sincronización por evento</p>
       </div>
-      <span id="statusBadge" class="status-pill">Desconectado</span>
+      <div class="top-bar-right">
+        <button id="btnOpenSysMenu" type="button" class="sys-gear-btn" title="Abrir menú SYSTEM de la GE150 Max Li">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>SYSTEM</span>
+        </button>
+        <span id="statusBadge" class="status-pill">Desconectado</span>
+      </div>
     </header>
 
     <section class="content">
@@ -668,43 +1007,8 @@
         </div>
       </div>
 
-      <div class="section-box">
-        <div class="section-label">Ajustes globales de la pedalera (SYSTEM)</div>
-        <div class="ctrl-row">
-          <span>Nivel de entrada</span>
-          <input id="rngInputLvl" type="range" min="0" max="100" value="50" disabled>
-          <span id="valInputLvl">50</span>
-        </div>
-        <div class="ctrl-row">
-          <span>Brillo de pantalla (1-20)</span>
-          <input id="rngScreen" type="range" min="1" max="20" value="10" disabled>
-          <span id="valScreen">10</span>
-        </div>
-        <div class="ctrl-row">
-          <span>Volumen USB / OTG</span>
-          <input id="rngOtg" type="range" min="0" max="100" value="50" disabled>
-          <span id="valOtg">50</span>
-        </div>
-        <div class="ctrl-row">
-          <span>CAB SIM THRU</span>
-          <select id="selCabThru" disabled>
-            <option value="0">Desactivada</option>
-            <option value="1">Canal Izquierdo</option>
-            <option value="2">Canal Derecho</option>
-            <option value="3">Ambos canales</option>
-          </select>
-        </div>
-        <div class="ctrl-row" style="margin-bottom:0;">
-          <span>Spillover (Colas)</span>
-          <select id="selSpillover" disabled>
-            <option value="0">OFF</option>
-            <option value="1">ON</option>
-          </select>
-        </div>
-      </div>
-
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Importación uno por uno con pregunta de guardado y avance por SAVE en pedalera.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · Pulsa la tuerca SYSTEM arriba a la derecha para ajustar niveles, CAB THRU, EQ Global y Spill-Over.</div>
       </div>
     </section>
   </main>
@@ -767,6 +1071,17 @@
     const TUBE_OPTIONS = ['OFF', 'EL34', '6L6', 'EL84', '6V6'];
     const MIC_OPTIONS = ['SM57', 'U87', 'R121', 'MD421', 'C414'];
     const SUB_D_OPTIONS = ['OFF', '1/4', '1/8', '1/8D', '1/8T', '1/16'];
+
+    const GLOBAL_EQ_SPECS = [
+      { key: 'lowFreq',  label: 'LOW FREQ', min: 20,    max: 500,   step: 10,  unit: 'Hz',  defVal: 100 },
+      { key: 'lowGain',  label: 'LOW GAIN', min: -12.0, max: 12.0,  step: 0.5, unit: 'dB',  defVal: 0.0 },
+      { key: 'midFreq',  label: 'MID FREQ', min: 200,   max: 4000,  step: 50,  unit: 'Hz',  defVal: 800 },
+      { key: 'midGain',  label: 'MID GAIN', min: -12.0, max: 12.0,  step: 0.5, unit: 'dB',  defVal: 0.0 },
+      { key: 'highFreq', label: 'HIGH FREQ',min: 1000,  max: 10000, step: 250, unit: 'Hz',  defVal: 3000 },
+      { key: 'highGain', label: 'HIGH GAIN',min: -12.0, max: 12.0,  step: 0.5, unit: 'dB',  defVal: 0.0 },
+      { key: 'lowCut',   label: 'LOW CUT',  min: 20,    max: 200,   step: 5,   unit: 'Hz',  defVal: 20, offAtMin: true },
+      { key: 'highCut',  label: 'HIGH CUT', min: 1000,  max: 20000, step: 500, unit: 'Hz',  defVal: 20000, offAtMax: true }
+    ];
 
     function makeKnobSpec(key, label, unit, min, max, step = 1, options = null, defVal = null) {
       return { key, label, unit, min, max, step, options, defVal };
@@ -964,6 +1279,28 @@
     let txChain = Promise.resolve();
     let rxWaiters = [];
 
+    // Estado del menú SYSTEM (GE150 Max Li)
+    const sysState = {
+      inputDb: 0.0,       // -60.5 (mute -inf) .. +6.0 dB en pasos de 0.5 dB
+      screenLevel: 10,    // 1 .. 20 (nunca 0 para evitar pantalla apagada)
+      otgLevel: 50,       // 0 .. 100
+      cabLeft: true,      // true = ON, false = THRU
+      cabRight: true,     // true = ON, false = THRU
+      globalEqOn: false,
+      globalEq: {
+        lowFreq: 100,
+        lowGain: 0.0,
+        midFreq: 800,
+        midGain: 0.0,
+        highFreq: 3000,
+        highGain: 0.0,
+        lowCut: 20,
+        highCut: 20000
+      },
+      spillover: false,
+      backupSnapshot: null
+    };
+
     let moQueue = [];
     let moIndex = 0;
     let moBaseBank = 50;
@@ -1080,6 +1417,219 @@
       return dots;
     }
 
+    // =========================================================================
+    // LÓGICA DEL MENÚ SYSTEM NEÓN (GE150 MAX LI)
+    // =========================================================================
+    function formatGlobalEqVal(spec, val) {
+      if (spec.offAtMin && val <= spec.min) return `OFF (${spec.min} Hz)`;
+      if (spec.offAtMax && val >= spec.max) return 'OFF';
+      if (spec.unit === 'Hz' && val >= 1000) {
+        const khz = val / 1000;
+        return `${Number.isInteger(khz) ? khz.toFixed(1) : khz.toFixed(2)} kHz`;
+      }
+      if (spec.unit === 'dB') {
+        const num = Number(val);
+        return `${num > 0 ? '+' : ''}${num.toFixed(1)} dB`;
+      }
+      return `${Math.round(val)} ${spec.unit}`;
+    }
+
+    function getCabRouteDescription(leftOn, rightOn) {
+      if (leftOn && rightOn) {
+        return 'L=ON & R=ON: CAB en su posición normal dentro de la cadena del preset.';
+      }
+      if (!leftOn && !rightOn) {
+        return 'L=THRU & R=THRU: Bypass total del bloque CAB en ambos canales.';
+      }
+      const onSide = leftOn ? 'L (Izquierdo)' : 'R (Derecho)';
+      const thruSide = leftOn ? 'R (Derecho)' : 'L (Izquierdo)';
+      return `L ≠ R: DSP mueve CAB al final de la cadena · ${onSide} con CAB · ${thruSide} señal THRU limpia.`;
+    }
+
+    function renderSystemMenuUI() {
+      const enabled = Boolean(device?.opened);
+      ['btnInputDown', 'btnInputUp', 'vRangeInputDb',
+       'btnScreenDown', 'btnScreenUp', 'vRangeScreen',
+       'btnOtgDown', 'btnOtgUp', 'vRangeOtg',
+       'chkCabLeft', 'chkCabRight', 'chkGlobalEq',
+       'chkSpilloverSys', 'btnSysBackup'].forEach(id => {
+        if ($(id)) $(id).disabled = !enabled;
+      });
+      if ($('btnSysRecall')) $('btnSysRecall').disabled = !enabled || !sysState.backupSnapshot;
+
+      // 1. INPUT LEVEL (-inf a +6.0 dB, lineal = 10^(dB/20))
+      const isMuted = sysState.inputDb <= -60.0;
+      const inputPct = isMuted ? 0 : Math.max(2, Math.min(100, ((sysState.inputDb + 60.0) / 66.0) * 100));
+      const linearGain = isMuted ? 0.0 : Math.pow(10, sysState.inputDb / 20.0);
+      const inputColor = getRainbowColorForPct(inputPct);
+      $('barInputDb').style.height = `${inputPct}%`;
+      $('barInputDb').style.setProperty('--bar-glow', inputColor);
+      $('thumbInputDb').style.bottom = `${inputPct}%`;
+      $('vRangeInputDb').value = String(sysState.inputDb);
+      $('lblInputDb').textContent = isMuted ? '-∞ dB' : `${sysState.inputDb > 0 ? '+' : ''}${sysState.inputDb.toFixed(1)} dB`;
+      $('lblInputDb').style.color = inputColor;
+      $('lblInputGain').textContent = `Lineal: ${linearGain.toFixed(3)}x (${isMuted ? 'MUTE' : '10^(dB/20)'})`;
+
+      // 2. BRIGHTNESS (1..20, nunca 0)
+      const scrPct = Math.max(5, Math.min(100, (sysState.screenLevel / 20) * 100));
+      const scrColor = getRainbowColorForPct(scrPct);
+      $('barScreen').style.height = `${scrPct}%`;
+      $('barScreen').style.setProperty('--bar-glow', scrColor);
+      $('thumbScreen').style.bottom = `${scrPct}%`;
+      $('vRangeScreen').value = String(sysState.screenLevel);
+      $('lblScreen').textContent = `${sysState.screenLevel}`;
+      $('lblScreen').style.color = scrColor;
+      $('lblScreenPwm').textContent = `PWM: ${Math.round(scrPct)}% (Mín. 1 / 5% seguro)`;
+
+      // 3. OTG LEVEL (0..100, curva logarítmica UAC)
+      const otgPct = Math.max(0, Math.min(100, sysState.otgLevel));
+      const otgColor = getRainbowColorForPct(otgPct);
+      $('barOtg').style.height = `${otgPct}%`;
+      $('barOtg').style.setProperty('--bar-glow', otgColor);
+      $('thumbOtg').style.bottom = `${otgPct}%`;
+      $('vRangeOtg').value = String(sysState.otgLevel);
+      $('lblOtg').textContent = `${sysState.otgLevel}`;
+      $('lblOtg').style.color = otgColor;
+      const otgDbRef = otgPct === 0 ? '-∞ dB' : `${(20 * Math.log10(otgPct / 50)).toFixed(1)} dB`;
+      $('lblOtgCurve').textContent = `Curva UAC logarítmica: ${otgDbRef} vs 50`;
+
+      // 4. CAB SIM THRU
+      $('chkCabLeft').checked = sysState.cabLeft;
+      $('chkCabRight').checked = sysState.cabRight;
+      $('lblCabLeftState').textContent = sysState.cabLeft ? 'ON' : 'THRU';
+      $('lblCabLeftState').style.color = sysState.cabLeft ? '#a3e635' : '#f87171';
+      $('lblCabRightState').textContent = sysState.cabRight ? 'ON' : 'THRU';
+      $('lblCabRightState').style.color = sysState.cabRight ? '#a3e635' : '#f87171';
+      $('lblCabRouteRule').textContent = getCabRouteDescription(sysState.cabLeft, sysState.cabRight);
+
+      // 5. GLOBAL EQ
+      $('chkGlobalEq').checked = sysState.globalEqOn;
+      $('lblGlobalEqState').textContent = sysState.globalEqOn ? 'ON' : 'OFF';
+      $('lblGlobalEqState').style.color = sysState.globalEqOn ? '#a3e635' : '#94a3b8';
+
+      const eqGrid = $('sysEqKnobsGrid');
+      eqGrid.innerHTML = '';
+      GLOBAL_EQ_SPECS.forEach((sp) => {
+        const curVal = sysState.globalEq[sp.key];
+        const pct = normalizeToPct(sp, curVal);
+        const rot = -135 + (pct / 100) * 270;
+        const c = getRainbowColorForPct(pct);
+        const card = document.createElement('div');
+        card.className = 'sys-knob-card';
+        card.style.opacity = sysState.globalEqOn ? '1' : '0.62';
+        card.innerHTML = `
+          <div class="sys-knob-title">${sp.label}</div>
+          <div class="dial-ring ${!enabled ? 'disabled' : ''}" title="${sp.label}: ${formatGlobalEqVal(sp, curVal)}">
+            <div class="dial-leds">${buildRainbowLedRing(pct)}</div>
+            <div class="dial-cap" style="transform:rotate(${rot.toFixed(1)}deg);"><div class="dial-indicator"></div></div>
+          </div>
+          <div class="sys-knob-step-row">
+            <button type="button" class="sys-step-btn eq-dec" ${!enabled ? 'disabled' : ''}>◀</button>
+            <span style="color:${c};">${formatGlobalEqVal(sp, curVal)}</span>
+            <button type="button" class="sys-step-btn eq-inc" ${!enabled ? 'disabled' : ''}>▶</button>
+          </div>`;
+
+        const applyEqDelta = (dir) => {
+          if (!enabled) return;
+          const next = clampAndSnap(sp, sysState.globalEq[sp.key] + dir * sp.step);
+          sysState.globalEq[sp.key] = next;
+          if (!sysState.globalEqOn) sysState.globalEqOn = true;
+          renderSystemMenuUI();
+          logHTML(`SYSTEM GLOBAL EQ [${sp.label}] &rarr; ${formatGlobalEqVal(sp, next)}`, 'log-ok');
+        };
+
+        card.querySelector('.eq-dec').onclick = () => applyEqDelta(-1);
+        card.querySelector('.eq-inc').onclick = () => applyEqDelta(1);
+        const ring = card.querySelector('.dial-ring');
+        if (enabled) {
+          ring.onwheel = (e) => { e.preventDefault(); applyEqDelta(e.deltaY < 0 ? 1 : -1); };
+          ring.onpointerdown = (e) => {
+            e.preventDefault();
+            const startY = e.clientY;
+            const startVal = sysState.globalEq[sp.key];
+            const span = sp.max - sp.min;
+            ring.setPointerCapture(e.pointerId);
+            const onMove = (mv) => {
+              const raw = startVal + ((startY - mv.clientY) / 110) * span;
+              sysState.globalEq[sp.key] = clampAndSnap(sp, raw);
+              if (!sysState.globalEqOn) sysState.globalEqOn = true;
+              renderSystemMenuUI();
+            };
+            const onUp = () => {
+              ring.removeEventListener('pointermove', onMove);
+              ring.removeEventListener('pointerup', onUp);
+              logHTML(`SYSTEM GLOBAL EQ [${sp.label}] &rarr; ${formatGlobalEqVal(sp, sysState.globalEq[sp.key])}`, 'log-ok');
+            };
+            ring.addEventListener('pointermove', onMove);
+            ring.addEventListener('pointerup', onUp);
+          };
+        }
+        eqGrid.appendChild(card);
+      });
+
+      // 6. SPILL-OVER & BACKUP
+      $('chkSpilloverSys').checked = sysState.spillover;
+      $('lblSpilloverSysState').textContent = sysState.spillover ? 'ON' : 'OFF';
+      $('lblSpilloverSysState').style.color = sysState.spillover ? '#a3e635' : '#94a3b8';
+      $('lblSpilloverDesc').textContent = sysState.spillover
+        ? 'ON: Mantiene el buffer circular de Delay/Reverb en presets compatibles al cambiar de slot.'
+        : 'OFF: Limpieza inmediata del buffer circular al cambiar de preset (sin colas residuales).';
+
+      if (sysState.backupSnapshot) {
+        $('lblBackupStatus').textContent = `Respaldo listo (${sysState.backupSnapshot.time}) · Slot #${sysState.backupSnapshot.slot}`;
+      }
+    }
+
+    async function setInputDbValue(nextDb) {
+      const snapped = Math.max(-60.5, Math.min(6.0, Math.round(nextDb * 2) / 2));
+      sysState.inputDb = snapped;
+      renderSystemMenuUI();
+      if (device?.opened) {
+        const raw0to100 = snapped <= -60.0 ? 0 : Math.max(1, Math.min(100, Math.round(((snapped + 60.0) / 66.0) * 100)));
+        await sendProtocolCommand(0xA4, [raw0to100 & 0xFF, (raw0to100 >> 8) & 0xFF], `Entrada ${snapped <= -60.0 ? '-∞ dB' : snapped.toFixed(1) + ' dB'}`);
+      }
+    }
+
+    async function setScreenLevelValue(nextLevel) {
+      const safe = Math.max(1, Math.min(20, Math.round(nextLevel)));
+      sysState.screenLevel = safe;
+      renderSystemMenuUI();
+      if (device?.opened) {
+        await sendProtocolCommand(0xA5, [safe & 0xFF, (safe >> 8) & 0xFF], `Brillo ${safe}`);
+      }
+    }
+
+    async function setOtgLevelValue(nextOtg) {
+      const safe = Math.max(0, Math.min(100, Math.round(nextOtg)));
+      sysState.otgLevel = safe;
+      renderSystemMenuUI();
+      if (device?.opened) {
+        await sendProtocolCommand(0xA7, [safe & 0xFF, (safe >> 8) & 0xFF], `OTG ${safe}`);
+      }
+    }
+
+    async function syncCabSimThruFromChecks() {
+      sysState.cabLeft = $('chkCabLeft').checked;
+      sysState.cabRight = $('chkCabRight').checked;
+      renderSystemMenuUI();
+      if (device?.opened) {
+        let code = 0;
+        if (sysState.cabLeft && sysState.cabRight) code = 3;
+        else if (sysState.cabLeft && !sysState.cabRight) code = 1;
+        else if (!sysState.cabLeft && sysState.cabRight) code = 2;
+        await sendProtocolCommand(0xA6, [code & 0xFF, 0x00, 0x00, 0x00], `CAB THRU L=${sysState.cabLeft ? 'ON' : 'THRU'} R=${sysState.cabRight ? 'ON' : 'THRU'}`);
+      }
+    }
+
+    async function setSpilloverValue(enabled) {
+      sysState.spillover = Boolean(enabled);
+      renderSystemMenuUI();
+      if (device?.opened) {
+        await sendProtocolCommand(0xA8, [sysState.spillover ? 1 : 0, 0x00], `Spillover ${sysState.spillover ? 'ON' : 'OFF'}`);
+      }
+    }
+
+    // =========================================================================
     function extractPresetName(data) {
       if (!Array.isArray(data) || data.length < 4) return '';
       let best = '';
@@ -1306,10 +1856,29 @@
       return arr[offset] ?? 0;
     }
 
-    function setInputLevelFromPedal(val) { const c = Math.max(0, Math.min(100, val)); if (document.activeElement !== $('rngInputLvl')) $('rngInputLvl').value = c; $('valInputLvl').textContent = c; }
-    function setScreenFromPedal(val) { const c = Math.max(1, Math.min(20, val)); if (document.activeElement !== $('rngScreen')) $('rngScreen').value = c; $('valScreen').textContent = c; }
-    function setOtgFromPedal(val) { const c = Math.max(0, Math.min(100, val)); if (document.activeElement !== $('rngOtg')) $('rngOtg').value = c; $('valOtg').textContent = c; }
-    function setCabThruFromPedal(val) { if ([0, 1, 2, 3].includes(val) && document.activeElement !== $('selCabThru')) $('selCabThru').value = String(val); }
+    function setInputLevelFromPedal(val) {
+      const c = Math.max(0, Math.min(100, val));
+      sysState.inputDb = c === 0 ? -60.5 : Math.round((-60.0 + (c / 100) * 66.0) * 2) / 2;
+      renderSystemMenuUI();
+    }
+
+    function setScreenFromPedal(val) {
+      sysState.screenLevel = Math.max(1, Math.min(20, val));
+      renderSystemMenuUI();
+    }
+
+    function setOtgFromPedal(val) {
+      sysState.otgLevel = Math.max(0, Math.min(100, val));
+      renderSystemMenuUI();
+    }
+
+    function setCabThruFromPedal(val) {
+      if (val === 3) { sysState.cabLeft = true; sysState.cabRight = true; }
+      else if (val === 1) { sysState.cabLeft = true; sysState.cabRight = false; }
+      else if (val === 2) { sysState.cabLeft = false; sysState.cabRight = true; }
+      else if (val === 0) { sysState.cabLeft = false; sysState.cabRight = false; }
+      renderSystemMenuUI();
+    }
 
     function logHTML(msg, type = 'log-sys') {
       const div = document.createElement('div');
@@ -1331,13 +1900,19 @@
     function setConnectedUI(connected) {
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
-       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset',
-       'rngInputLvl', 'rngScreen', 'rngOtg', 'selCabThru', 'selSpillover'].forEach(id => $(id).disabled = !connected);
+       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset'].forEach(id => $(id).disabled = !connected);
       $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
-      if (!connected) { popoverOpen = false; rxBuffer = []; $('livePresetBank').textContent = '--'; $('livePresetSlot').textContent = '--'; $('livePresetName').textContent = '--'; }
+      if (!connected) {
+        popoverOpen = false;
+        rxBuffer = [];
+        $('livePresetBank').textContent = '--';
+        $('livePresetSlot').textContent = '--';
+        $('livePresetName').textContent = '--';
+      }
       renderChain();
       renderMiniEditor();
+      renderSystemMenuUI();
       emitConnectionState();
     }
 
@@ -1929,7 +2504,64 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    logHTML('MooeRig Studio V2 · SIN AUTOGUARDADO · CONFIRMACIÓN POR BLOQUE cargado.', 'log-ok');
+    // Eventos del botón tuerca y menú SYSTEM
+    $('btnOpenSysMenu').onclick = () => {
+      $('btnOpenSysMenu').classList.add('glow-active');
+      renderSystemMenuUI();
+      $('sysMenuModal').classList.add('open');
+      setTimeout(() => $('btnOpenSysMenu').classList.remove('glow-active'), 1600);
+    };
+    $('btnCloseSysMenu').onclick = () => $('sysMenuModal').classList.remove('open');
+    $('sysMenuModal').onclick = (e) => { if (e.target === $('sysMenuModal')) $('sysMenuModal').classList.remove('open'); };
+
+    $('btnInputDown').onclick = () => setInputDbValue(sysState.inputDb - 0.5);
+    $('btnInputUp').onclick = () => setInputDbValue(sysState.inputDb + 0.5);
+    $('vRangeInputDb').oninput = (e) => setInputDbValue(parseFloat(e.target.value));
+
+    $('btnScreenDown').onclick = () => setScreenLevelValue(sysState.screenLevel - 1);
+    $('btnScreenUp').onclick = () => setScreenLevelValue(sysState.screenLevel + 1);
+    $('vRangeScreen').oninput = (e) => setScreenLevelValue(parseInt(e.target.value, 10));
+
+    $('btnOtgDown').onclick = () => setOtgLevelValue(sysState.otgLevel - 1);
+    $('btnOtgUp').onclick = () => setOtgLevelValue(sysState.otgLevel + 1);
+    $('vRangeOtg').oninput = (e) => setOtgLevelValue(parseInt(e.target.value, 10));
+
+    $('chkCabLeft').onchange = syncCabSimThruFromChecks;
+    $('chkCabRight').onchange = syncCabSimThruFromChecks;
+    $('chkGlobalEq').onchange = (e) => {
+      sysState.globalEqOn = e.target.checked;
+      renderSystemMenuUI();
+      logHTML(`SYSTEM GLOBAL EQ &rarr; ${sysState.globalEqOn ? 'ON' : 'OFF'}`, 'log-ok');
+    };
+    $('chkSpilloverSys').onchange = (e) => setSpilloverValue(e.target.checked);
+
+    $('btnSysBackup').onclick = () => {
+      sysState.backupSnapshot = {
+        time: new Date().toLocaleTimeString(),
+        slot: currentSlot,
+        name: $('livePresetName').textContent,
+        modStates: JSON.parse(JSON.stringify(modStates)),
+        sys: JSON.parse(JSON.stringify(sysState))
+      };
+      renderSystemMenuUI();
+      logHTML(`BACKUP guardado en sesión para slot #${currentSlot}.`, 'log-ok');
+    };
+
+    $('btnSysRecall').onclick = async () => {
+      const snap = sysState.backupSnapshot;
+      if (!snap || !device?.opened) return;
+      modStates = JSON.parse(JSON.stringify(snap.modStates));
+      Object.assign(sysState, JSON.parse(JSON.stringify(snap.sys)), { backupSnapshot: snap });
+      setDisplayedPreset(snap.slot);
+      setPresetNameDisplay(snap.name);
+      renderChain();
+      renderMiniEditor();
+      renderSystemMenuUI();
+      await loadPresetBufferToSlot(snap.slot);
+      logHTML(`RECALL restaurado desde respaldo (${snap.time}). Pulsa SAVE en la pedalera si deseas fijarlo.`, 'log-ok');
+    };
+
+    logHTML('MooeRig Studio V2 · Menú SYSTEM neón con tuerca interactiva cargado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -1964,12 +2596,6 @@
       }
     };
 
-    $('rngInputLvl').oninput = async (e) => { const v = parseInt(e.target.value, 10); $('valInputLvl').textContent = v; await sendProtocolCommand(0xA4, [v & 0xFF, (v >> 8) & 0xFF], `Entrada ${v}`); };
-    $('rngScreen').oninput = async (e) => { const v = parseInt(e.target.value, 10); $('valScreen').textContent = v; await sendProtocolCommand(0xA5, [v & 0xFF, (v >> 8) & 0xFF], `Brillo ${v}`); };
-    $('rngOtg').oninput = async (e) => { const v = parseInt(e.target.value, 10); $('valOtg').textContent = v; await sendProtocolCommand(0xA7, [v & 0xFF, (v >> 8) & 0xFF], `OTG ${v}`); };
-    $('selCabThru').onchange = async (e) => { await sendProtocolCommand(0xA6, [parseInt(e.target.value, 10) & 0xFF, 0x00, 0x00, 0x00], `Cabina ${e.target.value}`); };
-    $('selSpillover').onchange = async (e) => { const v = parseInt(e.target.value, 10); await sendProtocolCommand(0xA8, [v & 0xFF, 0x00], `Spillover ${v ? 'ON' : 'OFF'}`); };
-
     $('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, modules: modStates }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
@@ -1997,6 +2623,10 @@
     };
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('sysMenuModal')?.classList.contains('open')) {
+        $('sysMenuModal').classList.remove('open');
+        return;
+      }
       if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (e.key === 'ArrowLeft') $('btnPrev').click();
       if (e.key === 'ArrowRight') $('btnNext').click();
@@ -2004,6 +2634,7 @@
 
     renderChain();
     renderMiniEditor();
+    renderSystemMenuUI();
     restartTapBlink();
     emitConnectionState();
     setInterval(emitConnectionState, 1200);
