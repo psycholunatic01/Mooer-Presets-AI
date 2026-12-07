@@ -157,234 +157,20 @@
       background: #f8fafc;
       box-shadow: 0 0 8px #f8fafc;
     }
-    .ctrl-top-btn.ctrl-pink {
-      border-color: #f472b6;
-      background: linear-gradient(135deg, rgba(157, 23, 77, 0.45), rgba(30, 20, 56, 0.98));
-      box-shadow: 0 0 18px rgba(244, 114, 182, 0.65);
+    .ctrl-top-btn.ctrl-active {
+      border-color: #a3e635;
+      background: linear-gradient(135deg, rgba(77, 124, 15, 0.5), rgba(20, 30, 48, 0.98));
+      box-shadow: 0 0 18px rgba(163, 230, 53, 0.65);
     }
-    .ctrl-top-btn.ctrl-pink .ctrl-dot {
-      background: #f472b6;
-      box-shadow: 0 0 12px #f472b6;
+    .ctrl-top-btn.ctrl-active .ctrl-dot {
+      background: #a3e635;
+      box-shadow: 0 0 12px #a3e635;
     }
-    .ctrl-top-btn.ctrl-blue {
-      border-color: #38bdf8;
-      background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(14, 20, 36, 0.98));
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
-    }
-    .ctrl-top-btn.ctrl-blue .ctrl-dot {
-      background: #38bdf8;
-      box-shadow: 0 0 12px #38bdf8;
-    }
-    .ctrl-top-btn:hover {
+    .ctrl-top-btn:hover:not(:disabled) {
       transform: translateY(-1px);
     }
 
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
-
-    /* MODAL CTRL ESTILO MOOERIG + BANCO DE PRUEBAS HEX */
-    .ctrl-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 1350;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(2, 6, 15, 0.88);
-      backdrop-filter: blur(10px);
-    }
-    .ctrl-modal-backdrop.open { display: flex; }
-    .ctrl-modal-card {
-      width: 100%;
-      max-width: 720px;
-      background: linear-gradient(180deg, #2b2d31 0%, #1e2024 100%);
-      border: 1.5px solid rgba(148, 163, 184, 0.28);
-      border-radius: 16px;
-      padding: 18px 20px 22px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .ctrl-modal-header {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .ctrl-modal-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #e2e8f0;
-    }
-    .ctrl-close-x {
-      position: absolute;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: #9ca3af;
-      font-size: 1.25rem;
-      line-height: 1;
-      padding: 4px 8px;
-      cursor: pointer;
-    }
-    .ctrl-close-x:hover { color: #ffffff; }
-
-    .ctrl-inner-panel {
-      background: #24262b;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 10px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .ctrl-9-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px 14px;
-    }
-    .ctrl-mod-tile {
-      background: #36393f;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 12px 10px;
-      color: #e5e7eb;
-      font-size: 0.9rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-    }
-    .ctrl-mod-tile small {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: #9ca3af;
-    }
-    .ctrl-mod-tile:hover {
-      border-color: rgba(163, 230, 53, 0.55);
-      transform: translateY(-1px);
-    }
-    .ctrl-mod-tile.assigned {
-      color: #a3e635;
-      border-color: #a3e635;
-      background: rgba(163, 230, 53, 0.12);
-      box-shadow: 0 0 14px rgba(163, 230, 53, 0.22);
-    }
-    .ctrl-mod-tile.assigned small {
-      color: #bef264;
-    }
-
-    .ctrl-test-bench {
-      background: #17191e;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .ctrl-test-title {
-      font-size: 0.72rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      color: #94a3b8;
-      text-transform: uppercase;
-    }
-    .ctrl-test-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .ctrl-btn-pink {
-      background: #db2777;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .ctrl-btn-blue {
-      background: #0284c7;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .ctrl-btn-pulse {
-      background: #7e22ce;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-
-    .ctrl-footer-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 4px;
-    }
-    .ctrl-state-badge {
-      font-family: monospace;
-      font-size: 0.8rem;
-      font-weight: 800;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(248, 250, 252, 0.12);
-      color: #f8fafc;
-      border: 1px solid rgba(248, 250, 252, 0.35);
-    }
-    .ctrl-state-badge.led-pink {
-      background: rgba(244, 114, 182, 0.2);
-      color: #fbcfe8;
-      border-color: #f472b6;
-    }
-    .ctrl-state-badge.led-blue {
-      background: rgba(56, 189, 248, 0.2);
-      color: #bae6fd;
-      border-color: #38bdf8;
-    }
-    .ctrl-action-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .ctrl-btn-clear {
-      background: #374151;
-      color: #e5e7eb;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .ctrl-btn-save {
-      background: #22c55e;
-      color: #052e16;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-weight: 900;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
 
     .sys-modal-backdrop {
       position: fixed;
@@ -778,16 +564,6 @@
     .mod-btn.active small { color: var(--mod-color); font-weight: 800; }
     .mod-btn small { font-size: 0.68rem; color: #64748b; }
     .mod-btn.selected { outline: 2px solid #22c55e; outline-offset: 1px; transform: translateY(-2px); }
-    .mod-btn.ctrl-tagged::after {
-      content: "CTRL";
-      font-size: 0.56rem;
-      letter-spacing: 0.06em;
-      padding: 1px 5px;
-      border-radius: 999px;
-      background: rgba(163, 230, 53, 0.2);
-      color: #bef264;
-      border: 1px solid rgba(163, 230, 53, 0.55);
-    }
 
     .mod-fx  { --mod-color: #fb923c; }
     .mod-ds  { --mod-color: #f87171; }
@@ -964,37 +740,6 @@
   </style>
 </head>
 <body>
-  <!-- MODAL CTRL (9 MÓDULOS + PRUEBAS DIRECTAS DE TRAMAS + AUTO-GUARDADO) -->
-  <div id="ctrlMenuModal" class="ctrl-modal-backdrop" aria-live="polite">
-    <div class="ctrl-modal-card">
-      <div class="ctrl-modal-header">
-        <h2 class="ctrl-modal-title">CTRL</h2>
-        <button id="btnCloseCtrlMenu" type="button" class="ctrl-close-x" title="Cerrar CTRL">✕</button>
-      </div>
-
-      <div class="ctrl-inner-panel">
-        <div id="ctrlModulesGrid" class="ctrl-9-grid"></div>
-
-        <div class="ctrl-test-bench">
-          <div class="ctrl-test-title">Prueba práctica de tramas capturadas (64 bytes · WebHID)</div>
-          <div class="ctrl-test-buttons">
-            <button id="btnTestPinkFrame" type="button" class="ctrl-btn-pink" disabled>Probar Rosa (00)</button>
-            <button id="btnTestBlueFrame" type="button" class="ctrl-btn-blue" disabled>Probar Azul (01)</button>
-            <button id="btnTestPulseFrame" type="button" class="ctrl-btn-pulse" disabled>Probar Pulso PC (B4 1F)</button>
-          </div>
-        </div>
-
-        <div class="ctrl-footer-bar">
-          <span id="ctrlStatusPill" class="ctrl-state-badge">LED BLANCO (BASE) · 0 BLOQUES</span>
-          <div class="ctrl-action-group">
-            <button id="btnCtrlClearAssign" type="button" class="ctrl-btn-clear">Limpiar CTRL</button>
-            <button id="btnCtrlSavePreset" type="button" class="ctrl-btn-save" disabled>Guardar CTRL</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MENÚ SYSTEM NEÓN ESTILO MOOERIG (GE150 MAX LI) -->
   <div id="sysMenuModal" class="sys-modal-backdrop" aria-live="polite">
     <div class="sys-modal-card">
@@ -1184,10 +929,10 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL por preset · Pruebas de tramas capturadas · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">CTRL en pedalera · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Configurar bloques CTRL y probar tramas">
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL en la Mooer GE150 Max Li" disabled>
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1260,7 +1005,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Pruebas de tramas CTRL + Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL abre el menú en la pedalera · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1269,13 +1014,6 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
-
-    // Tramas capturadas en tus pruebas (rellenadas a 64 bytes con 0x00)
-    const CAPTURED_FRAMES = {
-      pink: [0xAA, 0x55, 0x19, 0x00, 0x02, 0x00, 0x00, 0x06, 0x00, 0x28, 0x00, 0x32, 0x00, 0x32, 0x00, 0x32],
-      blue: [0xAA, 0x55, 0x19, 0x00, 0x02, 0x01, 0x00, 0x06, 0x00, 0x28, 0x00, 0x32, 0x00, 0x32, 0x00, 0x32],
-      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
-    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1537,16 +1275,7 @@
     let ignoreRxUntil = 0;
     let txChain = Promise.resolve();
     let rxWaiters = [];
-
-    // Mapa independiente de CTRL por slot (1..200): { mask: boolean[9], ledColor: 'white'|'pink'|'blue' }
-    const ctrlBySlot = {};
-    function getSlotCtrl(slotNum = currentSlot) {
-      const s = Math.max(1, Math.min(200, parseInt(slotNum, 10) || 1));
-      if (!ctrlBySlot[s]) {
-        ctrlBySlot[s] = { mask: Array(9).fill(false), ledColor: 'white' };
-      }
-      return ctrlBySlot[s];
-    }
+    let ctrlModeActive = false;
 
     const sysState = {
       inputDb: 0.0,
@@ -1608,25 +1337,6 @@
       const body = [len & 0xFF, (len >> 8) & 0xFF, ...payload];
       const crc = crc16Gsm(body);
       return [0xAA, 0x55, ...body, (crc >> 8) & 0xFF, crc & 0xFF];
-    }
-
-    function pad64Bytes(rawList) {
-      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
-      while (slice.length < 64) slice.push(0x00);
-      return slice;
-    }
-
-    async function sendRaw64Frame(rawBytes, label) {
-      if (!device || !device.opened) return;
-      const packet64 = pad64Bytes(rawBytes);
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
-      const report = new Uint8Array(64);
-      report[0] = 63;
-      report.set(packet64.slice(0, 63), 1);
-      await device.sendReport(reportId, report);
-      logHTML(`TX PRUEBA [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
-      await sleep(160);
     }
 
     function formatBankName(slot1Based) {
@@ -1700,55 +1410,11 @@
       return dots;
     }
 
-    function renderCtrlModalUI() {
-      const sCtrl = getSlotCtrl(currentSlot);
-      const countAssigned = sCtrl.mask.filter(Boolean).length;
-      const connected = Boolean(device?.opened);
-
-      const topBtn = $('btnOpenCtrlMenu');
-      if (topBtn) {
-        topBtn.classList.toggle('ctrl-pink', sCtrl.ledColor === 'pink');
-        topBtn.classList.toggle('ctrl-blue', sCtrl.ledColor === 'blue');
-      }
-
-      const pill = $('ctrlStatusPill');
-      if (pill) {
-        pill.classList.remove('led-pink', 'led-blue');
-        if (sCtrl.ledColor === 'pink') pill.classList.add('led-pink');
-        if (sCtrl.ledColor === 'blue') pill.classList.add('led-blue');
-        const ledLabel = sCtrl.ledColor === 'pink' ? 'LED ROSA' : (sCtrl.ledColor === 'blue' ? 'LED AZUL' : 'LED BLANCO (BASE)');
-        pill.textContent = `${ledLabel} · ${countAssigned}/9 BLOQUES · #${currentSlot}`;
-      }
-
-      const grid = $('ctrlModulesGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      MODULES.forEach((mod, idx) => {
-        const isAssigned = Boolean(sCtrl.mask[idx]);
-        const isOn = Boolean(modStates[idx].enabled);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `ctrl-mod-tile ${isAssigned ? 'assigned' : ''}`;
-        btn.innerHTML = `
-          <span>${mod.code}</span>
-          <small>${isAssigned ? 'ASIGNADO A CTRL' : 'NO CONTROLADO'} · ${isOn ? 'ON' : 'OFF'}</small>`;
-        btn.onclick = () => {
-          sCtrl.mask[idx] = !sCtrl.mask[idx];
-          if (sCtrl.mask.some(Boolean) && sCtrl.ledColor === 'white') {
-            sCtrl.ledColor = 'pink';
-          }
-          renderCtrlModalUI();
-          renderChain();
-          logHTML(`CTRL [#${currentSlot}] ${mod.code} &rarr; ${sCtrl.mask[idx] ? 'ASIGNADO' : 'LIBRE'}`, 'log-ok');
-        };
-        grid.appendChild(btn);
-      });
-
-      if ($('btnTestPinkFrame')) $('btnTestPinkFrame').disabled = !connected;
-      if ($('btnTestBlueFrame')) $('btnTestBlueFrame').disabled = !connected;
-      if ($('btnTestPulseFrame')) $('btnTestPulseFrame').disabled = !connected;
-      if ($('btnCtrlSavePreset')) $('btnCtrlSavePreset').disabled = !connected;
+    function renderCtrlButtonUI() {
+      const btn = $('btnOpenCtrlMenu');
+      if (!btn) return;
+      btn.disabled = !device?.opened;
+      btn.classList.toggle('ctrl-active', Boolean(device?.opened && ctrlModeActive));
     }
 
     function formatGlobalEqVal(spec, val) {
@@ -1983,7 +1649,6 @@
       modStates[modIdx].enabled = boolVal;
       renderChain();
       if (!isDraggingDial) renderMiniEditor();
-      if ($('ctrlMenuModal')?.classList.contains('open')) renderCtrlModalUI();
       if (sourceLabel) logHTML(`SYNC [${MODULES[modIdx].code}] &rarr; ${boolVal ? 'ACTIVO' : 'APAGADO'} (${sourceLabel})`, 'log-ok');
     }
 
@@ -2150,15 +1815,13 @@
 
     function renderChain() {
       const grid = $('chainGrid');
-      const sCtrl = getSlotCtrl(currentSlot);
       grid.innerHTML = '';
       MODULES.forEach((mod, i) => {
         const st = modStates[i];
-        const isCtrlTagged = Boolean(sCtrl.mask[i]);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.disabled = !device?.opened;
-        btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''} ${isCtrlTagged ? 'ctrl-tagged' : ''}`;
+        btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''}`;
         btn.innerHTML = `<span>${mod.code}</span><small>${st.enabled ? 'ACTIVO' : 'APAGADO'}</small>`;
         btn.onclick = () => { selectedModIdx = i; selectedParamIdx = 0; popoverOpen = false; renderChain(); renderMiniEditor(); };
         btn.ondblclick = () => { selectedModIdx = i; popoverOpen = false; renderChain(); renderMiniEditor(); toggleSelectedModule(); };
@@ -2172,7 +1835,6 @@
       if (document.activeElement !== $('slotInput')) $('slotInput').value = slot1Based;
       $('livePresetBank').textContent = formatBankName(slot1Based);
       $('livePresetSlot').textContent = `#${slot1Based}`;
-      renderCtrlModalUI();
     }
 
     function readUint16LE(arr, offset) {
@@ -2229,6 +1891,7 @@
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
         popoverOpen = false;
+        ctrlModeActive = false;
         rxBuffer = [];
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
@@ -2237,7 +1900,7 @@
       renderChain();
       renderMiniEditor();
       renderSystemMenuUI();
-      renderCtrlModalUI();
+      renderCtrlButtonUI();
       emitConnectionState();
     }
 
@@ -2328,7 +1991,6 @@
       for (let i = 0; i < MODULES.length; i++) ensureModuleValues(i);
       renderChain();
       renderMiniEditor();
-      renderCtrlModalUI();
     }
 
     function swToSlot(bankNum, swLetter) {
@@ -2635,6 +2297,18 @@
     }
 
     async function applyOpcodePayload(opcode, data) {
+      if (opcode === 0x34 && Array.isArray(data) && data.length >= 1) {
+        if (data[0] === 0x1F) {
+          ctrlModeActive = true;
+          renderCtrlButtonUI();
+          logHTML('PEDALERA EN MODO CTRL (RX 34 1F)', 'log-ok');
+        } else if (data[0] === 0x05) {
+          ctrlModeActive = false;
+          renderCtrlButtonUI();
+          logHTML('PEDALERA SALIÓ DEL MODO CTRL (RX 34 05)', 'log-sys');
+        }
+      }
+
       if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
       if (opcode === 0x16 && data.length > 0) {
@@ -2676,7 +2350,6 @@
 
       renderChain();
       if (!isDraggingDial) renderMiniEditor();
-      if ($('ctrlMenuModal')?.classList.contains('open')) renderCtrlModalUI();
     }
 
     async function drainIncomingStream() {
@@ -2774,53 +2447,12 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Eventos del modal CTRL + pruebas directas de tramas
-    $('btnOpenCtrlMenu').onclick = () => {
-      renderCtrlModalUI();
-      $('ctrlMenuModal').classList.add('open');
-    };
-    $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
-    $('ctrlMenuModal').onclick = (e) => { if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open'); };
-
-    $('btnTestPinkFrame').onclick = async () => {
+    // Botón CTRL: envía la trama para abrir el modo CTRL en la Mooer GE150 Max Li (no en el programa)
+    $('btnOpenCtrlMenu').onclick = async () => {
       if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.pink, 'ROSA 00');
-    };
-
-    $('btnTestBlueFrame').onclick = async () => {
-      if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'blue';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.blue, 'AZUL 01');
-    };
-
-    $('btnTestPulseFrame').onclick = async () => {
-      if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'PULSO PC B4 1F');
-    };
-
-    $('btnCtrlClearAssign').onclick = () => {
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.mask = Array(9).fill(false);
-      sCtrl.ledColor = 'white';
-      renderCtrlModalUI();
-      renderChain();
-      logHTML(`CTRL [#${currentSlot}] limpiado (LED blanco base).`, 'log-ok');
-    };
-
-    $('btnCtrlSavePreset').onclick = async () => {
-      if (!device?.opened) return;
-      const name = ($('presetNameInput').value || $('livePresetName').textContent || formatBankName(currentSlot)).slice(0, 15);
-      await triggerAutoSaveByRename(currentSlot, name);
-      await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset con CTRL guardado');
-      logHTML(`CTRL guardado en slot #${currentSlot} ("${name}") vía Guardar (0x97).`, 'log-ok');
+      ctrlModeActive = true;
+      renderCtrlButtonUI();
+      await sendProtocolCommand(0x34, [0x1F], 'CTRL ENTRAR (34 1F)');
     };
 
     $('btnOpenSysMenu').onclick = () => {
@@ -2879,7 +2511,7 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · Pruebas de tramas CTRL + Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML('MooeRig Studio V2 · CTRL abre el menú en la pedalera · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -2913,7 +2545,7 @@
     };
 
     $('btnExportJson').onclick = () => {
-      const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, modules: modStates, ctrl: getSlotCtrl(currentSlot) }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, modules: modStates }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
     };
     $('btnImportJson').onclick = () => $('jsonFileInput').click();
@@ -2940,7 +2572,6 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if ($('ctrlMenuModal')?.classList.contains('open')) { $('ctrlMenuModal').classList.remove('open'); return; }
         if ($('sysMenuModal')?.classList.contains('open')) { $('sysMenuModal').classList.remove('open'); return; }
       }
       if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -2951,7 +2582,7 @@
     renderChain();
     renderMiniEditor();
     renderSystemMenuUI();
-    renderCtrlModalUI();
+    renderCtrlButtonUI();
     restartTapBlink();
     emitConnectionState();
     setInterval(emitConnectionState, 1200);
