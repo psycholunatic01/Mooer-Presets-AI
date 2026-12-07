@@ -190,7 +190,7 @@
     .ctrl-modal-backdrop.open { display: flex; }
     .ctrl-modal-card {
       width: 100%;
-      max-width: 660px;
+      max-width: 640px;
       background:
         radial-gradient(circle at 15% 12%, rgba(192, 132, 252, 0.18), transparent 38%),
         radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.15), transparent 38%),
@@ -217,15 +217,6 @@
       letter-spacing: 0.16em;
       color: #e879f9;
       text-shadow: 0 0 12px rgba(232, 121, 249, 0.55);
-    }
-    .ctrl-scene-note {
-      background: rgba(168, 85, 247, 0.12);
-      border: 1px solid rgba(192, 132, 252, 0.35);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.75rem;
-      color: #f3e8ff;
-      line-height: 1.4;
     }
     .ctrl-blocks-panel {
       background: rgba(8, 12, 24, 0.86);
@@ -273,11 +264,6 @@
     }
     .ctrl-block-btn.assigned small {
       color: var(--ctrl-c);
-    }
-    .ctrl-block-btn.mouse-hit {
-      outline: 2px solid #38bdf8;
-      outline-offset: 1px;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
     }
     .ctrl-block-btn:hover {
       transform: translateY(-1px);
@@ -885,24 +871,20 @@
   </style>
 </head>
 <body>
-  <!-- MINI MENÚ CTRL NEÓN (GE150 MAX LI · OPCODE 0x2A + RATÓN RX [34] AA 55 02 00 34 11 D9 D6) -->
+  <!-- MINI MENÚ CTRL NEÓN (GE150 MAX LI · OPCODE 0x2A) -->
   <div id="ctrlMenuModal" class="ctrl-modal-backdrop" aria-live="polite">
-    <div id="ctrlModalCard" class="ctrl-modal-card">
+    <div class="ctrl-modal-card">
       <div class="ctrl-modal-header">
         <h2 class="ctrl-modal-title">CTRL · GE150 MAX LI</h2>
         <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-family:monospace; font-size:0.72rem; color:#d8b4fe;">MAPA 0x2A · MOUSE [34]</span>
+          <span style="font-family:monospace; font-size:0.72rem; color:#d8b4fe;">MAPA 0x2A · 9 BLOQUES</span>
           <button id="btnCloseCtrlMenu" type="button" class="sys-close-btn">✕</button>
         </div>
       </div>
 
-      <div class="ctrl-scene-note">
-        <strong>Comportamiento CTRL GE150 Max Li:</strong> CTRL alterna dentro del preset activo los bloques marcados aquí (escena ON/OFF por patch). El disparador de ratón <code>AA 55 02 00 34 11 D9 D6</code> solo se activa mientras este menú está abierto.
-      </div>
-
       <div class="ctrl-blocks-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span style="font-size:0.74rem; font-weight:900; letter-spacing:0.08em; color:#e9d5ff;">ASIGNACIÓN DE BLOQUES · RATÓN ACTIVO SOLO ABIERTO</span>
+          <span style="font-size:0.74rem; font-weight:900; letter-spacing:0.08em; color:#e9d5ff;">ASIGNACIÓN DE BLOQUES AL FOOTSWITCH / CTRL</span>
           <span id="ctrlConnHint" style="font-family:monospace; font-size:0.72rem; color:#94a3b8;">Modo local / listo</span>
         </div>
 
@@ -910,16 +892,15 @@
 
         <div class="ctrl-summary-box">
           <div><strong>Asignados:</strong> <span id="ctrlAssignedText">Ninguno</span></div>
-          <div><strong>Mouse [34]:</strong> <span id="ctrlMouseFrameText">AA 55 02 00 34 11 D9 D6 (solo menú abierto)</span></div>
           <div><strong>Payload [0x2A]:</strong> <span id="ctrlPayloadHex">00 00 00 00 00 00 00 00 00</span></div>
-          <div><strong>Trama CTRL:</strong> <span id="ctrlFullFrameHex">AA 55 0A 00 2A 00 00 00 00 00 00 00 00 00 -- --</span></div>
+          <div><strong>Trama completa:</strong> <span id="ctrlFullFrameHex">AA 55 0A 00 2A 00 00 00 00 00 00 00 00 00 -- --</span></div>
         </div>
       </div>
 
       <div class="ctrl-footer-actions">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlClearAll" type="button" class="ctrl-pill-btn">Limpiar todo</button>
-          <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">Pulso CTRL [34]</button>
+          <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">Activar / Desactivar</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlSendNow" type="button" class="btn-save" disabled>Enviar mapa CTRL (0x2A)</button>
@@ -1117,10 +1098,10 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Mouse [34] AA 55 02 00 34 11 D9 D6 (menú abierto) · Pulso PC (B4 1F)</p>
+        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú de Control y enviar mapa 0x2A">
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL y enviar mapa 0x2A">
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1193,7 +1174,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Menú Control con ratón activo solo abierto · Trama RX [34] → AA 55 02 00 34 11 D9 D6 habilitada.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1203,8 +1184,9 @@
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
 
-    // Trama capturada / solicitada para modo Control vía ratón cuando el menú está abierto
-    const CTRL_MOUSE_FRAME = [0xAA, 0x55, 0x02, 0x00, 0x34, 0x11, 0xD9, 0xD6];
+    const CAPTURED_FRAMES = {
+      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
+    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1468,8 +1450,6 @@
     let rxWaiters = [];
 
     let ctrlAssignments = [false, false, false, false, false, false, false, false, false];
-    let isControlMenuOpen = false;
-    let lastMouse34TriggerAt = 0;
 
     const sysState = {
       inputDb: 0.0,
@@ -1504,11 +1484,6 @@
     const $ = (id) => document.getElementById(id);
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const clampSlot = (val) => {
-      const n = parseInt(val, 10);
-      if (!Number.isFinite(n)) return 1;
-      return Math.max(1, Math.min(200, n));
-    };
 
     const CRC_TABLE = (() => {
       const tbl = new Uint16Array(256);
@@ -1547,82 +1522,6 @@
       return active.length ? active.join(' + ') : 'Ninguno';
     }
 
-    function pad64Bytes(rawList) {
-      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
-      while (slice.length < 64) slice.push(0x00);
-      return slice;
-    }
-
-    function getHidOutputTarget() {
-      if (!device || !device.opened) return null;
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      if (!outCol) return null;
-      const rep = outCol.outputReports[0];
-      const maxPayloadBytes = Math.max(1, (rep.items || []).reduce((acc, it) => acc + Math.ceil((it.reportSize || 8) * (it.reportCount || 1) / 8), 0) || 64);
-      return { reportId: rep.reportId || 0, size: maxPayloadBytes };
-    }
-
-    async function sendRaw64Frame(rawBytes, label) {
-      const target = getHidOutputTarget();
-      if (!target) return;
-      const packet64 = pad64Bytes(rawBytes);
-      const report = new Uint8Array(target.size);
-      if (target.size >= 64) {
-        report[0] = 63;
-        report.set(packet64.slice(0, 63), 1);
-      } else {
-        report.set(packet64.slice(0, target.size), 0);
-      }
-      await device.sendReport(target.reportId, report);
-      logHTML(`TX [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (${target.size}B)`, 'log-tx');
-      await sleep(120);
-    }
-
-    // Ejecuta la trama solicitada [34] → AA 55 02 00 34 11 D9 D6 SOLO cuando el menú de control está abierto
-    async function triggerCtrlMouseCode34(sourceLabel = 'Mouse', targetBtnEl = null) {
-      if (!isControlMenuOpen) return;
-      const now = performance.now();
-      if (now - lastMouse34TriggerAt < 180) return;
-      lastMouse34TriggerAt = now;
-
-      const hexStr = CTRL_MOUSE_FRAME.map(toHex).join(' ');
-      if (targetBtnEl) {
-        targetBtnEl.classList.add('mouse-hit');
-        setTimeout(() => targetBtnEl.classList.remove('mouse-hit'), 260);
-      }
-      if ($('ctrlMouseFrameText')) {
-        $('ctrlMouseFrameText').textContent = `${hexStr} (${sourceLabel})`;
-      }
-
-      logHTML(`RX [34] &rarr; ${hexStr} [${sourceLabel} · menú abierto]`, 'log-in');
-      notifyRxWaiters(0x34, [0x11]);
-
-      if (device?.opened) {
-        try {
-          await sendRaw64Frame(CTRL_MOUSE_FRAME, `CTRL Mouse [34] · ${sourceLabel}`);
-        } catch (err) {
-          logHTML(`Aviso envío HID [34]: ${err.message || err}`, 'log-err');
-        }
-      }
-    }
-
-    function openControlMenu() {
-      isControlMenuOpen = true;
-      renderCtrlMenuUI();
-      $('ctrlMenuModal').classList.add('open');
-      const topBtn = $('btnOpenCtrlMenu');
-      if (topBtn) {
-        topBtn.classList.add('pulse-sent');
-        setTimeout(() => topBtn.classList.remove('pulse-sent'), 900);
-      }
-    }
-
-    function closeControlMenu() {
-      isControlMenuOpen = false;
-      $('ctrlMenuModal').classList.remove('open');
-      renderCtrlMenuUI();
-    }
-
     function renderCtrlMenuUI() {
       const connected = Boolean(device?.opened);
       const payload = getCtrlPayloadBytes();
@@ -1633,15 +1532,14 @@
       if (topBtn) {
         topBtn.classList.toggle('has-assign', payload.some(b => b === 1));
         topBtn.title = assignedList === 'Ninguno'
-          ? 'CTRL: abrir menú de Control'
+          ? 'CTRL: enviar mapa 0x2A (o abrir menú)'
           : `CTRL: ${assignedList}`;
       }
 
       if ($('ctrlConnHint')) {
-        const stateTag = isControlMenuOpen ? 'MENÚ ABIERTO · MOUSE ACTIVO' : 'MENÚ CERRADO · MOUSE INACTIVO';
         $('ctrlConnHint').textContent = connected
-          ? `${stateTag} (${device?.productName || 'GE150 Max Li'})`
-          : `${stateTag} · Modo local`;
+          ? `Conectado (${device?.productName || 'GE150 Max Li'}) · Envío directo 0x2A`
+          : 'Sin conexión HID · Vista y edición local lista';
       }
       if ($('btnCtrlSendNow')) $('btnCtrlSendNow').disabled = !connected;
 
@@ -1659,17 +1557,9 @@
         btn.className = `ctrl-block-btn ${isOn ? 'assigned' : ''}`;
         btn.style.setProperty('--ctrl-c', mod.color);
         btn.innerHTML = `<span>${mod.code}</span><small>${isOn ? 'CTRL: ON [01]' : 'OFF [00]'}</small>`;
-
-        btn.onpointerenter = () => {
-          if (!isControlMenuOpen) return;
-          triggerCtrlMouseCode34(`Hover ${mod.code}`, btn);
-        };
         btn.onclick = async () => {
           ctrlAssignments[i] = !ctrlAssignments[i];
           renderCtrlMenuUI();
-          if (isControlMenuOpen) {
-            await triggerCtrlMouseCode34(`Clic ${mod.code}`, btn);
-          }
           if (device?.opened) {
             await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
           } else {
@@ -1695,8 +1585,54 @@
       logHTML(`SYNC CTRL [${source}] &rarr; Asignado a: ${getAssignedBlocksSummary()} [${getCtrlPayloadBytes().map(toHex).join(' ')}]`, 'log-ok');
     }
 
+    function pad64Bytes(rawList) {
+      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
+      while (slice.length < 64) slice.push(0x00);
+      return slice;
+    }
+
+    async function sendRaw64Frame(rawBytes, label) {
+      if (!device || !device.opened) return;
+      const packet64 = pad64Bytes(rawBytes);
+      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
+      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
+      const report = new Uint8Array(64);
+      report[0] = 63;
+      report.set(packet64.slice(0, 63), 1);
+      await device.sendReport(reportId, report);
+      logHTML(`TX PULSO PC [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
+      await sleep(160);
+    }
+
+    async function executeCtrlBarFunction() {
+      const topBtn = $('btnOpenCtrlMenu');
+      if (topBtn) {
+        topBtn.classList.add('pulse-sent');
+        setTimeout(() => topBtn.classList.remove('pulse-sent'), 900);
+      }
+      renderCtrlMenuUI();
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
+
+      if (assignedIndices.length > 0 && device?.opened) {
+        const summary = [];
+        for (const idx of assignedIndices) {
+          const mod = MODULES[idx];
+          const nextVal = !modStates[idx].enabled;
+          setModuleEnabledLive(idx, nextVal, 'CTRL Barra');
+          summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
+        }
+        await sendCtrlMapFrame('Botón CTRL barra -> Sync 0x2A');
+        logHTML(`CTRL BARRA &rarr; ${summary.join(' · ')}`, 'log-ok');
+      } else {
+        $('ctrlMenuModal').classList.add('open');
+      }
+    }
+
     function formatBankName(slot1Based) {
-      const zeroIdx = clampSlot(slot1Based) - 1;
+      const zeroIdx = Math.max(0, Math.min(199, slot1Based - 1));
       return `${Math.floor(zeroIdx / 4) + 1}${CHANNELS[zeroIdx % 4]}`;
     }
 
@@ -1895,12 +1831,10 @@
             const onUp = () => {
               ring.removeEventListener('pointermove', onMove);
               ring.removeEventListener('pointerup', onUp);
-              if (ring.hasPointerCapture(e.pointerId)) ring.releasePointerCapture(e.pointerId);
               logHTML(`SYSTEM GLOBAL EQ [${sp.label}] &rarr; ${formatGlobalEqVal(sp, sysState.globalEq[sp.key])}`, 'log-ok');
             };
             ring.addEventListener('pointermove', onMove);
             ring.addEventListener('pointerup', onUp);
-            ring.addEventListener('pointercancel', onUp);
           };
         }
         eqGrid.appendChild(card);
@@ -1990,9 +1924,8 @@
 
     function setPresetNameDisplay(name) {
       if (!name) return;
-      const clean = String(name).slice(0, 15);
-      $('livePresetName').textContent = clean;
-      if (document.activeElement !== $('presetNameInput')) $('presetNameInput').value = clean;
+      $('livePresetName').textContent = name;
+      if (document.activeElement !== $('presetNameInput')) $('presetNameInput').value = name;
     }
 
     function setModuleEnabledLive(modIdx, enabled, sourceLabel = '') {
@@ -2012,13 +1945,9 @@
       tapBlinkTimer = setInterval(() => {
         const tapBtn = $('btnTapTempo');
         const led = $('pedalLed');
-        if (!tapBtn) return;
         tapBtn.classList.add('beat');
         if (led) led.classList.add('pulse');
-        setTimeout(() => {
-          tapBtn.classList.remove('beat');
-          if (led) led.classList.remove('pulse');
-        }, 110);
+        setTimeout(() => { tapBtn.classList.remove('beat'); if (led) led.classList.remove('pulse'); }, 110);
       }, ms);
     }
 
@@ -2156,17 +2085,8 @@
             const startY = e.clientY, startVal = st.values[pIdx], span = spec.max - spec.min;
             ring.setPointerCapture(e.pointerId);
             const onMove = (moveEvt) => { st.values[pIdx] = clampAndSnap(spec, startVal + ((startY - moveEvt.clientY) / 110) * span); renderMiniEditor(); };
-            const onUp = async () => {
-              isDraggingDial = false;
-              ring.removeEventListener('pointermove', onMove);
-              ring.removeEventListener('pointerup', onUp);
-              ring.removeEventListener('pointercancel', onUp);
-              if (ring.hasPointerCapture(e.pointerId)) ring.releasePointerCapture(e.pointerId);
-              await updateParamValue(selectedModIdx, pIdx, st.values[pIdx]);
-            };
-            ring.addEventListener('pointermove', onMove);
-            ring.addEventListener('pointerup', onUp);
-            ring.addEventListener('pointercancel', onUp);
+            const onUp = async () => { isDraggingDial = false; ring.removeEventListener('pointermove', onMove); ring.removeEventListener('pointerup', onUp); await updateParamValue(selectedModIdx, pIdx, st.values[pIdx]); };
+            ring.addEventListener('pointermove', onMove); ring.addEventListener('pointerup', onUp);
           };
           ring.onwheel = async (e) => { e.preventDefault(); const dir = e.deltaY < 0 ? 1 : -1; const mult = spec.key === 'timeMs' || spec.key === 'timeBMs' ? 10 : 1; await updateParamValue(selectedModIdx, pIdx, st.values[pIdx] + dir * spec.step * mult); };
           ring.onkeydown = async (e) => {
@@ -2195,11 +2115,11 @@
     }
 
     function setDisplayedPreset(slot1Based) {
-      const slot = clampSlot(slot1Based);
-      currentSlot = slot;
-      if (document.activeElement !== $('slotInput')) $('slotInput').value = slot;
-      $('livePresetBank').textContent = formatBankName(slot);
-      $('livePresetSlot').textContent = `#${slot}`;
+      if (slot1Based < 1 || slot1Based > 200) return;
+      currentSlot = slot1Based;
+      if (document.activeElement !== $('slotInput')) $('slotInput').value = slot1Based;
+      $('livePresetBank').textContent = formatBankName(slot1Based);
+      $('livePresetSlot').textContent = `#${slot1Based}`;
     }
 
     function readUint16LE(arr, offset) {
@@ -2257,8 +2177,6 @@
       if (!connected) {
         popoverOpen = false;
         rxBuffer = [];
-        for (const w of rxWaiters) clearTimeout(w.timer);
-        rxWaiters = [];
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
         $('livePresetName').textContent = '--';
@@ -2273,18 +2191,14 @@
     async function sendProtocolCommandRaw(opcode, data, label, stepPauseMs) {
       if (!device || !device.opened) return;
       const frame = encodeFrame(opcode, data);
-      const target = getHidOutputTarget();
+      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
+      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
       for (let offset = 0; offset < frame.length; offset += 63) {
         const chunk = frame.slice(offset, offset + 63);
-        const size = target ? target.size : 64;
-        const report = new Uint8Array(size);
-        if (size >= 64) {
-          report[0] = chunk.length;
-          report.set(chunk, 1);
-        } else {
-          report.set(chunk.slice(0, size), 0);
-        }
-        await device.sendReport(target ? target.reportId : 0, report);
+        const report = new Uint8Array(64);
+        report[0] = chunk.length;
+        report.set(chunk, 1);
+        await device.sendReport(reportId, report);
         if (offset + 63 < frame.length) await sleep(75);
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
@@ -2293,19 +2207,14 @@
 
     function sendProtocolCommand(opcode, data, label, stepPauseMs = 180) {
       const p = txChain.then(() => sendProtocolCommandRaw(opcode, data, label, stepPauseMs));
-      txChain = p.catch((err) => {
-        logHTML(`Error en cola TX [${label}]: ${err?.message || err}`, 'log-err');
-      });
+      txChain = p.catch(() => {});
       return p;
     }
 
     function waitForRx(opcode, matchFn, timeoutMs) {
       return new Promise((resolve) => {
         const w = { opcode, matchFn, resolve, timer: null };
-        w.timer = setTimeout(() => {
-          rxWaiters = rxWaiters.filter(x => x !== w);
-          resolve(null);
-        }, timeoutMs);
+        w.timer = setTimeout(() => { rxWaiters = rxWaiters.filter(x => x !== w); resolve(null); }, timeoutMs);
         rxWaiters.push(w);
       });
     }
@@ -2379,7 +2288,7 @@
     }
 
     function slotToBankAndSw(slot1Based) {
-      const s = clampSlot(slot1Based);
+      const s = Math.max(1, Math.min(200, parseInt(slot1Based, 10) || 1));
       const z = s - 1;
       return { bank: Math.floor(z / 4) + 1, sw: CHANNELS[z % 4], slot: s };
     }
@@ -2392,7 +2301,7 @@
     }
 
     async function triggerAutoSaveByRename(targetSlot, nameStr) {
-      const slot = clampSlot(targetSlot);
+      const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       const cleanName = String(nameStr || formatBankName(slot)).slice(0, 15);
       setPresetNameDisplay(cleanName);
       const data = [slot & 0xFF];
@@ -2401,14 +2310,13 @@
     }
 
     async function loadPresetBufferToSlot(targetSlot, customName = null, autoSaveRename = true) {
-      const slot = clampSlot(targetSlot);
+      const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       setDisplayedPreset(slot);
       const name = String(customName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 15);
       setPresetNameDisplay(name);
 
       if (!device?.opened) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
-      ignoreRxUntil = Date.now() + 5000;
       try {
         setMoBar(22, `Seleccionando ${formatBankName(slot)} (#${slot})...`);
         await sendProtocolCommand(0x96, [slot & 0xFF], `Seleccionar ${formatBankName(slot)} (#${slot})`, 420);
@@ -2428,10 +2336,6 @@
           await sleep(80);
         }
 
-        if (ctrlAssignments.some(Boolean)) {
-          await sendCtrlMapFrame(`CTRL preset #${slot}`);
-        }
-
         if (autoSaveRename) {
           setMoBar(82, `Auto-guardando "${name}" en ${formatBankName(slot)} (#${slot}) vía Guardar...`);
           await triggerAutoSaveByRename(slot, name);
@@ -2447,7 +2351,7 @@
     }
 
     function refreshSwitchesAndQueueUI() {
-      const activeSlot = clampSlot($('moTargetSlotInput').value || swToSlot(moBaseBank, moSelectedSwitch));
+      const activeSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || swToSlot(moBaseBank, moSelectedSwitch)));
       const activeInfo = slotToBankAndSw(activeSlot);
       const activeBankStart = (activeInfo.bank - 1) * 4 + 1;
 
@@ -2510,7 +2414,7 @@
 
       const item = moQueue[moIndex];
       const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
-      const currentSlotVal = clampSlot($('moTargetSlotInput').value || ((moBaseBank - 1) * 4 + 1 + moIndex));
+      const currentSlotVal = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || ((moBaseBank - 1) * 4 + 1 + moIndex)));
       const info = slotToBankAndSw(currentSlotVal);
       moSelectedSwitch = info.sw;
 
@@ -2546,7 +2450,7 @@
       btn.addEventListener('click', () => {
         if (moBusy) return;
         const letter = btn.dataset.sw;
-        const curSlot = clampSlot($('moTargetSlotInput').value);
+        const curSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
         const info = slotToBankAndSw(curSlot);
         const newSlot = swToSlot(info.bank, letter);
         $('moTargetSlotInput').value = String(newSlot);
@@ -2565,7 +2469,7 @@
       moBusy = true;
       renderCurrentMoStep();
 
-      const startSlot = clampSlot($('moTargetSlotInput').value);
+      const startSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
       const info = slotToBankAndSw(startSlot);
       const item = moQueue[moIndex];
       const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
@@ -2593,7 +2497,7 @@
       moBusy = true;
       renderCurrentMoStep();
 
-      const startSlot = clampSlot($('moTargetSlotInput').value);
+      const startSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
       const baseInfo = slotToBankAndSw(startSlot);
       const bankStart = (baseInfo.bank - 1) * 4 + 1;
 
@@ -2687,8 +2591,7 @@
         applyCtrlPayloadFromPedal(data, 'RX [2A]');
       } else if (opcode === 0x34 && data.length >= 1) {
         const modeByte = data[0];
-        if (modeByte === 0x11) logHTML('SYNC CTRL [RX 34 11] &rarr; Pulso de control recibido', 'log-ok');
-        else if (modeByte === 0x1F) logHTML('SYNC MODO CTRL [RX 34 1F] &rarr; Entrada a CTRL (LED blanco)', 'log-ok');
+        if (modeByte === 0x1F) logHTML('SYNC MODO CTRL [RX 34 1F] &rarr; Entrada a CTRL (LED blanco)', 'log-ok');
         else if (modeByte === 0x05) logHTML('SYNC MODO CTRL [RX 34 05] &rarr; Salida de CTRL / Play', 'log-ok');
       } else if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
@@ -2759,7 +2662,7 @@
     }
 
     function parseIncomingReport(bytes) {
-      if (!Array.isArray(bytes) || !bytes.length) return;
+      if (!bytes.length) return;
       const n = bytes[0];
       const useful = (n >= 1 && n <= bytes.length - 1) ? bytes.slice(1, 1 + n) : bytes;
       rxBuffer.push(...useful);
@@ -2769,7 +2672,9 @@
     function onInputReport(event) { parseIncomingReport(Array.from(new Uint8Array(event.data.buffer))); }
 
     async function goToSlot(targetSlot) {
-      const slot = clampSlot(targetSlot);
+      const parsed = parseInt(targetSlot, 10);
+      if (isNaN(parsed)) return;
+      const slot = Math.max(1, Math.min(200, parsed));
       setDisplayedPreset(slot);
       await sendProtocolCommand(0x96, [slot & 0xFF], `Preset ${formatBankName(slot)} (#${slot})`);
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
@@ -2824,35 +2729,47 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    $('btnOpenCtrlMenu').onclick = () => {
-      openControlMenu();
+    // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
+    $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
+
+    // Botón dentro del menú CTRL: alterna (activa/desactiva) en la cadena y pedalera los bloques asignados a CTRL
+    $('btnCtrlActionSwap').onclick = async () => {
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
+
+      if (!assignedIndices.length) {
+        logHTML('CTRL: no hay bloques asignados para activar/desactivar. Marca al menos uno en el mapa 0x2A.', 'log-err');
+        return;
+      }
+
+      const summary = [];
+      for (const idx of assignedIndices) {
+        const mod = MODULES[idx];
+        const nextVal = !modStates[idx].enabled;
+        setModuleEnabledLive(idx, nextVal, 'CTRL Toggle');
+        summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+        if (device?.opened) {
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
+        }
+      }
+      if (device?.opened) {
+        await sendCtrlMapFrame('CTRL estado actualizado');
+      }
+      logHTML(`CTRL ACT/DESACT &rarr; ${summary.join(' · ')}`, 'log-ok');
     };
 
-    $('btnCtrlActionSwap').onclick = () => {
-      openControlMenu();
-      triggerCtrlMouseCode34('Botón CTRL menú', $('btnCtrlActionSwap'));
-    };
-
-    $('btnCloseCtrlMenu').onclick = () => closeControlMenu();
+    $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
     $('ctrlMenuModal').onclick = (e) => {
-      if (e.target === $('ctrlMenuModal')) closeControlMenu();
+      if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open');
     };
-
-    $('ctrlModalCard').addEventListener('mousemove', (e) => {
-      if (!isControlMenuOpen) return;
-      if (e.target.closest('button')) return;
-      triggerCtrlMouseCode34('Movimiento ratón menú');
-    });
-
     $('btnCtrlClearAll').onclick = async () => {
       ctrlAssignments = [false, false, false, false, false, false, false, false, false];
       renderCtrlMenuUI();
-      if (isControlMenuOpen) await triggerCtrlMouseCode34('Limpiar CTRL', $('btnCtrlClearAll'));
       if (device?.opened) await sendCtrlMapFrame('CTRL limpiar bloques');
     };
     $('btnCtrlSendNow').onclick = async () => {
       if (!device?.opened) return;
-      if (isControlMenuOpen) await triggerCtrlMouseCode34('Enviar mapa CTRL', $('btnCtrlSendNow'));
       await sendCtrlMapFrame('CTRL envío manual');
     };
 
@@ -2915,7 +2832,7 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · Menú Control con ratón activo solo abierto · Trama RX [34] → AA 55 02 00 34 11 D9 D6 habilitada.', 'log-ok');
+    logHTML('MooeRig Studio V2 · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -2976,7 +2893,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (isControlMenuOpen) { closeControlMenu(); return; }
+        if ($('ctrlMenuModal')?.classList.contains('open')) { $('ctrlMenuModal').classList.remove('open'); return; }
         if ($('sysMenuModal')?.classList.contains('open')) { $('sysMenuModal').classList.remove('open'); return; }
       }
       if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
