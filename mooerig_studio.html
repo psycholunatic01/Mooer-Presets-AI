@@ -181,7 +181,7 @@
 
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 
-    /* MODAL CTRL ESTILO MOOERIG + BANCO DE PRUEBAS HEX */
+    /* MODAL CTRL ESTILO MOOERIG + COMANDO 0x2A */
     .ctrl-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -285,53 +285,25 @@
       color: #bef264;
     }
 
-    .ctrl-test-bench {
+    .ctrl-mask-preview {
       background: #17191e;
       border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 10px;
-      padding: 12px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 4px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
     }
-    .ctrl-test-title {
+    .ctrl-mask-title {
+      font-family: 'Segoe UI', system-ui, sans-serif;
       font-size: 0.72rem;
       font-weight: 900;
       letter-spacing: 0.06em;
       color: #94a3b8;
       text-transform: uppercase;
-    }
-    .ctrl-test-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .ctrl-btn-pink {
-      background: #db2777;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .ctrl-btn-blue {
-      background: #0284c7;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .ctrl-btn-pulse {
-      background: #7e22ce;
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
     }
 
     .ctrl-footer-bar {
@@ -964,7 +936,7 @@
   </style>
 </head>
 <body>
-  <!-- MODAL CTRL (9 MÓDULOS + PRUEBAS DIRECTAS DE TRAMAS + AUTO-GUARDADO) -->
+  <!-- MODAL CTRL (9 MÓDULOS + COMANDO 0x2A + AUTO-GUARDADO) -->
   <div id="ctrlMenuModal" class="ctrl-modal-backdrop" aria-live="polite">
     <div class="ctrl-modal-card">
       <div class="ctrl-modal-header">
@@ -975,13 +947,9 @@
       <div class="ctrl-inner-panel">
         <div id="ctrlModulesGrid" class="ctrl-9-grid"></div>
 
-        <div class="ctrl-test-bench">
-          <div class="ctrl-test-title">Prueba práctica de tramas capturadas (64 bytes · WebHID)</div>
-          <div class="ctrl-test-buttons">
-            <button id="btnTestPinkFrame" type="button" class="ctrl-btn-pink" disabled>Probar Rosa (00)</button>
-            <button id="btnTestBlueFrame" type="button" class="ctrl-btn-blue" disabled>Probar Azul (01)</button>
-            <button id="btnTestPulseFrame" type="button" class="ctrl-btn-pulse" disabled>Probar Pulso PC (B4 1F)</button>
-          </div>
+        <div class="ctrl-mask-preview">
+          <div class="ctrl-mask-title">Máscara CTRL por opcode 0x2A (9 bloques en orden de cadena)</div>
+          <div id="ctrlMaskBytesText">00 00 00 00 00 00 00 00 00</div>
         </div>
 
         <div class="ctrl-footer-bar">
@@ -1184,10 +1152,10 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL por preset · Pruebas de tramas capturadas · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">CTRL por opcode 0x2A · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Configurar bloques CTRL y probar tramas">
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Configurar bloques CTRL (0x2A)">
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1260,7 +1228,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Pruebas de tramas CTRL + Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL por opcode 0x2A + Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1269,13 +1237,6 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
-
-    // Tramas capturadas en tus pruebas (rellenadas a 64 bytes con 0x00)
-    const CAPTURED_FRAMES = {
-      pink: [0xAA, 0x55, 0x19, 0x00, 0x02, 0x00, 0x00, 0x06, 0x00, 0x28, 0x00, 0x32, 0x00, 0x32, 0x00, 0x32],
-      blue: [0xAA, 0x55, 0x19, 0x00, 0x02, 0x01, 0x00, 0x06, 0x00, 0x28, 0x00, 0x32, 0x00, 0x32, 0x00, 0x32],
-      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
-    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1548,6 +1509,11 @@
       return ctrlBySlot[s];
     }
 
+    function getCtrlMaskBytes(slotNum = currentSlot) {
+      const sCtrl = getSlotCtrl(slotNum);
+      return MODULES.map((_, i) => (sCtrl.mask[i] ? 0x01 : 0x00));
+    }
+
     const sysState = {
       inputDb: 0.0,
       screenLevel: 10,
@@ -1608,25 +1574,6 @@
       const body = [len & 0xFF, (len >> 8) & 0xFF, ...payload];
       const crc = crc16Gsm(body);
       return [0xAA, 0x55, ...body, (crc >> 8) & 0xFF, crc & 0xFF];
-    }
-
-    function pad64Bytes(rawList) {
-      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
-      while (slice.length < 64) slice.push(0x00);
-      return slice;
-    }
-
-    async function sendRaw64Frame(rawBytes, label) {
-      if (!device || !device.opened) return;
-      const packet64 = pad64Bytes(rawBytes);
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
-      const report = new Uint8Array(64);
-      report[0] = 63;
-      report.set(packet64.slice(0, 63), 1);
-      await device.sendReport(reportId, report);
-      logHTML(`TX PRUEBA [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
-      await sleep(160);
     }
 
     function formatBankName(slot1Based) {
@@ -1700,8 +1647,19 @@
       return dots;
     }
 
+    async function sendCtrlMaskCommand(actionLabel = 'CTRL 0x2A') {
+      const maskBytes = getCtrlMaskBytes(currentSlot);
+      if ($('ctrlMaskBytesText')) {
+        $('ctrlMaskBytesText').textContent = maskBytes.map(toHex).join(' ');
+      }
+      if (device?.opened) {
+        await sendProtocolCommand(0x2A, maskBytes, `${actionLabel} [${maskBytes.join(',')}]`);
+      }
+    }
+
     function renderCtrlModalUI() {
       const sCtrl = getSlotCtrl(currentSlot);
+      const maskBytes = getCtrlMaskBytes(currentSlot);
       const countAssigned = sCtrl.mask.filter(Boolean).length;
       const connected = Boolean(device?.opened);
 
@@ -1709,6 +1667,10 @@
       if (topBtn) {
         topBtn.classList.toggle('ctrl-pink', sCtrl.ledColor === 'pink');
         topBtn.classList.toggle('ctrl-blue', sCtrl.ledColor === 'blue');
+      }
+
+      if ($('ctrlMaskBytesText')) {
+        $('ctrlMaskBytesText').textContent = maskBytes.map(toHex).join(' ');
       }
 
       const pill = $('ctrlStatusPill');
@@ -1733,21 +1695,16 @@
         btn.innerHTML = `
           <span>${mod.code}</span>
           <small>${isAssigned ? 'ASIGNADO A CTRL' : 'NO CONTROLADO'} · ${isOn ? 'ON' : 'OFF'}</small>`;
-        btn.onclick = () => {
+        btn.onclick = async () => {
           sCtrl.mask[idx] = !sCtrl.mask[idx];
-          if (sCtrl.mask.some(Boolean) && sCtrl.ledColor === 'white') {
-            sCtrl.ledColor = 'pink';
-          }
+          sCtrl.ledColor = sCtrl.mask.some(Boolean) ? 'pink' : 'white';
           renderCtrlModalUI();
           renderChain();
-          logHTML(`CTRL [#${currentSlot}] ${mod.code} &rarr; ${sCtrl.mask[idx] ? 'ASIGNADO' : 'LIBRE'}`, 'log-ok');
+          await sendCtrlMaskCommand(`CTRL #${currentSlot} ${mod.code} ${sCtrl.mask[idx] ? 'ON' : 'OFF'}`);
         };
         grid.appendChild(btn);
       });
 
-      if ($('btnTestPinkFrame')) $('btnTestPinkFrame').disabled = !connected;
-      if ($('btnTestBlueFrame')) $('btnTestBlueFrame').disabled = !connected;
-      if ($('btnTestPulseFrame')) $('btnTestPulseFrame').disabled = !connected;
       if ($('btnCtrlSavePreset')) $('btnCtrlSavePreset').disabled = !connected;
     }
 
@@ -2654,6 +2611,13 @@
         const pName = extractPresetName(data);
         if (pName) setPresetNameDisplay(pName);
         syncChainStatesFromPresetDump(data);
+      } else if (opcode === 0x2A && data.length >= 9) {
+        const sCtrl = getSlotCtrl(currentSlot);
+        for (let i = 0; i < 9; i++) sCtrl.mask[i] = Boolean(data[i]);
+        sCtrl.ledColor = sCtrl.mask.some(Boolean) ? 'pink' : 'white';
+      } else if (opcode === 0x34 && data.length > 0 && data[0] === 0x1F) {
+        const sCtrl = getSlotCtrl(currentSlot);
+        sCtrl.ledColor = sCtrl.ledColor === 'blue' ? 'pink' : 'blue';
       } else if (opcode >= 0x02 && opcode <= 0x0A && data.length >= 1) {
         const mIdx = opcode - 0x02;
         if (data[0] === 0 || data[0] === 1) setModuleEnabledLive(mIdx, Boolean(data[0]), 'Pedalera');
@@ -2774,7 +2738,7 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Eventos del modal CTRL + pruebas directas de tramas
+    // Eventos del modal CTRL con opcode 0x2A
     $('btnOpenCtrlMenu').onclick = () => {
       renderCtrlModalUI();
       $('ctrlMenuModal').classList.add('open');
@@ -2782,41 +2746,18 @@
     $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
     $('ctrlMenuModal').onclick = (e) => { if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open'); };
 
-    $('btnTestPinkFrame').onclick = async () => {
-      if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.pink, 'ROSA 00');
-    };
-
-    $('btnTestBlueFrame').onclick = async () => {
-      if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'blue';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.blue, 'AZUL 01');
-    };
-
-    $('btnTestPulseFrame').onclick = async () => {
-      if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
-      await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'PULSO PC B4 1F');
-    };
-
-    $('btnCtrlClearAssign').onclick = () => {
+    $('btnCtrlClearAssign').onclick = async () => {
       const sCtrl = getSlotCtrl(currentSlot);
       sCtrl.mask = Array(9).fill(false);
       sCtrl.ledColor = 'white';
       renderCtrlModalUI();
       renderChain();
-      logHTML(`CTRL [#${currentSlot}] limpiado (LED blanco base).`, 'log-ok');
+      await sendCtrlMaskCommand(`CTRL #${currentSlot} LIMPIAR`);
     };
 
     $('btnCtrlSavePreset').onclick = async () => {
       if (!device?.opened) return;
+      await sendCtrlMaskCommand(`CTRL #${currentSlot} ENVIAR`);
       const name = ($('presetNameInput').value || $('livePresetName').textContent || formatBankName(currentSlot)).slice(0, 15);
       await triggerAutoSaveByRename(currentSlot, name);
       await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset con CTRL guardado');
@@ -2879,7 +2820,7 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · Pruebas de tramas CTRL + Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML('MooeRig Studio V2 · CTRL por opcode 0x2A + Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
