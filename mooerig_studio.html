@@ -65,6 +65,11 @@
       66%  { box-shadow: 0 0 16px rgba(192, 132, 252, 0.8), 0 0 28px rgba(251, 146, 60, 0.5); border-color: #c084fc; }
       100% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.75), 0 0 26px rgba(192, 132, 252, 0.45); border-color: #38bdf8; }
     }
+    @keyframes ctrlNeonPulse {
+      0%   { box-shadow: 0 0 14px rgba(192, 132, 252, 0.75), 0 0 24px rgba(232, 121, 249, 0.45); border-color: #e879f9; }
+      50%  { box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), 0 0 28px rgba(192, 132, 252, 0.6); border-color: #38bdf8; }
+      100% { box-shadow: 0 0 14px rgba(192, 132, 252, 0.75), 0 0 24px rgba(232, 121, 249, 0.45); border-color: #e879f9; }
+    }
 
     .app-shell {
       position: relative;
@@ -156,39 +161,147 @@
       border-radius: 50%;
       background: #c084fc;
       box-shadow: 0 0 8px #c084fc;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
     }
-    .ctrl-top-btn.pulse-sent {
-      border-color: #e879f9;
-      background: linear-gradient(135deg, rgba(126, 34, 206, 0.65), rgba(30, 20, 56, 0.98));
-      box-shadow: 0 0 18px rgba(192, 132, 252, 0.75);
+    .ctrl-top-btn.has-assign .ctrl-dot {
+      background: #e879f9;
+      box-shadow: 0 0 12px #e879f9;
     }
-    .ctrl-top-btn.ctrl-armed {
-      border-color: #f8fafc;
-      background: linear-gradient(135deg, rgba(51, 65, 85, 0.85), rgba(15, 23, 42, 0.98));
-      box-shadow: 0 0 12px rgba(248, 250, 252, 0.35);
-    }
-    .ctrl-top-btn.ctrl-armed .ctrl-dot {
-      background: #f8fafc;
-      box-shadow: 0 0 8px #f8fafc;
-    }
-    .ctrl-top-btn.ctrl-assigned {
-      border-color: #e879f9;
-      background: linear-gradient(135deg, rgba(162, 28, 175, 0.72), rgba(46, 16, 101, 0.98));
-      box-shadow: 0 0 18px rgba(232, 121, 249, 0.8);
-    }
-    .ctrl-top-btn.ctrl-assigned .ctrl-dot {
-      background: #f0abfc;
-      box-shadow: 0 0 10px #f0abfc;
-    }
-    .ctrl-top-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .ctrl-top-btn:hover:not(:disabled) {
+    .ctrl-top-btn.pulse-sent,
+    .ctrl-top-btn:hover {
       transform: translateY(-1px);
+      animation: ctrlNeonPulse 2.8s linear infinite;
     }
 
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* MINI MENÚ CTRL NEÓN (GE150 MAX LI) */
+    .ctrl-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1320;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 15, 0.86);
+      backdrop-filter: blur(10px);
+    }
+    .ctrl-modal-backdrop.open { display: flex; }
+    .ctrl-modal-card {
+      width: 100%;
+      max-width: 640px;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(192, 132, 252, 0.18), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.15), transparent 38%),
+        linear-gradient(180deg, #15142b 0%, #070914 100%);
+      border: 1.5px solid rgba(192, 132, 252, 0.72);
+      border-radius: 18px;
+      padding: 18px 20px 20px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 32px rgba(192, 132, 252, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ctrl-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(192, 132, 252, 0.24);
+      padding-bottom: 10px;
+    }
+    .ctrl-modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #e879f9;
+      text-shadow: 0 0 12px rgba(232, 121, 249, 0.55);
+    }
+    .ctrl-blocks-panel {
+      background: rgba(8, 12, 24, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ctrl-blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .ctrl-block-btn {
+      --ctrl-c: #c084fc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 12px 8px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #161d30 0%, #0b101d 100%);
+      border: 1.5px solid #2b3850;
+      color: #cbd5e1;
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .ctrl-block-btn small {
+      font-family: monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #64748b;
+    }
+    .ctrl-block-btn.assigned {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--ctrl-c) 26%, #161d30) 0%, #0d1222 100%);
+      border-color: var(--ctrl-c);
+      color: #ffffff;
+      box-shadow: 0 0 16px color-mix(in srgb, var(--ctrl-c) 45%, transparent);
+    }
+    .ctrl-block-btn.assigned small {
+      color: var(--ctrl-c);
+    }
+    .ctrl-block-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--ctrl-c);
+    }
+    .ctrl-summary-box {
+      background: rgba(5, 8, 17, 0.92);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #e9d5ff;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ctrl-footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ctrl-pill-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(24, 34, 54, 0.9);
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .ctrl-pill-btn:hover:not(:disabled) {
+      border-color: #e879f9;
+      box-shadow: 0 0 12px rgba(232, 121, 249, 0.35);
+    }
 
     .sys-modal-backdrop {
       position: fixed;
@@ -582,17 +695,6 @@
     .mod-btn.active small { color: var(--mod-color); font-weight: 800; }
     .mod-btn small { font-size: 0.68rem; color: #64748b; }
     .mod-btn.selected { outline: 2px solid #22c55e; outline-offset: 1px; transform: translateY(-2px); }
-    .mod-btn.ctrl-target { box-shadow: 0 0 0 2px #e879f9 inset, 0 0 14px rgba(232, 121, 249, 0.45); }
-    .ctrl-chip {
-      font-size: 0.58rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(232, 121, 249, 0.22);
-      border: 1px solid rgba(232, 121, 249, 0.7);
-      color: #f5d0fe;
-    }
 
     .mod-fx  { --mod-color: #fb923c; }
     .mod-ds  { --mod-color: #f87171; }
@@ -764,11 +866,49 @@
     @media (max-width: 820px) {
       .telemetry-grid, .mini-editor-wrap, .sys-top-faders { grid-template-columns: 1fr; }
       .chain-grid { grid-template-columns: repeat(3, 1fr); }
-      .mo-preset-queue, .mo-footswitches-row { grid-template-columns: repeat(2, 1fr); }
+      .mo-preset-queue, .mo-footswitches-row, .ctrl-blocks-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
+  <!-- MINI MENÚ CTRL NEÓN (GE150 MAX LI · OPCODE 0x2A) -->
+  <div id="ctrlMenuModal" class="ctrl-modal-backdrop" aria-live="polite">
+    <div class="ctrl-modal-card">
+      <div class="ctrl-modal-header">
+        <h2 class="ctrl-modal-title">CTRL · GE150 MAX LI</h2>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-family:monospace; font-size:0.72rem; color:#d8b4fe;">MAPA 0x2A · 9 BLOQUES</span>
+          <button id="btnCloseCtrlMenu" type="button" class="sys-close-btn">✕</button>
+        </div>
+      </div>
+
+      <div class="ctrl-blocks-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:0.74rem; font-weight:900; letter-spacing:0.08em; color:#e9d5ff;">ASIGNACIÓN DE BLOQUES AL FOOTSWITCH / CTRL</span>
+          <span id="ctrlConnHint" style="font-family:monospace; font-size:0.72rem; color:#94a3b8;">Modo local / listo</span>
+        </div>
+
+        <div id="ctrlBlocksGrid" class="ctrl-blocks-grid"></div>
+
+        <div class="ctrl-summary-box">
+          <div><strong>Asignados:</strong> <span id="ctrlAssignedText">Ninguno</span></div>
+          <div><strong>Payload [0x2A]:</strong> <span id="ctrlPayloadHex">00 00 00 00 00 00 00 00 00</span></div>
+          <div><strong>Trama completa:</strong> <span id="ctrlFullFrameHex">AA 55 0A 00 2A 00 00 00 00 00 00 00 00 00 -- --</span></div>
+        </div>
+      </div>
+
+      <div class="ctrl-footer-actions">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnCtrlClearAll" type="button" class="ctrl-pill-btn">Limpiar todo</button>
+          <button id="btnCtrlPulsePc" type="button" class="ctrl-pill-btn" disabled>Pulso PC (B4 1F)</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnCtrlSendNow" type="button" class="btn-save" disabled>Enviar mapa CTRL (0x2A)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MENÚ SYSTEM NEÓN ESTILO MOOERIG (GE150 MAX LI) -->
   <div id="sysMenuModal" class="sys-modal-backdrop" aria-live="polite">
     <div class="sys-modal-card">
@@ -958,10 +1098,10 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Probar Pulso PC (B4 1F)" disabled>
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir mini menú CTRL (9 bloques · 0x2A)">
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1034,7 +1174,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Botón CTRL asignado a Probar Pulso PC (B4 1F) · Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · Mini menú CTRL (0x2A · 9 bloques) integrado · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1044,6 +1184,7 @@
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
 
+    // Trama de Pulso PC (B4 1F) rellenada a 64 bytes con 0x00
     const CAPTURED_FRAMES = {
       pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
     };
@@ -1309,6 +1450,9 @@
     let txChain = Promise.resolve();
     let rxWaiters = [];
 
+    // Mapa CTRL de 9 bloques [FX, DS, AMP, CAB, NS, EQ, MOD, DLY, REV] -> 0 o 1
+    let ctrlAssignments = [false, false, false, false, false, false, false, false, false];
+
     const sysState = {
       inputDb: 0.0,
       screenLevel: 10,
@@ -1338,12 +1482,6 @@
     let moBusy = false;
 
     let modStates = MODULES.map((m) => ({ enabled: DEFAULT_ENABLED[m.idx], model: 0, values: [] }));
-
-    let ctrlState = {
-      inCtrlMode: false,
-      assignedMask: [false, false, false, false, false, false, false, false, false],
-      lastRaw2A: null
-    };
 
     const $ = (id) => document.getElementById(id);
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
@@ -1377,6 +1515,79 @@
       return [0xAA, 0x55, ...body, (crc >> 8) & 0xFF, crc & 0xFF];
     }
 
+    function getCtrlPayloadBytes() {
+      return ctrlAssignments.map(v => (v ? 0x01 : 0x00));
+    }
+
+    function getAssignedBlocksSummary() {
+      const active = MODULES.filter((_, i) => ctrlAssignments[i]).map(m => m.code);
+      return active.length ? active.join(' + ') : 'Ninguno';
+    }
+
+    function renderCtrlMenuUI() {
+      const connected = Boolean(device?.opened);
+      const payload = getCtrlPayloadBytes();
+      const fullFrame = encodeFrame(0x2A, payload);
+      const assignedList = getAssignedBlocksSummary();
+
+      const topBtn = $('btnOpenCtrlMenu');
+      if (topBtn) {
+        topBtn.classList.toggle('has-assign', payload.some(b => b === 1));
+        topBtn.title = assignedList === 'Ninguno'
+          ? 'Abrir mini menú CTRL (9 bloques · 0x2A)'
+          : `CTRL: ${assignedList}`;
+      }
+
+      if ($('ctrlConnHint')) {
+        $('ctrlConnHint').textContent = connected
+          ? `Conectado (${device?.productName || 'GE150 Max Li'}) · Envío directo 0x2A`
+          : 'Sin conexión HID · Vista y edición local lista';
+      }
+      if ($('btnCtrlSendNow')) $('btnCtrlSendNow').disabled = !connected;
+      if ($('btnCtrlPulsePc')) $('btnCtrlPulsePc').disabled = !connected;
+
+      if ($('ctrlAssignedText')) $('ctrlAssignedText').textContent = assignedList;
+      if ($('ctrlPayloadHex')) $('ctrlPayloadHex').textContent = payload.map(toHex).join(' ');
+      if ($('ctrlFullFrameHex')) $('ctrlFullFrameHex').textContent = fullFrame.map(toHex).join(' ');
+
+      const grid = $('ctrlBlocksGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      MODULES.forEach((mod, i) => {
+        const isOn = Boolean(ctrlAssignments[i]);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ctrl-block-btn ${isOn ? 'assigned' : ''}`;
+        btn.style.setProperty('--ctrl-c', mod.color);
+        btn.innerHTML = `<span>${mod.code}</span><small>${isOn ? 'CTRL: ON [01]' : 'OFF [00]'}</small>`;
+        btn.onclick = async () => {
+          ctrlAssignments[i] = !ctrlAssignments[i];
+          renderCtrlMenuUI();
+          if (device?.opened) {
+            await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
+          } else {
+            logHTML(`CTRL [${mod.code}] &rarr; ${ctrlAssignments[i] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
+          }
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    async function sendCtrlMapFrame(reason = 'Mapa CTRL 0x2A') {
+      if (!device?.opened) return;
+      const payload = getCtrlPayloadBytes();
+      await sendProtocolCommand(0x2A, payload, `${reason} [${getAssignedBlocksSummary()}]`, 140);
+    }
+
+    function applyCtrlPayloadFromPedal(data, source = 'RX [2A]') {
+      if (!Array.isArray(data) || data.length < 9) return;
+      const next = [];
+      for (let i = 0; i < 9; i++) next.push(data[i] === 0x01);
+      ctrlAssignments = next;
+      renderCtrlMenuUI();
+      logHTML(`SYNC CTRL [${source}] &rarr; Asignado a: ${getAssignedBlocksSummary()} [${getCtrlPayloadBytes().map(toHex).join(' ')}]`, 'log-ok');
+    }
+
     function pad64Bytes(rawList) {
       const slice = rawList.slice(0, 64).map(b => b & 0xFF);
       while (slice.length < 64) slice.push(0x00);
@@ -1398,40 +1609,12 @@
 
     async function triggerPulsePcFromCtrlButton() {
       if (!device?.opened) return;
-      const btn = $('btnOpenCtrlMenu');
+      const btn = $('btnCtrlPulsePc');
       if (btn) {
         btn.classList.add('pulse-sent');
         setTimeout(() => btn.classList.remove('pulse-sent'), 900);
       }
       await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'CTRL -> PULSO PC B4 1F');
-    }
-
-    function updateCtrlVisualUI() {
-      const btn = $('btnOpenCtrlMenu');
-      if (!btn) return;
-      const assignedCodes = MODULES.filter((_, idx) => ctrlState.assignedMask[idx]).map(m => m.code);
-      const hasAssigned = assignedCodes.length > 0;
-      btn.classList.toggle('ctrl-armed', ctrlState.inCtrlMode && !hasAssigned);
-      btn.classList.toggle('ctrl-assigned', hasAssigned);
-      const labelSpan = btn.querySelector('span:last-child');
-      if (labelSpan) {
-        labelSpan.textContent = hasAssigned ? `CTRL · ${assignedCodes.join('+')}` : (ctrlState.inCtrlMode ? 'CTRL · ARMADO' : 'CTRL');
-      }
-      btn.title = hasAssigned
-        ? `CTRL asignado a: ${assignedCodes.join(', ')} (Clic: Pulso PC B4 1F)`
-        : 'Probar Pulso PC (B4 1F)';
-    }
-
-    function applyCtrl2APayload(data) {
-      if (!Array.isArray(data) || data.length < 9) return;
-      ctrlState.lastRaw2A = data.slice(0, 9);
-      ctrlState.assignedMask = MODULES.map((_, idx) => Boolean(data[idx]));
-      const targets = MODULES.filter((_, idx) => ctrlState.assignedMask[idx]).map(m => m.code);
-      updateCtrlVisualUI();
-      logHTML(
-        `SYNC CTRL [2A] &rarr; ${targets.length ? 'Asignado a: <strong>' + targets.join(' + ') + '</strong>' : 'Sin bloques asignados'} [${data.slice(0, 9).map(toHex).join(' ')}]`,
-        'log-ok'
-      );
     }
 
     function formatBankName(slot1Based) {
@@ -1906,12 +2089,11 @@
       grid.innerHTML = '';
       MODULES.forEach((mod, i) => {
         const st = modStates[i];
-        const isCtrlTarget = Boolean(ctrlState.assignedMask[i]);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.disabled = !device?.opened;
-        btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''} ${isCtrlTarget ? 'ctrl-target' : ''}`;
-        btn.innerHTML = `<span>${mod.code}</span><small>${st.enabled ? 'ACTIVO' : 'APAGADO'}</small>${isCtrlTarget ? '<span class="ctrl-chip">CTRL</span>' : ''}`;
+        btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''}`;
+        btn.innerHTML = `<span>${mod.code}</span><small>${st.enabled ? 'ACTIVO' : 'APAGADO'}</small>`;
         btn.onclick = () => { selectedModIdx = i; selectedParamIdx = 0; popoverOpen = false; renderChain(); renderMiniEditor(); };
         btn.ondblclick = () => { selectedModIdx = i; popoverOpen = false; renderChain(); renderMiniEditor(); toggleSelectedModule(); };
         grid.appendChild(btn);
@@ -1975,15 +2157,12 @@
     function setConnectedUI(connected) {
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
-       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset', 'btnOpenCtrlMenu'].forEach(id => $(id).disabled = !connected);
+       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset'].forEach(id => $(id).disabled = !connected);
       $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
         popoverOpen = false;
         rxBuffer = [];
-        ctrlState.inCtrlMode = false;
-        ctrlState.assignedMask = MODULES.map(() => false);
-        updateCtrlVisualUI();
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
         $('livePresetName').textContent = '--';
@@ -1991,6 +2170,7 @@
       renderChain();
       renderMiniEditor();
       renderSystemMenuUI();
+      renderCtrlMenuUI();
       emitConnectionState();
     }
 
@@ -2066,6 +2246,10 @@
       if (!presetObj) return;
       const cleanName = String(presetObj.name || 'MOOERIG').slice(0, 14);
       setPresetNameDisplay(cleanName);
+      if (Array.isArray(presetObj.ctrl) && presetObj.ctrl.length === 9) {
+        ctrlAssignments = presetObj.ctrl.map(v => Boolean(v));
+        renderCtrlMenuUI();
+      }
       const rawMods = Array.isArray(presetObj.modules) ? presetObj.modules : [];
       const hasAnyActive = rawMods.some(m => m && Boolean(m.enabled));
       modStates = MODULES.map((mod, idx) => {
@@ -2079,14 +2263,6 @@
         };
       });
       for (let i = 0; i < MODULES.length; i++) ensureModuleValues(i);
-      if (presetObj.ctrl && Array.isArray(presetObj.ctrl.assignedMask)) {
-        ctrlState.assignedMask = MODULES.map((_, idx) => Boolean(presetObj.ctrl.assignedMask[idx]));
-        ctrlState.inCtrlMode = Boolean(presetObj.ctrl.inCtrlMode);
-      } else {
-        ctrlState.assignedMask = MODULES.map(() => false);
-        ctrlState.inCtrlMode = false;
-      }
-      updateCtrlVisualUI();
       renderChain();
       renderMiniEditor();
     }
@@ -2397,7 +2573,13 @@
     async function applyOpcodePayload(opcode, data) {
       if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
-      if (opcode === 0x16 && data.length > 0) {
+      if (opcode === 0x2A && data.length >= 9) {
+        applyCtrlPayloadFromPedal(data, 'RX [2A]');
+      } else if (opcode === 0x34 && data.length >= 1) {
+        const modeByte = data[0];
+        if (modeByte === 0x1F) logHTML('SYNC MODO CTRL [RX 34 1F] &rarr; Entrada a CTRL (LED blanco)', 'log-ok');
+        else if (modeByte === 0x05) logHTML('SYNC MODO CTRL [RX 34 05] &rarr; Salida de CTRL / Play', 'log-ok');
+      } else if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
         setDisplayedPreset(slot);
@@ -2405,21 +2587,6 @@
       } else if (opcode === 0x17 && data.length > 0) {
         const extracted = extractPresetName(data);
         if (extracted) setPresetNameDisplay(extracted);
-      } else if (opcode === 0x2A && data.length >= 9) {
-        applyCtrl2APayload(data);
-      } else if (opcode === 0x34 && data.length >= 1) {
-        const sub = data[0];
-        if (sub === 0x1F) {
-          ctrlState.inCtrlMode = true;
-          updateCtrlVisualUI();
-          logHTML('PEDALERA [34 1F] &rarr; Modo CTRL iniciado (LED blanco / esperando selección SELECT).', 'log-ok');
-        } else if (sub === 0x05) {
-          ctrlState.inCtrlMode = false;
-          updateCtrlVisualUI();
-          logHTML('PEDALERA [34 05] &rarr; Salida de modo CTRL / confirmación de cierre.', 'log-sys');
-        } else if (sub === 0x00) {
-          logHTML('PEDALERA [34 00] &rarr; Solicitud de guardado en pedalera (1er pulso SAVE).', 'log-sys');
-        }
       } else if ((opcode === 0x30 || opcode === 0x20) && data.length > 0) {
         const candidates = [data[0], data[1], data[4], data[5]].filter(v => typeof v === 'number' && v >= 0 && v < 200);
         if (candidates.length > 0) {
@@ -2548,7 +2715,25 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    $('btnOpenCtrlMenu').onclick = triggerPulsePcFromCtrlButton;
+    // Mini menú CTRL (9 bloques · opcode 0x2A)
+    $('btnOpenCtrlMenu').onclick = () => {
+      renderCtrlMenuUI();
+      $('ctrlMenuModal').classList.add('open');
+    };
+    $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
+    $('ctrlMenuModal').onclick = (e) => {
+      if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open');
+    };
+    $('btnCtrlClearAll').onclick = async () => {
+      ctrlAssignments = [false, false, false, false, false, false, false, false, false];
+      renderCtrlMenuUI();
+      if (device?.opened) await sendCtrlMapFrame('CTRL limpiar bloques');
+    };
+    $('btnCtrlSendNow').onclick = async () => {
+      if (!device?.opened) return;
+      await sendCtrlMapFrame('CTRL envío manual');
+    };
+    $('btnCtrlPulsePc').onclick = triggerPulsePcFromCtrlButton;
 
     $('btnOpenSysMenu').onclick = () => {
       $('btnOpenSysMenu').classList.add('glow-active');
@@ -2585,6 +2770,7 @@
         time: new Date().toLocaleTimeString(),
         slot: currentSlot,
         name: $('livePresetName').textContent,
+        ctrl: ctrlAssignments.slice(),
         modStates: JSON.parse(JSON.stringify(modStates)),
         sys: JSON.parse(JSON.stringify(sysState))
       };
@@ -2596,17 +2782,19 @@
       const snap = sysState.backupSnapshot;
       if (!snap || !device?.opened) return;
       modStates = JSON.parse(JSON.stringify(snap.modStates));
+      if (Array.isArray(snap.ctrl) && snap.ctrl.length === 9) ctrlAssignments = snap.ctrl.slice();
       Object.assign(sysState, JSON.parse(JSON.stringify(snap.sys)), { backupSnapshot: snap });
       setDisplayedPreset(snap.slot);
       setPresetNameDisplay(snap.name);
       renderChain();
       renderMiniEditor();
       renderSystemMenuUI();
+      renderCtrlMenuUI();
       await loadPresetBufferToSlot(snap.slot, snap.name, true);
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · Botón CTRL asignado a Probar Pulso PC (B4 1F) · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML('MooeRig Studio V2 · Mini menú CTRL (0x2A · 9 bloques) integrado · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -2640,18 +2828,7 @@
     };
 
     $('btnExportJson').onclick = () => {
-      const payload = {
-        slot: currentSlot,
-        bank: formatBankName(currentSlot),
-        name: $('livePresetName').textContent,
-        ctrl: {
-          inCtrlMode: ctrlState.inCtrlMode,
-          assignedMask: ctrlState.assignedMask.slice(),
-          assignedModules: MODULES.filter((_, idx) => ctrlState.assignedMask[idx]).map(m => m.code)
-        },
-        modules: modStates
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, ctrl: ctrlAssignments.slice(), modules: modStates }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
     };
     $('btnImportJson').onclick = () => $('jsonFileInput').click();
@@ -2678,6 +2855,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if ($('ctrlMenuModal')?.classList.contains('open')) { $('ctrlMenuModal').classList.remove('open'); return; }
         if ($('sysMenuModal')?.classList.contains('open')) { $('sysMenuModal').classList.remove('open'); return; }
       }
       if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -2688,6 +2866,7 @@
     renderChain();
     renderMiniEditor();
     renderSystemMenuUI();
+    renderCtrlMenuUI();
     restartTapBlink();
     emitConnectionState();
     setInterval(emitConnectionState, 1200);
