@@ -987,6 +987,7 @@
         <div class="ctrl-footer-bar">
           <span id="ctrlStatusPill" class="ctrl-state-badge">LED BLANCO (BASE) · 0 BLOQUES</span>
           <div class="ctrl-action-group">
+            <button id="btnCtrlSweepNow" type="button" class="ctrl-btn-clear">Barrer cadena CTRL</button>
             <button id="btnCtrlClearAssign" type="button" class="ctrl-btn-clear">Limpiar CTRL</button>
             <button id="btnCtrlSavePreset" type="button" class="ctrl-btn-save" disabled>Guardar CTRL</button>
           </div>
@@ -1187,7 +1188,7 @@
         <p class="brand-sub">CTRL por preset · Pruebas de tramas capturadas · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Configurar bloques CTRL y probar tramas">
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Accionar CTRL en pedalera y barrer cadena de bloques CTRL (clic derecho: configurar bloques)">
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1538,12 +1539,12 @@
     let txChain = Promise.resolve();
     let rxWaiters = [];
 
-    // Mapa independiente de CTRL por slot (1..200): { mask: boolean[9], ledColor: 'white'|'pink'|'blue' }
+    // Mapa independiente de CTRL por slot (1..200): { mask: boolean[9], ledColor: 'white'|'pink'|'blue', sweepCursor: number }
     const ctrlBySlot = {};
     function getSlotCtrl(slotNum = currentSlot) {
       const s = Math.max(1, Math.min(200, parseInt(slotNum, 10) || 1));
       if (!ctrlBySlot[s]) {
-        ctrlBySlot[s] = { mask: Array(9).fill(false), ledColor: 'white' };
+        ctrlBySlot[s] = { mask: Array(9).fill(false), ledColor: 'white', sweepCursor: 0 };
       }
       return ctrlBySlot[s];
     }
@@ -1751,6 +1752,43 @@
       if ($('btnCtrlSavePreset')) $('btnCtrlSavePreset').disabled = !connected;
     }
 
+    // Barre/cicla la cadena de bloques asignados a CTRL para el slot actual y envía la acción a la pedalera
+    async function sweepAndTriggerCtrlChain() {
+      const sCtrl = getSlotCtrl(currentSlot);
+      const assignedIndices = sCtrl.mask
+        .map((flag, idx) => (flag ? idx : -1))
+        .filter((idx) => idx !== -1);
+
+      sCtrl.ledColor = sCtrl.ledColor === 'pink' ? 'blue' : 'pink';
+
+      if (assignedIndices.length > 0) {
+        const pos = (sCtrl.sweepCursor || 0) % assignedIndices.length;
+        const targetModIdx = assignedIndices[pos];
+        sCtrl.sweepCursor = (pos + 1) % assignedIndices.length;
+
+        const nextModState = !modStates[targetModIdx].enabled;
+        selectedModIdx = targetModIdx;
+        selectedParamIdx = 0;
+        setModuleEnabledLive(targetModIdx, nextModState, `Barrido CTRL (${pos + 1}/${assignedIndices.length})`);
+
+        if (device?.opened) {
+          await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'CTRL PEDALERA B4 1F');
+          const mod = MODULES[targetModIdx];
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(targetModIdx), `Barrido CTRL ${mod.code} ${nextModState ? 'ON' : 'OFF'}`);
+        }
+        logHTML(`BARRIDO CTRL [#${currentSlot}]: ${MODULES[targetModIdx].code} &rarr; ${nextModState ? 'ACTIVO' : 'APAGADO'} (LED ${sCtrl.ledColor.toUpperCase()})`, 'log-ok');
+      } else {
+        if (device?.opened) {
+          await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'CTRL PEDALERA B4 1F');
+        }
+        logHTML(`CTRL [#${currentSlot}] accionado en pedalera (LED ${sCtrl.ledColor.toUpperCase()}) · sin bloques asignados para barrer.`, 'log-ok');
+      }
+
+      renderChain();
+      if (!isDraggingDial) renderMiniEditor();
+      renderCtrlModalUI();
+    }
+
     function formatGlobalEqVal(spec, val) {
       if (spec.offAtMin && val <= spec.min) return `OFF (${spec.min} Hz)`;
       if (spec.offAtMax && val >= spec.max) return 'OFF';
@@ -1891,7 +1929,6 @@
 
       $('chkSpilloverSys').checked = sysState.spillover;
       $('lblSpilloverSysState').textContent = sysState.spillover ? 'ON' : 'OFF';
-      $('lblSpilloverSysState').style.color = sysState.spillover ? '#a3e635' : '#94a3b8';
       $('lblSpilloverDesc').textContent = sysState.spillover
         ? 'ON: Mantiene el buffer circular de Delay/Reverb en presets compatibles al cambiar de slot.'
         : 'OFF: Limpieza inmediata del buffer circular al cambiar de preset (sin colas residuales).';
@@ -2734,7 +2771,7 @@
         device = devices[0];
         if (!device.opened) await device.open();
         setConnectedUI(true);
-        logHTML(`Conectado a ${device.productName || 'GE150 Max Li'}.`, 'log-ok');
+        logHTML(`Conectado a ${device.productName || 'GE150Max'}.`, 'log-ok');
         device.addEventListener('inputreport', onInputReport);
         await syncAllFromPedal();
       } catch (err) {
@@ -2774,41 +2811,43 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Eventos del modal CTRL + pruebas directas de tramas
-    $('btnOpenCtrlMenu').onclick = () => {
+    // Botón superior CTRL (captura 2): acciona CTRL en pedalera y barre/cicla la cadena de bloques CTRL
+    $('btnOpenCtrlMenu').onclick = async () => {
+      await sweepAndTriggerCtrlChain();
+    };
+    $('btnOpenCtrlMenu').oncontextmenu = (e) => {
+      e.preventDefault();
       renderCtrlModalUI();
       $('ctrlMenuModal').classList.add('open');
     };
+
     $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
     $('ctrlMenuModal').onclick = (e) => { if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open'); };
 
     $('btnTestPinkFrame').onclick = async () => {
       if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
       await sendRaw64Frame(CAPTURED_FRAMES.pink, 'ROSA 00');
     };
 
     $('btnTestBlueFrame').onclick = async () => {
       if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'blue';
-      renderCtrlModalUI();
       await sendRaw64Frame(CAPTURED_FRAMES.blue, 'AZUL 01');
     };
 
+    // Botón morado: SOLO ejecuta la prueba de trama de pulso B4 1F (sin abrir ni controlar CTRL)
     $('btnTestPulseFrame').onclick = async () => {
       if (!device?.opened) return;
-      const sCtrl = getSlotCtrl(currentSlot);
-      sCtrl.ledColor = 'pink';
-      renderCtrlModalUI();
       await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'PULSO PC B4 1F');
+    };
+
+    $('btnCtrlSweepNow').onclick = async () => {
+      await sweepAndTriggerCtrlChain();
     };
 
     $('btnCtrlClearAssign').onclick = () => {
       const sCtrl = getSlotCtrl(currentSlot);
       sCtrl.mask = Array(9).fill(false);
+      sCtrl.sweepCursor = 0;
       sCtrl.ledColor = 'white';
       renderCtrlModalUI();
       renderChain();
@@ -2958,3 +2997,6 @@
   </script>
 </body>
 </html>
+```[cite: 14, 15, 16]
+
+Pruébalo en tu GE150 Max Li y dime si el barrido de la cadena `CTRL` y la respuesta de la pedalera se comportan exactamente como buscas.
