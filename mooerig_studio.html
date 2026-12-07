@@ -900,7 +900,7 @@
       <div class="ctrl-footer-actions">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlClearAll" type="button" class="ctrl-pill-btn">Limpiar todo</button>
-          <button id="btnCtrlPulsePc" type="button" class="ctrl-pill-btn" disabled>Pulso PC (B4 1F)</button>
+          <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">CTRL</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlSendNow" type="button" class="btn-save" disabled>Enviar mapa CTRL (0x2A)</button>
@@ -1101,7 +1101,7 @@
         <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
-        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir mini menú CTRL (9 bloques · 0x2A)">
+        <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL y enviar mapa 0x2A">
           <span class="ctrl-dot"></span>
           <span>CTRL</span>
         </button>
@@ -1174,7 +1174,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · Mini menú CTRL (0x2A · 9 bloques) integrado · Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1184,7 +1184,6 @@
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
 
-    // Trama de Pulso PC (B4 1F) rellenada a 64 bytes con 0x00
     const CAPTURED_FRAMES = {
       pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
     };
@@ -1450,7 +1449,6 @@
     let txChain = Promise.resolve();
     let rxWaiters = [];
 
-    // Mapa CTRL de 9 bloques [FX, DS, AMP, CAB, NS, EQ, MOD, DLY, REV] -> 0 o 1
     let ctrlAssignments = [false, false, false, false, false, false, false, false, false];
 
     const sysState = {
@@ -1534,7 +1532,7 @@
       if (topBtn) {
         topBtn.classList.toggle('has-assign', payload.some(b => b === 1));
         topBtn.title = assignedList === 'Ninguno'
-          ? 'Abrir mini menú CTRL (9 bloques · 0x2A)'
+          ? 'CTRL: enviar mapa 0x2A (o abrir menú)'
           : `CTRL: ${assignedList}`;
       }
 
@@ -1544,7 +1542,6 @@
           : 'Sin conexión HID · Vista y edición local lista';
       }
       if ($('btnCtrlSendNow')) $('btnCtrlSendNow').disabled = !connected;
-      if ($('btnCtrlPulsePc')) $('btnCtrlPulsePc').disabled = !connected;
 
       if ($('ctrlAssignedText')) $('ctrlAssignedText').textContent = assignedList;
       if ($('ctrlPayloadHex')) $('ctrlPayloadHex').textContent = payload.map(toHex).join(' ');
@@ -1607,14 +1604,18 @@
       await sleep(160);
     }
 
-    async function triggerPulsePcFromCtrlButton() {
-      if (!device?.opened) return;
-      const btn = $('btnCtrlPulsePc');
-      if (btn) {
-        btn.classList.add('pulse-sent');
-        setTimeout(() => btn.classList.remove('pulse-sent'), 900);
+    async function executeCtrlBarFunction() {
+      const topBtn = $('btnOpenCtrlMenu');
+      if (topBtn) {
+        topBtn.classList.add('pulse-sent');
+        setTimeout(() => topBtn.classList.remove('pulse-sent'), 900);
       }
-      await sendRaw64Frame(CAPTURED_FRAMES.pulse, 'CTRL -> PULSO PC B4 1F');
+      renderCtrlMenuUI();
+      if (device?.opened) {
+        await sendCtrlMapFrame('Botón CTRL barra -> Envío mapa 0x2A');
+      } else {
+        $('ctrlMenuModal').classList.add('open');
+      }
     }
 
     function formatBankName(slot1Based) {
@@ -2715,11 +2716,16 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Mini menú CTRL (9 bloques · opcode 0x2A)
-    $('btnOpenCtrlMenu').onclick = () => {
+    // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
+    $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
+
+    // Botón dentro del menú CTRL (reemplazando al botón anterior): abre/actualiza el menú CTRL
+    $('btnCtrlActionSwap').onclick = () => {
       renderCtrlMenuUI();
       $('ctrlMenuModal').classList.add('open');
+      logHTML('CTRL menú activo: selecciona bloques y envía con "Enviar mapa CTRL (0x2A)".', 'log-ok');
     };
+
     $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
     $('ctrlMenuModal').onclick = (e) => {
       if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open');
@@ -2733,7 +2739,6 @@
       if (!device?.opened) return;
       await sendCtrlMapFrame('CTRL envío manual');
     };
-    $('btnCtrlPulsePc').onclick = triggerPulsePcFromCtrlButton;
 
     $('btnOpenSysMenu').onclick = () => {
       $('btnOpenSysMenu').classList.add('glow-active');
@@ -2794,7 +2799,7 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · Mini menú CTRL (0x2A · 9 bloques) integrado · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML('MooeRig Studio V2 · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
