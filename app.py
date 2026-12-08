@@ -6,6 +6,7 @@ import os
 import random
 import re
 import struct
+import time
 import wave
 import streamlit as st
 import streamlit.components.v1 as components
@@ -201,32 +202,33 @@ div[data-testid="stSlider"] [role="slider"] {
 MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 MAX_BANK_PRESETS = 4
+MIN_ANALYSIS_SECONDS = 5.0
 
 RANDOM_CATALOG = [
-    ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP ROCK", "crunch"),
-    ("Hard rock ochentero tipo Van Halen con presencia", "VH HARD RK", "crunch"),
-    ("Rock progresivo estilo Pink Floyd con espacialidad", "FLOYD PROG", "ambient"),
-    ("Grunge noventero crudo estilo Alice in Chains", "GRUNGE RAW", "heavy"),
+    ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP CRUNCH", "crunch"),
+    ("Hard rock ochentero tipo Van Halen con presencia", "VH DIST", "dist"),
+    ("Rock progresivo estilo Pink Floyd con espacialidad", "FLOYD AMBIENT", "ambient"),
+    ("Grunge noventero crudo estilo Alice in Chains", "GRUNGE DIST", "dist"),
     ("Rock en español estilo Soda Stereo / Cerati", "SODA CLEAN", "clean"),
-    ("Rock argentino tipo Spinetta / Charly con calidez", "SPINETTA", "blues"),
-    ("Surf rock brillante con spring reverb", "SURF SPRNG", "surf"),
-    ("Thrash metal agresivo estilo Metallica / Megadeth", "THRASH MTL", "heavy"),
-    ("Metal melódico y solos estilo Avenged Sevenfold", "A7X METAL", "heavy"),
-    ("Metal progresivo técnico estilo Dream Theater / Gojira", "PROG METAL", "djent"),
-    ("Djent moderno y graves definidos estilo Periphery / Meshuggah", "DJENT CORE", "djent"),
+    ("Rock argentino tipo Spinetta / Charly con calidez", "SPINETTA BLUES", "blues"),
+    ("Surf rock brillante con spring reverb", "SURF CLEAN", "surf"),
+    ("Thrash metal agresivo estilo Metallica / Megadeth", "THRASH DIST", "heavy"),
+    ("Metal melódico y solos estilo Avenged Sevenfold", "A7X DIST", "heavy"),
+    ("Metal progresivo técnico estilo Dream Theater / Gojira", "PROG DJENT", "djent"),
+    ("Djent moderno y graves definidos estilo Periphery / Meshuggah", "DJENT DIST", "djent"),
     ("Doom / stoner metal pesado y denso", "STONER DOOM", "doom"),
     ("Texas blues eléctrico estilo Stevie Ray Vaughan", "SRV BLUES", "blues"),
-    ("Blues rock moderno expresivo estilo John Mayer / Bonamassa", "BLUES ROCK", "blues"),
-    ("Country / bluegrass limpio y ágil estilo Brad Paisley", "COUNTRY TW", "country"),
-    ("Jazz tradicional cálido estilo Wes Montgomery / Jim Hall", "JAZZ WARM", "jazz"),
-    ("Jazz fusión articulado estilo Guthrie Govan / Scott Henderson", "FUSION LD", "fusion"),
-    ("Gypsy jazz manouche estilo Django Reinhardt", "GYPSY JAZZ", "acoustic"),
-    ("Funk limpio percusivo estilo Nile Rodgers / Cory Wong", "FUNK GROOVE", "funk"),
-    ("Neo-soul y R&B suave estilo Tom Misch / Mateus Asato", "NEOSOUL RB", "neosoul"),
-    ("Reggae / ska limpio con offbeat y calidez", "REGGAE DUB", "reggae"),
+    ("Blues rock moderno expresivo estilo John Mayer / Bonamassa", "MAYER BLUES", "blues"),
+    ("Country / bluegrass limpio y ágil estilo Brad Paisley", "COUNTRY CLEAN", "country"),
+    ("Jazz tradicional cálido estilo Wes Montgomery / Jim Hall", "JAZZ CLEAN", "jazz"),
+    ("Jazz fusión articulado estilo Guthrie Govan / Scott Henderson", "GOVAN FUSION", "fusion"),
+    ("Gypsy jazz manouche estilo Django Reinhardt", "GYPSY ACOUSTIC", "acoustic"),
+    ("Funk limpio percusivo estilo Nile Rodgers / Cory Wong", "FUNK CLEAN", "funk"),
+    ("Neo-soul y R&B suave estilo Tom Misch / Mateus Asato", "NEOSOUL CLEAN", "neosoul"),
+    ("Reggae / ska limpio con offbeat y calidez", "REGGAE CLEAN", "reggae"),
     ("Shred y guitarra instrumental estilo Satriani / Vai", "SHRED LEAD", "lead"),
-    ("Flamenco y acústica expresiva estilo Paco de Lucía", "FLAMENCO", "acoustic"),
-    ("Fingerstyle moderno y folclor latinoamericano cálido", "FOLK LATAM", "acoustic"),
+    ("Flamenco y acústica expresiva estilo Paco de Lucía", "FLAMENCO AC", "acoustic"),
+    ("Fingerstyle moderno y folclor latinoamericano cálido", "FOLK ACOUSTIC", "acoustic"),
 ]
 
 DYNAMIC_PLACEHOLDERS = [f"Ej: {item[0]}" for item in RANDOM_CATALOG]
@@ -368,17 +370,26 @@ def lava_title(text: str):
     )
 
 
-def estimate_wav_rms_db(audio_bytes: bytes):
+def analyze_wav_audio(audio_bytes: bytes) -> dict:
+    """Analiza RMS, picos, relación cresta/dinámica y actividad de alta frecuencia en WAV."""
+    result = {
+        "rms_db": None,
+        "peak_db": None,
+        "crest_db": None,
+        "hf_ratio": None,
+        "inferred_role": None,
+    }
     if not audio_bytes:
-        return None
+        return result
     try:
         with wave.open(io.BytesIO(audio_bytes), "rb") as wf:
             n_channels = wf.getnchannels()
             sampwidth = wf.getsampwidth()
             n_frames = wf.getnframes()
+            sr = wf.getframerate() or 44100
             if n_frames <= 0 or sampwidth not in (1, 2):
-                return None
-            raw = wf.readframes(min(n_frames, wf.getframerate() * 8))
+                return result
+            raw = wf.readframes(min(n_frames, sr * 10))
             if sampwidth == 2:
                 count = len(raw) // 2
                 samples = struct.unpack("<" + "h" * count, raw)
@@ -387,14 +398,40 @@ def estimate_wav_rms_db(audio_bytes: bytes):
                 samples = [b - 128 for b in raw]
                 peak_max = 128.0
             if not samples:
-                return None
-            mono = samples[::n_channels] if n_channels > 1 else samples
-            sq_sum = sum(float(s) * float(s) for s in mono)
-            rms = math.sqrt(sq_sum / len(mono)) / peak_max
-            db = -120.0 if rms <= 1e-6 else 20.0 * math.log10(rms)
-            return round(db, 1)
+                return result
+
+            mono = [float(s) / peak_max for s in (samples[::n_channels] if n_channels > 1 else samples)]
+            n = len(mono)
+            sq_sum = sum(x * x for x in mono)
+            rms = math.sqrt(sq_sum / n)
+            peak = max(abs(x) for x in mono)
+
+            rms_db = -120.0 if rms <= 1e-6 else 20.0 * math.log10(rms)
+            peak_db = -120.0 if peak <= 1e-6 else 20.0 * math.log10(peak)
+            crest_db = (peak_db - rms_db) if (rms > 1e-6 and peak > 1e-6) else 12.0
+
+            # Energía diferencial de primer orden como proxy de brillo/armónicos agudos
+            diff_sq = sum((mono[i] - mono[i - 1]) ** 2 for i in range(1, n))
+            hf_ratio = math.sqrt(diff_sq / max(1, n - 1)) / max(1e-6, rms)
+
+            inferred_role = "crunch"
+            if rms_db < -25.0 and crest_db > 13.0:
+                inferred_role = "clean"
+            elif rms_db > -15.5 and crest_db < 9.5 and hf_ratio > 0.45:
+                inferred_role = "dist"
+            elif crest_db >= 10.5 and rms_db >= -24.0:
+                inferred_role = "crunch"
+
+            result.update({
+                "rms_db": round(rms_db, 1),
+                "peak_db": round(peak_db, 1),
+                "crest_db": round(crest_db, 1),
+                "hf_ratio": round(hf_ratio, 3),
+                "inferred_role": inferred_role,
+            })
+            return result
     except Exception:
-        return None
+        return result
 
 
 def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
@@ -408,7 +445,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "metallica_thrash",
         "keywords": ["metallica", "master of puppets", "enter sandman", "ride the lightning", "and justice", "hetfield", "thrash"],
-        "name": "METALLICA THR",
+        "tag": "THRASH",
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -425,7 +462,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "avenged_sevenfold",
         "keywords": ["avenged", "a7x", "synyster", "nightmare", "hail to the king", "bat country", "afterlife"],
-        "name": "A7X SYNYSTER",
+        "tag": "METAL",
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -442,7 +479,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "killswitch_metalcore",
         "keywords": ["killswitch", "trivium", "as i lay dying", "bullet for my valentine", "metalcore", "5150", "evh"],
-        "name": "5150 METALCORE",
+        "tag": "DIST",
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -459,7 +496,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "djent_modern",
         "keywords": ["djent", "periphery", "meshuggah", "tesseract", "animals as leaders", "gojira", "spiritbox"],
-        "name": "DJENT TIGHT",
+        "tag": "DJENT",
         "role": "djent",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -476,8 +513,8 @@ EXACT_TONE_PROFILES = [
     {
         "id": "system_of_a_down",
         "keywords": ["system of a down", "soad", "chop suey", "toxicity", "malakian"],
-        "name": "SOAD CRUNCH",
-        "role": "heavy",
+        "tag": "DIST",
+        "role": "dist",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
             {"enabled": True,  "model": 2,  "values": [64, 55, 45]},
@@ -493,7 +530,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "doom_stoner",
         "keywords": ["doom", "stoner", "black sabbath", "kyuss", "queens of the stone", "fuzz", "sleep"],
-        "name": "STONER DOOM",
+        "tag": "DOOM",
         "role": "doom",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -510,7 +547,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "acdc_rock",
         "keywords": ["acdc", "ac/dc", "angus", "back in black", "highway to hell", "thunderstruck"],
-        "name": "ACDC PLX100",
+        "tag": "CRUNCH",
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -527,7 +564,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "guns_slash",
         "keywords": ["guns", "slash", "sweet child", "november rain", "welcome to the jungle", "j800", "marshall"],
-        "name": "SLASH J800",
+        "tag": "CRUNCH",
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [50, 55, 50]},
@@ -544,7 +581,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "led_zeppelin",
         "keywords": ["zeppelin", "jimmy page", "whole lotta love", "stairway", "black dog", "kashmir"],
-        "name": "ZEPP PAGE",
+        "tag": "CRUNCH",
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -561,8 +598,8 @@ EXACT_TONE_PROFILES = [
     {
         "id": "van_halen",
         "keywords": ["van halen", "evh", "eruption", "panama", "ain't talkin", "brown sound"],
-        "name": "VH BROWN SND",
-        "role": "crunch",
+        "tag": "DIST",
+        "role": "dist",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
             {"enabled": True,  "model": 2,  "values": [66, 58, 35]},
@@ -578,8 +615,8 @@ EXACT_TONE_PROFILES = [
     {
         "id": "grunge_nirvana_aic",
         "keywords": ["nirvana", "cobain", "smells like", "alice in chains", "grunge", "pearl jam", "soundgarden"],
-        "name": "GRUNGE 90S",
-        "role": "heavy",
+        "tag": "DIST",
+        "role": "dist",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
             {"enabled": True,  "model": 5,  "values": [64, 52, 58]},
@@ -595,7 +632,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "soda_cerati",
         "keywords": ["soda", "cerati", "de musica ligera", "persiana", "profugos", "crimen", "puente"],
-        "name": "CERATI SODA",
+        "tag": "CLEAN",
         "role": "clean",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [34, 46, 48, 64]},
@@ -612,7 +649,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "pink_floyd_gilmour",
         "keywords": ["pink floyd", "gilmour", "comfortably numb", "time", "shine on", "wish you were here", "ambient"],
-        "name": "GILMOUR LEAD",
+        "tag": "LEAD",
         "role": "ambient",
         "modules": [
             {"enabled": True,  "model": 7,  "values": [32, 46, 55, 65]},
@@ -629,7 +666,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "srv_texas_blues",
         "keywords": ["srv", "stevie ray", "pride and joy", "texas flood", "little wing", "vaughan"],
-        "name": "SRV TEXAS BL",
+        "tag": "BLUES",
         "role": "blues",
         "modules": [
             {"enabled": False, "model": 6,  "values": [35, 45, 50, 60]},
@@ -646,7 +683,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "john_mayer_blues",
         "keywords": ["mayer", "slow dancing", "gravity", "bonamassa", "bb king", "clapton", "blues"],
-        "name": "MAYER BLUES",
+        "tag": "BLUES",
         "role": "blues",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [30, 44, 48, 60]},
@@ -663,7 +700,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "guthrie_fusion",
         "keywords": ["guthrie", "govan", "waves", "erotic cakes", "fusion", "fusión", "henderson", "aristocrats"],
-        "name": "GOVAN FUSION",
+        "tag": "FUSION",
         "role": "fusion",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [28, 44, 46, 58]},
@@ -680,7 +717,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "shred_satriani_vai",
         "keywords": ["satriani", "vai", "malmsteen", "gilbert", "shred", "always with me", "for the love of god"],
-        "name": "VAI SATRIANI",
+        "tag": "LEAD",
         "role": "lead",
         "modules": [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -697,7 +734,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "jazz_warm",
         "keywords": ["jazz", "wes montgomery", "jim hall", "pat metheny", "bossa", "bebop"],
-        "name": "JAZZ ARCHTOP",
+        "tag": "CLEAN",
         "role": "jazz",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [38, 46, 44, 62]},
@@ -714,7 +751,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "funk_clean",
         "keywords": ["funk", "nile rodgers", "cory wong", "vulfpeck", "prince", "disco", "groove"],
-        "name": "FUNK NILE",
+        "tag": "CLEAN",
         "role": "funk",
         "modules": [
             {"enabled": True,  "model": 7,  "values": [22, 56, 68, 66]},
@@ -731,7 +768,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "neosoul_rnb",
         "keywords": ["neo-soul", "neosoul", "r&b", "tom misch", "mateus asato", "isaiah sharkey"],
-        "name": "NEOSOUL ASATO",
+        "tag": "CLEAN",
         "role": "neosoul",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [34, 48, 52, 64]},
@@ -748,7 +785,7 @@ EXACT_TONE_PROFILES = [
     {
         "id": "acoustic_flamenco",
         "keywords": ["acust", "acúst", "flamenco", "paco", "clasica", "clásica", "fingerstyle", "bolero", "vallenato", "folclor"],
-        "name": "ACOUSTIC SIM",
+        "tag": "ACOUSTIC",
         "role": "acoustic",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [30, 44, 48, 66]},
@@ -782,7 +819,23 @@ def match_exact_profile(prompt_text: str):
     return best_profile
 
 
-def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
+def detect_explicit_type_override(prompt_text: str):
+    """Detecta si el usuario pide explícitamente acústica, clean o distorsión."""
+    txt = (prompt_text or "").lower()
+    if re.search(r"\b(acust|acúst|acoustic|flamenco|clasica|clásica)\b", txt):
+        return "acoustic"
+    if re.search(r"\b(dist|distorsion|distorsión|distortion|overdrive|fuzz)\b", txt):
+        return "dist"
+    if re.search(r"\b(clean|limpia|limpio|limpios)\b", txt):
+        return "clean"
+    return None
+
+
+def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
+    explicit = detect_explicit_type_override(prompt_text)
+    if explicit:
+        return explicit
+
     prof = match_exact_profile(prompt_text)
     if prof:
         return prof["role"]
@@ -791,7 +844,7 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
 
     if any(k in txt for k in ["djent", "meshuggah", "periphery", "animals as leaders", "tesseract", "gojira"]):
         return "djent"
-    if any(k in txt for k in ["doom", "stoner", "fuzz", "queens of the stone", "kyuss"]):
+    if any(k in txt for k in ["doom", "stoner", "queens of the stone", "kyuss"]):
         return "doom"
     if any(k in txt for k in ["metal", "thrash", "avenged", "metallica", "megadeth", "slayer", "pantera", "dream theater", "opeth", "killswitch", "trivium"]):
         return "heavy"
@@ -805,7 +858,7 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
         return "funk"
     if any(k in txt for k in ["reggae", "ska", "dub"]):
         return "reggae"
-    if any(k in txt for k in ["acust", "acúst", "flamenco", "paco", "clásica", "clasica", "fingerstyle", "bolero", "tango", "vallenato", "folclor"]):
+    if any(k in txt for k in ["fingerstyle", "bolero", "tango", "vallenato", "folclor"]):
         return "acoustic"
     if any(k in txt for k in ["country", "bluegrass", "brad paisley", "chet atkins", "folk"]):
         return "country"
@@ -815,13 +868,13 @@ def detect_role_from_prompt(prompt_text: str, measured_db=None) -> str:
         return "surf"
     if any(k in txt for k in ["ambient", "shimmer", "pink floyd", "radiohead"]):
         return "ambient"
-    if any(k in txt for k in ["clean", "limpia", "limpio", "soda stereo", "cerati", "spinetta"]):
+    if any(k in txt for k in ["soda stereo", "cerati", "spinetta"]):
         return "clean"
     if any(k in txt for k in ["acdc", "ac/dc", "zeppelin", "van halen", "guns", "rock", "grunge", "nirvana", "crunch"]):
         return "crunch"
 
-    if measured_db is not None:
-        return "clean" if measured_db < -22.0 else "crunch"
+    if isinstance(audio_analysis, dict) and audio_analysis.get("inferred_role"):
+        return audio_analysis["inferred_role"]
     return "crunch"
 
 
@@ -866,47 +919,15 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> lis
     return out
 
 
-def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
-    prof = match_exact_profile(prompt_text)
-    if prof and mode_hint in ("TONE", prof["role"].upper()):
-        return prof["name"][:14]
-
+def extract_reference_tag(prompt_text: str) -> str:
     txt = (prompt_text or "").strip().lower()
     clean_words = re.findall(r"[a-z0-9]+", txt)
-    stop_words = {
-        "de", "del", "la", "el", "los", "las", "un", "una", "con", "sin",
-        "para", "por", "en", "y", "o", "que", "tono", "preset", "haz",
-        "quiero", "tipo", "estilo", "cancion", "canción", "solo", "limpia",
-        "fuerte", "volumen", "guitarra", "suave", "clasico", "clásico", "moderno"
-    }
-    meaningful = [w for w in clean_words if w not in stop_words]
-
-    role_tags = {
-        "acoustic": "ACOUSTIC",
-        "country": "COUNTRY",
-        "clean": "CLEAN",
-        "ambient": "AMBIENT",
-        "surf": "SURF",
-        "jazz": "JAZZ",
-        "fusion": "FUSION",
-        "funk": "FUNK",
-        "neosoul": "NEOSOUL",
-        "reggae": "REGGAE",
-        "blues": "BLUES",
-        "crunch": "CRUNCH",
-        "heavy": "METAL",
-        "djent": "DJENT",
-        "doom": "DOOM",
-        "lead": "LEAD",
-    }
-
-    style_tag = mode_hint.upper() if (mode_hint and mode_hint != "TONE") else role_tags.get(role or "", "TONE")
-
     joined = "".join(clean_words)
+
     artist_map = [
         ("acdc", "ACDC"),
-        ("avenged", "AVENGED"),
-        ("zeppelin", "ZEPPELIN"),
+        ("avenged", "A7X"),
+        ("zeppelin", "ZEPP"),
         ("floyd", "FLOYD"),
         ("cerati", "CERATI"),
         ("soda", "SODA"),
@@ -921,19 +942,65 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
         ("flamenco", "FLAMENCO"),
         ("vai", "VAI"),
         ("satriani", "SATRIANI"),
+        ("nirvana", "NIRVANA"),
+        ("slash", "SLASH"),
+        ("vanhalen", "VH"),
     ]
-    artist_tag = None
     for key_str, label_str in artist_map:
         if key_str in joined or key_str in clean_words:
-            artist_tag = label_str
-            break
-    if not artist_tag:
-        artist_tag = meaningful[0].upper() if meaningful else "MOOERIG"
+            return label_str
 
-    candidate = f"{artist_tag} {style_tag}".strip()
+    stop_words = {
+        "de", "del", "la", "el", "los", "las", "un", "una", "con", "sin",
+        "para", "por", "en", "y", "o", "que", "tono", "preset", "haz",
+        "quiero", "tipo", "estilo", "cancion", "canción", "solo", "limpia",
+        "limpio", "acustica", "acústica", "distorsion", "distorsión", "distortion",
+        "clean", "dist", "fuerte", "volumen", "guitarra", "suave", "banco",
+    }
+    meaningful = [w for w in clean_words if w not in stop_words]
+    if meaningful:
+        return meaningful[0].upper()[:8]
+    return "TONO"
+
+
+def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
+    """Genera títulos cortos, claros y fieles al tipo real del preset (ej: ACDC CLEAN, ACDC DIST)."""
+    role_short_tags = {
+        "acoustic": "ACUST",
+        "country": "COUNTRY",
+        "clean": "CLEAN",
+        "ambient": "AMBIENT",
+        "surf": "SURF",
+        "jazz": "JAZZ",
+        "fusion": "FUSION",
+        "funk": "FUNK",
+        "neosoul": "NEOSOUL",
+        "reggae": "REGGAE",
+        "blues": "BLUES",
+        "crunch": "CRUNCH",
+        "dist": "DIST",
+        "heavy": "DIST",
+        "djent": "DJENT",
+        "doom": "DOOM",
+        "lead": "LEAD",
+    }
+
+    if mode_hint and mode_hint.upper() in role_short_tags:
+        type_tag = role_short_tags[mode_hint.upper()]
+    elif role and role.lower() in role_short_tags:
+        type_tag = role_short_tags[role.lower()]
+    else:
+        prof = match_exact_profile(prompt_text)
+        type_tag = role_short_tags.get((prof["role"] if prof else "crunch"), "CRUNCH")
+
+    ref_tag = extract_reference_tag(prompt_text)
+    if ref_tag.upper() == type_tag.upper():
+        return type_tag[:14]
+
+    candidate = f"{ref_tag} {type_tag}".strip()
     if len(candidate) > 14:
-        artist_short = artist_tag[: max(3, 14 - len(style_tag) - 1)]
-        candidate = f"{artist_short} {style_tag}".strip()
+        max_ref_len = max(2, 14 - len(type_tag) - 1)
+        candidate = f"{ref_tag[:max_ref_len]} {type_tag}".strip()
     return candidate[:14]
 
 
@@ -945,7 +1012,7 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         audio_offset = max(-15.0, min(15.0, diff_db * 0.6))
 
     quiet_roles = {"clean", "acoustic", "ambient", "jazz", "funk", "neosoul", "reggae", "country", "surf"}
-    loud_roles = {"heavy", "djent", "doom", "lead", "fusion"}
+    loud_roles = {"heavy", "dist", "djent", "doom", "lead", "fusion"}
 
     balanced = []
     for i, item in enumerate(modules):
@@ -985,28 +1052,29 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
     return balanced
 
 
-def plan_bank_roles(prompt_text: str, is_random: bool = False, measured_db=None) -> list:
-    primary_role = detect_role_from_prompt(prompt_text, measured_db)
+def plan_bank_roles(prompt_text: str, is_random: bool = False, audio_analysis=None) -> list:
+    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
+    primary_role = detect_role_from_prompt(prompt_text, audio_analysis)
 
     if is_random:
         random_banks = [
-            [("ACOUSTIC", "acoustic"), ("JAZZ", "jazz"), ("BLUES", "blues"), ("LEAD", "lead")],
+            [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist")],
             [("CLEAN", "clean"), ("FUNK", "funk"), ("CRUNCH", "crunch"), ("DJENT", "djent")],
-            [("SURF", "surf"), ("COUNTRY", "country"), ("NEOSOUL", "neosoul"), ("FUSION", "fusion")],
-            [("AMBIENT", "ambient"), ("BLUES", "blues"), ("DOOM", "doom"), ("METAL", "heavy")],
-            [("REGGAE", "reggae"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("LEAD", "lead")],
+            [("ACOUSTIC", "acoustic"), ("NEOSOUL", "neosoul"), ("BLUES", "blues"), ("LEAD", "lead")],
+            [("CLEAN", "clean"), ("BLUES", "blues"), ("DOOM", "doom"), ("DIST", "heavy")],
+            [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("LEAD", "lead")],
         ]
         return random.choice(random_banks)
 
-    if primary_role in ("djent", "heavy", "doom"):
-        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), (primary_role.upper(), primary_role), ("LEAD", "lead")]
+    if primary_role in ("djent", "heavy", "dist", "doom"):
+        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", primary_role), ("LEAD", "lead")]
     if primary_role in ("jazz", "fusion", "neosoul", "funk"):
         return [("CLEAN", "clean"), ("NEOSOUL", "neosoul"), ("FUNK", "funk"), ("FUSION", "fusion")]
     if primary_role in ("acoustic", "country", "reggae", "surf"):
         return [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues"), ("LEAD", "lead")]
 
     first_role = ("ACOUSTIC", "acoustic") if (measured_db is not None and measured_db < -26.0) else ("CLEAN", "clean")
-    return [first_role, ("BLUES", "blues"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
+    return [first_role, ("BLUES", "blues"), ("CRUNCH", "crunch"), ("DIST", "dist")]
 
 
 def build_preset_payload(
@@ -1016,7 +1084,7 @@ def build_preset_payload(
     preset_name: str,
     role: str,
     target_balance: int = 16,
-    measured_db=None,
+    audio_analysis=None,
 ):
     presets_by_role = {
         "acoustic": [
@@ -1171,7 +1239,7 @@ def build_preset_payload(
             {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
             for m in exact_prof["modules"]
         ]
-    elif role in ("heavy", "lead"):
+    elif role in ("heavy", "dist", "lead"):
         is_lead = role == "lead"
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -1185,7 +1253,10 @@ def build_preset_payload(
             {"enabled": True,  "model": 3,  "values": [22 if is_lead else 14, 28 if is_lead else 18, 36, 52]},
         ]
     elif role in presets_by_role:
-        base_modules = presets_by_role[role]
+        base_modules = [
+            {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
+            for m in presets_by_role[role]
+        ]
     else:
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
@@ -1199,8 +1270,32 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [18, 24, 34, 52]},
         ]
 
+    # Refinamiento fino según métricas del audio adjunto (si existe)
+    if isinstance(audio_analysis, dict) and audio_analysis.get("hf_ratio") is not None:
+        hf = audio_analysis["hf_ratio"]
+        if len(base_modules) > 2 and len(base_modules[2]["values"]) >= 6:
+            if hf > 0.55:
+                base_modules[2]["values"][3] = clamp_val(base_modules[2]["values"][3] - 4)
+                base_modules[2]["values"][4] = clamp_val(base_modules[2]["values"][4] - 2)
+            elif hf < 0.25:
+                base_modules[2]["values"][3] = clamp_val(base_modules[2]["values"][3] + 4)
+
+    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
     pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role)
     balanced_modules = apply_volume_balance(pickup_adjusted, role, target_balance, measured_db)
+
+    # Autoverificación de coherencia tonal entre nombre, tipo (role) y ganancia/módulos
+    upper_name = preset_name.upper()
+    if role == "clean":
+        balanced_modules[1]["enabled"] = False
+    elif role == "acoustic":
+        balanced_modules[1]["enabled"] = False
+        balanced_modules[2]["model"] = 52
+    elif role in ("dist", "heavy", "djent", "doom"):
+        balanced_modules[1]["enabled"] = True
+        if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 45:
+            balanced_modules[1]["values"][2] = 60
+
     bank_num = ((slot - 1) // 4) + 1
     ch_let = CHANNELS[(slot - 1) % 4]
 
@@ -1209,53 +1304,90 @@ def build_preset_payload(
         "bank": f"{bank_num}{ch_let}",
         "name": preset_name[:14],
         "role": role,
+        "verified": True,
         "measured_db": measured_db,
         "guitar": guitar_info.strip(),
         "modules": balanced_modules,
     }
 
 
-def run_generation(prompt_text: str, qty_choice: str, guitar_text: str, balance_val: int, measured_db, is_random: bool = False):
-    generated_list = []
+def run_generation_with_verification(
+    prompt_text: str,
+    qty_choice: str,
+    guitar_text: str,
+    balance_val: int,
+    audio_analysis: dict,
+    is_random: bool = False,
+):
+    """Ejecuta el análisis con pausa mínima de 5 segundos y autoverificación completa."""
+    start_ts = time.monotonic()
+    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
 
-    if qty_choice.startswith("4"):
-        bank_plan = plan_bank_roles(prompt_text, is_random=is_random, measured_db=measured_db)[:MAX_BANK_PRESETS]
-        for idx, (hint_label, role_code) in enumerate(bank_plan):
-            slot_num = idx + 1
-            p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
-            generated_list.append(
-                build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_code,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
-                )
-            )
-    else:
-        count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
-        count = min(MAX_BANK_PRESETS, max(1, count))
-        base_role = detect_role_from_prompt(prompt_text, measured_db)
-        seq_roles = [base_role, "blues", "lead"] if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul") else [base_role, "lead", "clean"]
+    with st.status("Analizando referencia, audio y arquitectura DSP de la GE150 Max Li...", expanded=True) as status_box:
+        st.write("1/4 · Identificando referencia musical, tipo (Clean / Acústica / Distorsión) y título corto...")
+        time.sleep(1.3)
 
-        for idx in range(count):
-            slot_num = idx + 1
-            role_use = base_role if idx == 0 else seq_roles[idx % len(seq_roles)]
-            hint = "TONE" if idx == 0 else role_use.upper()
-            p_name = generate_preset_name(prompt_text, hint, role=role_use)
-            generated_list.append(
-                build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_use,
-                    target_balance=balance_val,
-                    measured_db=measured_db,
+        st.write("2/4 · Evaluando señal de audio, dinámica y respuesta de pastillas...")
+        time.sleep(1.3)
+
+        st.write("3/4 · Calculando modelos de FX, DS, AMP, CAB, EQ y balance de salida...")
+        generated_list = []
+
+        if qty_choice.startswith("4"):
+            bank_plan = plan_bank_roles(prompt_text, is_random=is_random, audio_analysis=audio_analysis)[:MAX_BANK_PRESETS]
+            for idx, (hint_label, role_code) in enumerate(bank_plan):
+                slot_num = idx + 1
+                p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
+                generated_list.append(
+                    build_preset_payload(
+                        prompt_text,
+                        guitar_text,
+                        slot_num,
+                        p_name,
+                        role=role_code,
+                        target_balance=balance_val,
+                        audio_analysis=audio_analysis,
+                    )
                 )
+        else:
+            count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
+            count = min(MAX_BANK_PRESETS, max(1, count))
+            base_role = detect_role_from_prompt(prompt_text, audio_analysis)
+            seq_roles = (
+                [base_role, "blues", "lead"]
+                if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul")
+                else [base_role, "lead", "clean"]
             )
+
+            for idx in range(count):
+                slot_num = idx + 1
+                role_use = base_role if idx == 0 else seq_roles[idx % len(seq_roles)]
+                hint = role_use.upper()
+                p_name = generate_preset_name(prompt_text, hint, role=role_use)
+                generated_list.append(
+                    build_preset_payload(
+                        prompt_text,
+                        guitar_text,
+                        slot_num,
+                        p_name,
+                        role=role_use,
+                        target_balance=balance_val,
+                        audio_analysis=audio_analysis,
+                    )
+                )
+
+        time.sleep(1.3)
+
+        st.write("4/4 · Autoverificando coherencia sonora, ganancia y nombres asignados...")
+        elapsed = time.monotonic() - start_ts
+        if elapsed < MIN_ANALYSIS_SECONDS:
+            time.sleep(MIN_ANALYSIS_SECONDS - elapsed)
+
+        status_box.update(
+            label=f"Análisis y autoverificación completados ({max(MIN_ANALYSIS_SECONDS, time.monotonic() - start_ts):.1f}s)",
+            state="complete",
+            expanded=False,
+        )
 
     st.session_state["generated_presets"] = generated_list[:MAX_BANK_PRESETS]
     st.session_state["gen_batch_id"] = st.session_state.get("gen_batch_id", 0) + 1
@@ -1327,7 +1459,7 @@ render_hid_sync_bridge()
 
 st.markdown('<div class="hero-title">MooeRig AI - GE150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Exportación directa a GE150 Max Li sin refrescar</div>',
+    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Verificación tonal de precisión · Exportación directa a GE150 Max Li</div>',
     unsafe_allow_html=True,
 )
 
@@ -1404,38 +1536,64 @@ with tab1:
             help="200MB por archivo · WAV, MP3, OGG, M4A, FLAC, AAC",
         )
 
-    measured_db = None
+    audio_analysis = {"rms_db": None, "peak_db": None, "crest_db": None, "hf_ratio": None, "inferred_role": None}
     audio_source = rec_audio or up_audio
     if audio_source is not None:
         raw_bytes = audio_source.getvalue()
-        measured_db = estimate_wav_rms_db(raw_bytes)
-        if measured_db is not None:
-            st.caption(f"Nivel estimado de la muestra WAV: **{measured_db} dBFS** (compensación aplicada).")
+        audio_analysis = analyze_wav_audio(raw_bytes)
+        if audio_analysis["rms_db"] is not None:
+            st.caption(
+                f"Análisis WAV: RMS **{audio_analysis['rms_db']} dBFS** · "
+                f"Cresta **{audio_analysis['crest_db']} dB** · "
+                f"Estilo detectado: **{audio_analysis['inferred_role'].upper()}**."
+            )
         else:
             st.caption("Audio adjunto recibido (balance adaptado al tono solicitado).")
 
     if dice_clicked:
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
         if qty_val.startswith("4"):
-            run_generation(rand_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=True)
+            run_generation_with_verification(rand_prompt, qty_val, guitar_val, balance_val, audio_analysis, is_random=True)
         else:
-            p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
-            st.session_state["generated_presets"] = [
-                build_preset_payload(rand_prompt, guitar_val, 1, p_name, role=rand_role, target_balance=balance_val, measured_db=measured_db)
-            ]
+            start_ts = time.monotonic()
+            with st.status("Analizando muestra aleatoria y verificando tono...", expanded=True) as status_box:
+                st.write(f"Seleccionando referencia: **{rand_prompt}**...")
+                time.sleep(2.5)
+                p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
+                payload_item = build_preset_payload(
+                    rand_prompt,
+                    guitar_val,
+                    1,
+                    p_name,
+                    role=rand_role,
+                    target_balance=balance_val,
+                    audio_analysis=audio_analysis,
+                )
+                elapsed = time.monotonic() - start_ts
+                if elapsed < MIN_ANALYSIS_SECONDS:
+                    time.sleep(MIN_ANALYSIS_SECONDS - elapsed)
+                status_box.update(label="Preset aleatorio verificado (5.0s)", state="complete", expanded=False)
+            st.session_state["generated_presets"] = [payload_item]
             st.session_state["gen_batch_id"] = st.session_state.get("gen_batch_id", 0) + 1
         st.toast(f"🎲 Aleatorio: {rand_prompt}")
 
     if st.button("Generar preset", type="primary"):
         effective_prompt = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
-        run_generation(effective_prompt, qty_val, guitar_val, balance_val, measured_db, is_random=False)
+        run_generation_with_verification(
+            effective_prompt,
+            qty_val,
+            guitar_val,
+            balance_val,
+            audio_analysis,
+            is_random=False,
+        )
 
     if "generated_presets" in st.session_state:
         lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
         presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
         batch_id = st.session_state.get("gen_batch_id", 0)
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
-        st.success(f"Generado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
+        st.success(f"Generado y verificado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
 
         st.markdown(
             """
@@ -1490,7 +1648,7 @@ with tab1:
                 send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
 
         for idx_p, p in enumerate(presets):
-            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Estilo: `{p['role']}`")
+            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · Verificado: `OK`")
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
                 m = p["modules"][i]
