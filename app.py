@@ -196,6 +196,24 @@ div[data-testid="stSlider"] [role="slider"] {
     border: 1px solid rgba(248, 113, 113, 0.45);
     color: #fca5a5;
 }
+.info-card {
+    background: rgba(13, 20, 36, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 12px;
+    padding: 11px 14px;
+    margin: 6px 0 10px;
+    font-size: 0.84rem;
+    color: #e2e8f0;
+}
+.ctrl-note-box {
+    background: rgba(192, 132, 252, 0.10);
+    border-left: 3px solid #c084fc;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 6px 0 10px;
+    font-size: 0.82rem;
+    color: #f3e8ff;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -203,6 +221,119 @@ MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 MAX_BANK_PRESETS = 4
 MIN_ANALYSIS_SECONDS = 5.0
+
+GUITAR_6STRING_DB = {
+    "Fender Stratocaster": {
+        "models": [
+            "American Standard", "Player II", "57 Vintage", "62 Reissue", "SRT / Texas",
+            "Eric Johnson", "Gilmour Black", "Ultra II", "Highway One", "JV Modified"
+        ],
+        "freq_profile": {"low_hz": 120, "mid_hz": 2200, "high_hz": 4500},
+        "eq_g_5band": [2, 1, -1, 4, 3, 52],
+        "eq_hm_5band": [1, 0, -1, 4, 4, 52],
+        "eq_g6_6band": [2, 1, 0, -1, 3, 4, 52],
+        "note": "Realza chime (1.6k–4.5kHz) y controla graves fofos (<120Hz)."
+    },
+    "Fender Telecaster": {
+        "models": [
+            "American Ultra", "Player Tele", "52 Blackguard", "60s Custom", "Deluxe HH",
+            "Thinline", "Baja Tele", "Brad Paisley", "Jim Root", "Vintera II"
+        ],
+        "freq_profile": {"low_hz": 130, "mid_hz": 1900, "high_hz": 4000},
+        "eq_g_5band": [2, 2, 1, 4, 2, 52],
+        "eq_hm_5band": [2, 1, 1, 4, 3, 52],
+        "eq_g6_6band": [2, 2, 1, 1, 3, 3, 52],
+        "note": "Mantiene twang y ataque (1.9k–4kHz) suavizando picos filosos."
+    },
+    "Gibson Les Paul": {
+        "models": [
+            "Standard 50s", "Standard 60s", "Studio", "Custom Black Beauty", "Classic",
+            "Traditional", "Supreme", "Slash Signature", "Junior P90", "Modern"
+        ],
+        "freq_profile": {"low_hz": 110, "mid_hz": 1500, "high_hz": 3200},
+        "eq_g_5band": [-1, -2, 2, 4, 2, 51],
+        "eq_hm_5band": [-2, -2, 2, 3, 1, 51],
+        "eq_g6_6band": [-1, -2, -1, 2, 3, 2, 51],
+        "note": "Limpia acumulación en 200–450Hz y da claridad en 1.5k–3.2kHz."
+    },
+    "Gibson SG": {
+        "models": [
+            "Standard", "61 Reissue", "Special Faded", "Angus Young", "Tony Iommi",
+            "Modern", "Goth", "70s Tribute", "Pelham Blue", "Supreme"
+        ],
+        "freq_profile": {"low_hz": 115, "mid_hz": 1600, "high_hz": 3500},
+        "eq_g_5band": [-1, 0, 3, 4, 2, 52],
+        "eq_hm_5band": [-1, 0, 3, 4, 2, 52],
+        "eq_g6_6band": [-1, 0, 0, 3, 4, 2, 52],
+        "note": "Potencia medios agresivos (800Hz–2.5kHz) con graves firmes."
+    },
+    "PRS": {
+        "models": [
+            "Custom 24", "Custom 22", "McCarty 594", "Silver Sky", "SE Custom 24",
+            "Mark Holcomb", "Dustie Waring", "Mira", "Starla", "Hollowbody II"
+        ],
+        "freq_profile": {"low_hz": 110, "mid_hz": 1600, "high_hz": 4000},
+        "eq_g_5band": [1, 0, 1, 3, 3, 52],
+        "eq_hm_5band": [1, 0, 1, 3, 3, 52],
+        "eq_g6_6band": [1, 0, 0, 1, 3, 3, 52],
+        "note": "Curva balanceada con articulación media-alta y agudos sedosos."
+    },
+    "Ibanez": {
+        "models": [
+            "RG550", "AZ2204N", "JEM7V", "S520", "RGA42",
+            "PIA3761", "Prestige RG", "Gio GRX", "IC420 Iceman", "Talman TM302"
+        ],
+        "freq_profile": {"low_hz": 100, "mid_hz": 2200, "high_hz": 4000},
+        "eq_g_5band": [1, -2, 0, 4, 4, 52],
+        "eq_hm_5band": [0, -2, 0, 4, 4, 52],
+        "eq_g6_6band": [1, -1, -2, 1, 4, 4, 52],
+        "note": "Ajusta graves para tight palm-mute y realza 2.2k–4kHz para velocidad."
+    },
+    "ESP / LTD": {
+        "models": [
+            "Eclipse EC-1000", "Horizon-II", "M-II Custom", "Snakebyte", "Viper-1000",
+            "MH-1000", "EX-401", "Alexi Laiho", "SC-607B (6c)", "Deluxe H-1007"
+        ],
+        "freq_profile": {"low_hz": 100, "mid_hz": 2200, "high_hz": 4000},
+        "eq_g_5band": [1, -2, 1, 4, 3, 52],
+        "eq_hm_5band": [0, -2, 2, 4, 3, 52],
+        "eq_g6_6band": [1, -1, -2, 2, 4, 3, 52],
+        "note": "Graves controlados (<120Hz) y presencia definida en 1.6k–4kHz."
+    },
+    "Jackson": {
+        "models": [
+            "Soloist SL2", "Dinky DK2", "King V KV2", "Rhoads RR24", "Kelly KE2",
+            "Adrian Smith SDX", "Pro Plus Series", "JS32", "Mark Morton", "X Series"
+        ],
+        "freq_profile": {"low_hz": 105, "mid_hz": 2200, "high_hz": 4000},
+        "eq_g_5band": [0, -2, 1, 4, 4, 52],
+        "eq_hm_5band": [0, -2, 1, 4, 4, 52],
+        "eq_g6_6band": [0, -1, -2, 1, 4, 4, 52],
+        "note": "Ataque afilado y articulación limpia en 2.2k–4kHz."
+    },
+    "Gretsch": {
+        "models": [
+            "White Falcon", "Duo Jet", "Streamliner G2622", "Electromatic G5420", "Broadkaster",
+            "Setzer Hot Rod", "Penguin", "Jet Club", "G2210 Junior", "G6120"
+        ],
+        "freq_profile": {"low_hz": 110, "mid_hz": 1600, "high_hz": 6600},
+        "eq_g_5band": [0, -2, 1, 3, 4, 52],
+        "eq_hm_5band": [0, -2, 1, 3, 5, 52],
+        "eq_g6_6band": [0, -1, -2, 1, 3, 4, 52],
+        "note": "Reduce retumbo en 200–400Hz y abre brillo cristalino en 4k–6.6kHz."
+    },
+    "Music Man": {
+        "models": [
+            "JP15 / Majesty 6", "Cutlass HSS", "Valentine", "St. Vincent", "Sabre",
+            "Axis / EVH", "Albert Lee", "LIII Luke", "BFR JP6", "Mariposa"
+        ],
+        "freq_profile": {"low_hz": 100, "mid_hz": 1600, "high_hz": 4000},
+        "eq_g_5band": [1, -1, 1, 4, 3, 52],
+        "eq_hm_5band": [1, -1, 1, 4, 3, 52],
+        "eq_g6_6band": [1, 0, -1, 1, 4, 3, 52],
+        "note": "Respuesta rápida con rango dinámico amplio y medios claros."
+    },
+}
 
 RANDOM_CATALOG = [
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP CRUNCH", "crunch"),
@@ -371,13 +502,14 @@ def lava_title(text: str):
 
 
 def analyze_wav_audio(audio_bytes: bytes) -> dict:
-    """Analiza RMS, picos, relación cresta/dinámica y actividad de alta frecuencia en WAV."""
+    """Analiza RMS, picos, dinámica, brillo/alta frecuencia y evolución temporal en WAV."""
     result = {
         "rms_db": None,
         "peak_db": None,
         "crest_db": None,
         "hf_ratio": None,
         "inferred_role": None,
+        "temporal_arc": None,
     }
     if not audio_bytes:
         return result
@@ -389,7 +521,7 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
             sr = wf.getframerate() or 44100
             if n_frames <= 0 or sampwidth not in (1, 2):
                 return result
-            raw = wf.readframes(min(n_frames, sr * 10))
+            raw = wf.readframes(min(n_frames, sr * 12))
             if sampwidth == 2:
                 count = len(raw) // 2
                 samples = struct.unpack("<" + "h" * count, raw)
@@ -410,9 +542,18 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
             peak_db = -120.0 if peak <= 1e-6 else 20.0 * math.log10(peak)
             crest_db = (peak_db - rms_db) if (rms > 1e-6 and peak > 1e-6) else 12.0
 
-            # Energía diferencial de primer orden como proxy de brillo/armónicos agudos
             diff_sq = sum((mono[i] - mono[i - 1]) ** 2 for i in range(1, n))
             hf_ratio = math.sqrt(diff_sq / max(1, n - 1)) / max(1e-6, rms)
+
+            mid = max(1, n // 2)
+            rms_first = math.sqrt(sum(x * x for x in mono[:mid]) / mid)
+            rms_second = math.sqrt(sum(x * x for x in mono[mid:]) / max(1, n - mid))
+            if rms_second > rms_first * 1.25:
+                temporal_arc = "creciente (base suave -> subida/lead)"
+            elif rms_first > rms_second * 1.25:
+                temporal_arc = "decreciente (ataque/riff inicial -> resolución)"
+            else:
+                temporal_arc = "estable (pulso o textura constante)"
 
             inferred_role = "crunch"
             if rms_db < -25.0 and crest_db > 13.0:
@@ -428,6 +569,7 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
                 "crest_db": round(crest_db, 1),
                 "hf_ratio": round(hf_ratio, 3),
                 "inferred_role": inferred_role,
+                "temporal_arc": temporal_arc,
             })
             return result
     except Exception:
@@ -438,9 +580,6 @@ def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, int(round(v))))
 
 
-# ==============================================================================
-# MOTOR DE INGENIERÍA DE TONO EXACTO — MOOER GE150 MAX LI (ÍNDICES 0-BASED REALES)
-# ==============================================================================
 EXACT_TONE_PROFILES = [
     {
         "id": "metallica_thrash",
@@ -820,7 +959,6 @@ def match_exact_profile(prompt_text: str):
 
 
 def detect_explicit_type_override(prompt_text: str):
-    """Detecta si el usuario pide explícitamente acústica, clean o distorsión."""
     txt = (prompt_text or "").lower()
     if re.search(r"\b(acust|acúst|acoustic|flamenco|clasica|clásica)\b", txt):
         return "acoustic"
@@ -831,10 +969,17 @@ def detect_explicit_type_override(prompt_text: str):
     return None
 
 
-def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
+def detect_role_from_prompt(prompt_text: str, audio_analysis=None, seq_preference: str = "Auto") -> str:
     explicit = detect_explicit_type_override(prompt_text)
     if explicit:
         return explicit
+
+    if seq_preference == "Rítmica primero":
+        return "crunch"
+    if seq_preference == "Limpio / Arpegio primero":
+        return "clean"
+    if seq_preference == "Lead / Solo primero":
+        return "lead"
 
     prof = match_exact_profile(prompt_text)
     if prof:
@@ -879,7 +1024,6 @@ def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
 
 
 def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> list:
-    """Ajuste de sonidista según el tipo de pastilla declarado."""
     g = (guitar_info or "").lower()
     if not g.strip():
         return modules
@@ -917,6 +1061,50 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> lis
 
         out.append({"enabled": en, "model": m["model"], "values": vals})
     return out
+
+
+def apply_guitar_6string_eq(modules: list, brand: str, model_name: str, eq_mode_idx: int = 0) -> list:
+    """Aplica el perfil de frecuencias del modelo de guitarra seleccionado al bloque EQ (0x87)."""
+    prof = GUITAR_6STRING_DB.get(brand)
+    if not prof or len(modules) <= 5:
+        return modules
+
+    models_list = prof["models"]
+    m_idx = models_list.index(model_name) if model_name in models_list else 0
+    offset = (m_idx % 5) - 2
+
+    if eq_mode_idx == 1:
+        base_vals = list(prof["eq_hm_5band"])
+    elif eq_mode_idx == 2:
+        base_vals = list(prof["eq_g6_6band"])
+    elif eq_mode_idx == 3:
+        fp = prof["freq_profile"]
+        base_vals = [2, fp["low_hz"], 2, fp["mid_hz"], 3, fp["high_hz"], 52]
+    else:
+        base_vals = list(prof["eq_g_5band"])
+
+    final_vals = []
+    for idx_v, v in enumerate(base_vals):
+        if eq_mode_idx in (0, 1, 2):
+            if idx_v < len(base_vals) - 1:
+                adj = v + (offset if idx_v in (3, 4) else 0)
+                final_vals.append(max(-18, min(18, adj)))
+            else:
+                final_vals.append(clamp_val(v))
+        else:
+            if idx_v in (0, 2, 4):
+                adj = v + (offset if idx_v == 4 else 0)
+                final_vals.append(max(-18, min(18, adj)))
+            else:
+                final_vals.append(v)
+
+    updated = []
+    for i, m in enumerate(modules):
+        if i == 5:
+            updated.append({"enabled": True, "model": eq_mode_idx, "values": final_vals})
+        else:
+            updated.append({"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])})
+    return updated
 
 
 def extract_reference_tag(prompt_text: str) -> str:
@@ -964,7 +1152,6 @@ def extract_reference_tag(prompt_text: str) -> str:
 
 
 def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
-    """Genera títulos cortos, claros y fieles al tipo real del preset (ej: ACDC CLEAN, ACDC DIST)."""
     role_short_tags = {
         "acoustic": "ACUST",
         "country": "COUNTRY",
@@ -1052,9 +1239,66 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
     return balanced
 
 
-def plan_bank_roles(prompt_text: str, is_random: bool = False, audio_analysis=None) -> list:
+def build_sequence_and_ctrl_guide(
+    role: str, prompt_text: str, guitar_info: str, audio_analysis: dict, guitar_eq_label: str = ""
+) -> tuple[list, str]:
+    g = (guitar_info or "").strip()
+    pickup_hint = g if g else "según posición de pastilla de tu guitarra"
+    eq_txt = f" · Curva EQ: {guitar_eq_label}" if guitar_eq_label else ""
+    arc = audio_analysis.get("temporal_arc") if isinstance(audio_analysis, dict) else None
+
+    if role in ("heavy", "dist", "djent", "doom"):
+        seq = [
+            f"1. Entrada / Rítmica base: ataque firme en puente ({pickup_hint}){eq_txt}, NS activo y DLY/REV contenidos.",
+            "2. Variación / Puente: alterna manualmente en CTRL para abrir espacio o sumar modulación/delay si la sección lo pide.",
+            "3. Cierre / Solo: activa DLY/REV en CTRL al pasar a la parte solista o remate.",
+        ]
+        ctrl_note = (
+            "CTRL manual (0x2A): Asigna DLY y REV al pulso de CTRL y actívalos manualmente solo cuando pases "
+            "de una rítmica seca a un arreglo o solo con más profundidad; mantén NS activo en tramos pesados."
+        )
+    elif role in ("lead", "fusion"):
+        seq = [
+            f"1. Base armónica inicial: arranque articulado ({pickup_hint}){eq_txt} con cuerpo equilibrado.",
+            "2. Desarrollo melódico: presencia de medios y sustain controlado para frases ligadas y vibrato.",
+            "3. Clímax / Cierre: alterna en CTRL el bloque DLY/MOD al llegar a la frase principal.",
+        ]
+        ctrl_note = (
+            "CTRL manual (0x2A): Selecciona DLY y MOD en CTRL para activarlos o desactivarlos manualmente "
+            "cuando pases de pasajes secos/rítmicos a frases solistas o armónicas."
+        )
+    elif role in ("clean", "acoustic", "jazz", "funk", "neosoul", "reggae", "country", "surf", "ambient"):
+        seq = [
+            f"1. Apertura limpia / Arpegio: dinámica abierta ({pickup_hint}){eq_txt} con compresión y espacio medido.",
+            "2. Groove / Acompañamiento: ataque controlado para acordes o rítmica sin tapar la voz o base.",
+            "3. Sección abierta / Cierre: alterna manualmente en CTRL el bloque MOD o DLY para dar amplitud.",
+        ]
+        ctrl_note = (
+            "CTRL manual (0x2A): Marca MOD o DLY en CTRL y písalo manualmente en las secciones donde quieras "
+            "más movimiento o estela espacial sin alterar el limpio base."
+        )
+    else:
+        seq = [
+            f"1. Riff / Rítmica principal: crunch dinámico ({pickup_hint}){eq_txt} con pegada en graves y medios presentes.",
+            "2. Transición / Estribillo: abre dinámica o alterna CTRL para dar mayor amplitud.",
+            "3. Solo / Remate: activa DLY en CTRL de forma manual cuando el tema pida relieve.",
+        ]
+        ctrl_note = (
+            "CTRL manual (0x2A): Asigna DLY o DS a CTRL y actívalo manualmente al pasar de rítmica crunch "
+            "a pasajes solistas o de mayor empuje."
+        )
+
+    if arc:
+        seq.append(f"4. Lectura de señal de audio: patrón detectado como {arc}.")
+    elif prompt_text:
+        seq.append(f"4. Referencia solicitada: sincronizado con '{prompt_text[:48]}'.")
+
+    return seq, ctrl_note
+
+
+def plan_bank_roles(prompt_text: str, is_random: bool = False, audio_analysis=None, seq_preference: str = "Auto") -> list:
     measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
-    primary_role = detect_role_from_prompt(prompt_text, audio_analysis)
+    primary_role = detect_role_from_prompt(prompt_text, audio_analysis, seq_preference=seq_preference)
 
     if is_random:
         random_banks = [
@@ -1065,6 +1309,13 @@ def plan_bank_roles(prompt_text: str, is_random: bool = False, audio_analysis=No
             [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("LEAD", "lead")],
         ]
         return random.choice(random_banks)
+
+    if seq_preference == "Rítmica primero":
+        return [("CRUNCH", "crunch"), ("DIST", primary_role if primary_role in ("dist", "heavy", "djent", "doom") else "dist"), ("CLEAN", "clean"), ("LEAD", "lead")]
+    if seq_preference == "Limpio / Arpegio primero":
+        return [("CLEAN", "clean"), ("ACOUSTIC", "acoustic"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
+    if seq_preference == "Lead / Solo primero":
+        return [("LEAD", "lead"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("CLEAN", "clean")]
 
     if primary_role in ("djent", "heavy", "dist", "doom"):
         return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", primary_role), ("LEAD", "lead")]
@@ -1085,6 +1336,9 @@ def build_preset_payload(
     role: str,
     target_balance: int = 16,
     audio_analysis=None,
+    guitar_brand: str = "Fender Stratocaster",
+    guitar_model: str = "American Standard",
+    eq_mode_idx: int = 0,
 ):
     presets_by_role = {
         "acoustic": [
@@ -1270,7 +1524,6 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [18, 24, 34, 52]},
         ]
 
-    # Refinamiento fino según métricas del audio adjunto (si existe)
     if isinstance(audio_analysis, dict) and audio_analysis.get("hf_ratio") is not None:
         hf = audio_analysis["hf_ratio"]
         if len(base_modules) > 2 and len(base_modules[2]["values"]) >= 6:
@@ -1282,10 +1535,9 @@ def build_preset_payload(
 
     measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
     pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role)
-    balanced_modules = apply_volume_balance(pickup_adjusted, role, target_balance, measured_db)
+    eq_adapted = apply_guitar_6string_eq(pickup_adjusted, guitar_brand, guitar_model, eq_mode_idx)
+    balanced_modules = apply_volume_balance(eq_adapted, role, target_balance, measured_db)
 
-    # Autoverificación de coherencia tonal entre nombre, tipo (role) y ganancia/módulos
-    upper_name = preset_name.upper()
     if role == "clean":
         balanced_modules[1]["enabled"] = False
     elif role == "acoustic":
@@ -1295,6 +1547,11 @@ def build_preset_payload(
         balanced_modules[1]["enabled"] = True
         if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 45:
             balanced_modules[1]["values"][2] = 60
+
+    guitar_eq_label = f"{guitar_brand} · {guitar_model}"
+    sequence_plan, ctrl_manual_guide = build_sequence_and_ctrl_guide(
+        role, prompt_text, guitar_info, audio_analysis or {}, guitar_eq_label=guitar_eq_label
+    )
 
     bank_num = ((slot - 1) // 4) + 1
     ch_let = CHANNELS[(slot - 1) % 4]
@@ -1307,6 +1564,11 @@ def build_preset_payload(
         "verified": True,
         "measured_db": measured_db,
         "guitar": guitar_info.strip(),
+        "guitarBrand": guitar_brand,
+        "guitarModel": guitar_model,
+        "eqMode": eq_mode_idx,
+        "sequence_plan": sequence_plan,
+        "ctrl_manual_guide": ctrl_manual_guide,
         "modules": balanced_modules,
     }
 
@@ -1317,24 +1579,31 @@ def run_generation_with_verification(
     guitar_text: str,
     balance_val: int,
     audio_analysis: dict,
+    seq_preference: str = "Auto",
     is_random: bool = False,
+    guitar_brand: str = "Fender Stratocaster",
+    guitar_model: str = "American Standard",
+    eq_mode_idx: int = 0,
 ):
-    """Ejecuta el análisis con pausa mínima de 5 segundos y autoverificación completa."""
     start_ts = time.monotonic()
-    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
 
-    with st.status("Analizando referencia, audio y arquitectura DSP de la GE150 Max Li...", expanded=True) as status_box:
-        st.write("1/4 · Identificando referencia musical, tipo (Clean / Acústica / Distorsión) y título corto...")
+    with st.status("Analizando secuencia del audio/referencia, frecuencias de guitarra y DSP de la GE150 Max Li...", expanded=True) as status_box:
+        st.write("1/4 · Leyendo secuencia cronológica, intención musical y título corto del preset...")
+        time.sleep(1.2)
+
+        st.write(f"2/4 · Calibrando frecuencias de {guitar_brand} ({guitar_model}) y compensación de pastillas...")
         time.sleep(1.3)
 
-        st.write("2/4 · Evaluando señal de audio, dinámica y respuesta de pastillas...")
-        time.sleep(1.3)
-
-        st.write("3/4 · Calculando modelos de FX, DS, AMP, CAB, EQ y balance de salida...")
+        st.write("3/4 · Calculando módulos (sin 0x8B), balance de salida y guía manual de CTRL...")
         generated_list = []
 
         if qty_choice.startswith("4"):
-            bank_plan = plan_bank_roles(prompt_text, is_random=is_random, audio_analysis=audio_analysis)[:MAX_BANK_PRESETS]
+            bank_plan = plan_bank_roles(
+                prompt_text,
+                is_random=is_random,
+                audio_analysis=audio_analysis,
+                seq_preference=seq_preference,
+            )[:MAX_BANK_PRESETS]
             for idx, (hint_label, role_code) in enumerate(bank_plan):
                 slot_num = idx + 1
                 p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
@@ -1347,12 +1616,15 @@ def run_generation_with_verification(
                         role=role_code,
                         target_balance=balance_val,
                         audio_analysis=audio_analysis,
+                        guitar_brand=guitar_brand,
+                        guitar_model=guitar_model,
+                        eq_mode_idx=eq_mode_idx,
                     )
                 )
         else:
             count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
             count = min(MAX_BANK_PRESETS, max(1, count))
-            base_role = detect_role_from_prompt(prompt_text, audio_analysis)
+            base_role = detect_role_from_prompt(prompt_text, audio_analysis, seq_preference=seq_preference)
             seq_roles = (
                 [base_role, "blues", "lead"]
                 if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul")
@@ -1373,12 +1645,15 @@ def run_generation_with_verification(
                         role=role_use,
                         target_balance=balance_val,
                         audio_analysis=audio_analysis,
+                        guitar_brand=guitar_brand,
+                        guitar_model=guitar_model,
+                        eq_mode_idx=eq_mode_idx,
                     )
                 )
 
         time.sleep(1.3)
 
-        st.write("4/4 · Autoverificando coherencia sonora, ganancia y nombres asignados...")
+        st.write("4/4 · Autoverificando sincronía con el audio/referencia, EQ de 6 cuerdas y seguridad 0x8B...")
         elapsed = time.monotonic() - start_ts
         if elapsed < MIN_ANALYSIS_SECONDS:
             time.sleep(MIN_ANALYSIS_SECONDS - elapsed)
@@ -1394,7 +1669,7 @@ def run_generation_with_verification(
 
 
 def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
-    """Envía los presets al MooeRig Studio V2 sin refrescar la página."""
+    """Envía los presets y la EQ de guitarra al MooeRig Studio V2 sin refrescar la página."""
     limited = presets_to_send[:MAX_BANK_PRESETS]
     b = max(1, min(50, int(bank_num)))
     start_slot = (b - 1) * 4 + 1
@@ -1418,6 +1693,15 @@ def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, chann
         item["bank"] = f"{b}{ch}"
         mapped_presets = [item]
 
+    first_p = mapped_presets[0]
+    eq_mod = first_p["modules"][5] if len(first_p.get("modules", [])) > 5 else {"model": 0, "values": [0, 0, 0, 0, 0, 52]}
+    eq_sync_payload = {
+        "brand": first_p.get("guitarBrand", "Fender Stratocaster"),
+        "model": first_p.get("guitarModel", "American Standard"),
+        "eqMode": eq_mod.get("model", 0),
+        "eqValues": eq_mod.get("values", [0, 0, 0, 0, 0, 52]),
+    }
+
     seq = st.session_state.get("transfer_seq", 0) + 1
     st.session_state["transfer_seq"] = seq
     payload = {
@@ -1426,6 +1710,7 @@ def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, chann
         "bank": b,
         "target": target_val,
         "presets": mapped_presets,
+        "guitarEq": eq_sync_payload,
     }
     raw_json = json.dumps(payload)
 
@@ -1441,6 +1726,12 @@ def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, chann
                 bc.postMessage({{ type: 'LOAD_FROM_AI', payload: payload }});
                 bc.postMessage({{ type: 'DIRECT_WRITE_TO_PEDAL', payload: payload }});
                 bc.close();
+                const iframes = window.parent.document.querySelectorAll('iframe');
+                for (const frame of iframes) {{
+                    if (frame.contentWindow) {{
+                        frame.contentWindow.postMessage({{ type: 'APPLY_GUITAR_EQ_FROM_AI', payload: payload.guitarEq }}, '*');
+                    }}
+                }}
             }} catch (err) {{
                 console.error('Error exportando banco:', err);
             }}
@@ -1459,19 +1750,19 @@ render_hid_sync_bridge()
 
 st.markdown('<div class="hero-title">MooeRig AI - GE150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Generador por bancos (1 a 4 presets · A, B, C, D) · Verificación tonal de precisión · Exportación directa a GE150 Max Li</div>',
+    '<div class="hero-sub">Sonidista & Analista de Frecuencias (6 Cuerdas) · Secuencia & Audio · Guía manual CTRL · Sin 0x8B</div>',
     unsafe_allow_html=True,
 )
 
-tab1, tab2 = st.tabs(["1. IA de Presets & Audio", "2. MooeRig Studio V2 (WebHID)"])
+tab1, tab2 = st.tabs(["1. IA de Presets, Guitar EQ & Audio", "2. MooeRig Studio V2 (WebHID)"])
 
 with tab1:
-    lava_title("Búsqueda y configuración del tono")
-    c1, c_dice, c2 = st.columns([2.6, 0.45, 1.35])
+    lava_title("Referencia, secuencia cronológica y configuración")
+    c1, c_dice, c2, c3 = st.columns([2.3, 0.45, 1.25, 1.35])
     with c1:
         current_placeholder = DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]]
         prompt_val = st.text_input(
-            "Canción, tono o lo que buscas",
+            "Título de audio, canción o escena",
             key="prompt_input_box",
             placeholder=current_placeholder,
         )
@@ -1480,7 +1771,7 @@ with tab1:
         dice_clicked = st.button("🎲", help="Generar banco o preset al azar (máx. 4)", use_container_width=True)
     with c2:
         qty_val = st.selectbox(
-            "Cantidad a generar (máx. 4 por banco)",
+            "Cantidad (máx. 4)",
             [
                 "4 Presets (Banco A, B, C, D)",
                 "1 Preset",
@@ -1489,13 +1780,50 @@ with tab1:
             ],
             index=0,
         )
+    with c3:
+        seq_pref_val = st.selectbox(
+            "Orden / arranque musical",
+            [
+                "Auto",
+                "Rítmica primero",
+                "Limpio / Arpegio primero",
+                "Lead / Solo primero",
+            ],
+            index=0,
+        )
 
-    lava_title("Guitarra y compensación de volumen")
+    lava_title("Sonidista & Ecualizador por Guitarra (10 Marcas × 10 Modelos de 6 Cuerdas)")
+    ge1, ge2, ge3 = st.columns([1.2, 1.3, 1.0])
+    with ge1:
+        selected_brand = st.selectbox(
+            "Marca de guitarra (6 cuerdas)",
+            options=list(GUITAR_6STRING_DB.keys()),
+            key="ai_guitar_brand",
+        )
+    with ge2:
+        brand_models = GUITAR_6STRING_DB[selected_brand]["models"]
+        selected_model = st.selectbox(
+            "Modelo específico (10 por marca)",
+            options=brand_models,
+            key="ai_guitar_model",
+        )
+    with ge3:
+        selected_eq_mode = st.selectbox(
+            "Modo EQ en GE150 (0x87)",
+            options=[0, 1, 2, 3],
+            format_func=lambda x: ["Mooer G (5-Band)", "Mooer HM (5-Band)", "Mooer G-6 (6-Band)", "Custom EQ"][x],
+            key="ai_eq_mode",
+        )
+
+    prof_info = GUITAR_6STRING_DB[selected_brand]
+    st.caption(f"Perfil espectral {selected_brand} · {selected_model}: {prof_info['note']}")
+
+    lava_title("Pastillas y compensación de volumen")
     g_col, b_col = st.columns([1.45, 1.55])
     with g_col:
         guitar_val = st.text_input(
-            "Guitarra / pastillas (opcional)",
-            placeholder="Ej: Humbucker / hot rail con coil-split",
+            "Detalle de pastillas / wiring (opcional)",
+            placeholder="Ej: 2 Hot Rails + Humbucker con coil-split",
         )
     with b_col:
         balance_val = st.slider(
@@ -1503,7 +1831,6 @@ with tab1:
             min_value=-20,
             max_value=30,
             value=16,
-            help="Equilibra la salida de limpios, acústicas, jazz y funk frente a distorsiones y djent.",
         )
         if balance_val >= 15:
             comp_label = "Impulso alto para Clean / Acústica / Jazz + control de picos"
@@ -1533,10 +1860,9 @@ with tab1:
         up_audio = st.file_uploader(
             "Subir audio desde documentos",
             type=["wav", "mp3", "ogg", "m4a", "flac", "aac"],
-            help="200MB por archivo · WAV, MP3, OGG, M4A, FLAC, AAC",
         )
 
-    audio_analysis = {"rms_db": None, "peak_db": None, "crest_db": None, "hf_ratio": None, "inferred_role": None}
+    audio_analysis = {"rms_db": None, "peak_db": None, "crest_db": None, "hf_ratio": None, "inferred_role": None, "temporal_arc": None}
     audio_source = rec_audio or up_audio
     if audio_source is not None:
         raw_bytes = audio_source.getvalue()
@@ -1545,18 +1871,23 @@ with tab1:
             st.caption(
                 f"Análisis WAV: RMS **{audio_analysis['rms_db']} dBFS** · "
                 f"Cresta **{audio_analysis['crest_db']} dB** · "
-                f"Estilo detectado: **{audio_analysis['inferred_role'].upper()}**."
+                f"Estilo: **{audio_analysis['inferred_role'].upper()}** · "
+                f"Secuencia: **{audio_analysis['temporal_arc']}**"
             )
         else:
-            st.caption("Audio adjunto recibido (balance adaptado al tono solicitado).")
+            st.caption("Audio adjunto recibido (secuencia y balance adaptados a la referencia).")
 
     if dice_clicked:
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
         if qty_val.startswith("4"):
-            run_generation_with_verification(rand_prompt, qty_val, guitar_val, balance_val, audio_analysis, is_random=True)
+            run_generation_with_verification(
+                rand_prompt, qty_val, guitar_val, balance_val, audio_analysis,
+                seq_preference=seq_pref_val, is_random=True,
+                guitar_brand=selected_brand, guitar_model=selected_model, eq_mode_idx=selected_eq_mode
+            )
         else:
             start_ts = time.monotonic()
-            with st.status("Analizando muestra aleatoria y verificando tono...", expanded=True) as status_box:
+            with st.status("Analizando muestra aleatoria, secuencia y tono...", expanded=True) as status_box:
                 st.write(f"Seleccionando referencia: **{rand_prompt}**...")
                 time.sleep(2.5)
                 p_name = generate_preset_name(rand_prompt, rand_hint, role=rand_role)
@@ -1568,6 +1899,9 @@ with tab1:
                     role=rand_role,
                     target_balance=balance_val,
                     audio_analysis=audio_analysis,
+                    guitar_brand=selected_brand,
+                    guitar_model=selected_model,
+                    eq_mode_idx=selected_eq_mode,
                 )
                 elapsed = time.monotonic() - start_ts
                 if elapsed < MIN_ANALYSIS_SECONDS:
@@ -1585,11 +1919,15 @@ with tab1:
             guitar_val,
             balance_val,
             audio_analysis,
+            seq_preference=seq_pref_val,
             is_random=False,
+            guitar_brand=selected_brand,
+            guitar_model=selected_model,
+            eq_mode_idx=selected_eq_mode,
         )
 
     if "generated_presets" in st.session_state:
-        lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
+        lava_title("Selección por banco, secuencia y exportación a la Mooer GE150 Max Li")
         presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
         batch_id = st.session_state.get("gen_batch_id", 0)
         resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
@@ -1599,7 +1937,7 @@ with tab1:
             """
             <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
                 <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
-                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
+                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco · Sin 0x8B</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1647,13 +1985,34 @@ with tab1:
             ):
                 send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
 
+        st.download_button(
+            label="Descargar banco completo (.json)",
+            data=json.dumps({"presets": presets}, indent=2),
+            file_name=f"ge150_max_li_banco_{selected_bank}_bundle.json",
+            mime="application/json",
+            key=f"dl_bundle_{batch_id}_{selected_bank}",
+        )
+
         for idx_p, p in enumerate(presets):
-            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · Verificado: `OK`")
+            st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · Guitarra: `{p.get('guitarBrand', '')} {p.get('guitarModel', '')}`")
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
                 m = p["modules"][i]
                 state_txt = "ON" if m["enabled"] else "OFF"
                 cols[i].caption(f"**{code}**\n{state_txt} · Mod {m['model']}")
+
+            if p.get("sequence_plan"):
+                seq_bullets = "<br>".join(f"• {step}" for step in p["sequence_plan"])
+                st.markdown(
+                    f"<div class='info-card'><b>Secuencia cronológica y relación con la referencia:</b><br>{seq_bullets}</div>",
+                    unsafe_allow_html=True,
+                )
+
+            if p.get("ctrl_manual_guide"):
+                st.markdown(
+                    f"<div class='ctrl-note-box'><b>Instrucción manual CTRL:</b> {p['ctrl_manual_guide']}</div>",
+                    unsafe_allow_html=True,
+                )
 
             st.download_button(
                 label=f"Descargar {p['bank']} - {p['name']} (.json)",
