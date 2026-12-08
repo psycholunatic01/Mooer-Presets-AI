@@ -6,8 +6,8 @@
   <style>
     :root {
       --bg-void: #03060c;
-      --panel-bg: rgba(9, 15, 29, 0.84);
-      --panel-border: rgba(56, 189, 248, 0.24);
+      --panel-bg: rgba(9, 15, 29, 0.86);
+      --panel-border: rgba(56, 189, 248, 0.25);
       --neon-cyan: #22d3ee;
       --neon-purple: #c084fc;
       --neon-lime: #4ade80;
@@ -23,12 +23,12 @@
       position: relative;
       margin: 0;
       min-height: 100vh;
-      padding: 22px;
+      padding: 20px;
       background-color: var(--bg-void);
       background-image:
-        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.14), transparent 36%),
-        radial-gradient(circle at 85% 18%, rgba(192, 132, 252, 0.14), transparent 38%),
-        radial-gradient(circle at 50% 90%, rgba(74, 222, 128, 0.08), transparent 42%),
+        radial-gradient(circle at 14% 14%, rgba(34, 211, 238, 0.15), transparent 36%),
+        radial-gradient(circle at 86% 18%, rgba(192, 132, 252, 0.15), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(74, 222, 128, 0.09), transparent 44%),
         linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
@@ -56,15 +56,15 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1140px;
-      background: linear-gradient(170deg, rgba(11, 19, 36, 0.92) 0%, rgba(4, 8, 16, 0.96) 100%);
+      max-width: 1160px;
+      background: linear-gradient(170deg, rgba(11, 19, 36, 0.93) 0%, rgba(4, 8, 16, 0.97) 100%);
       backdrop-filter: blur(16px);
-      border: 1px solid rgba(34, 211, 238, 0.35);
+      border: 1px solid rgba(34, 211, 238, 0.36);
       border-radius: 22px;
       overflow: hidden;
       box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.85),
-        0 0 35px rgba(34, 211, 238, 0.12),
+        0 30px 80px rgba(0, 0, 0, 0.88),
+        0 0 35px rgba(34, 211, 238, 0.14),
         0 0 0 1px rgba(255, 255, 255, 0.04) inset;
     }
 
@@ -75,15 +75,15 @@
       flex-wrap: wrap;
       gap: 12px;
       padding: 16px 22px;
-      background: linear-gradient(90deg, rgba(15, 27, 51, 0.95) 0%, rgba(19, 17, 42, 0.92) 55%, rgba(10, 22, 38, 0.95) 100%);
+      background: linear-gradient(90deg, rgba(15, 27, 51, 0.96) 0%, rgba(21, 17, 46, 0.94) 55%, rgba(10, 22, 38, 0.96) 100%);
       border-bottom: 1px solid rgba(34, 211, 238, 0.25);
     }
 
-    .top-bar-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .top-bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand-title {
       margin: 0;
-      font-size: 1.38rem;
+      font-size: 1.36rem;
       font-weight: 900;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -95,19 +95,18 @@
       padding: 3px 10px;
       border-radius: 999px;
       font-family: monospace;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       background: rgba(34, 211, 238, 0.12);
       color: #67e8f9;
       border: 1px solid rgba(34, 211, 238, 0.45);
-      box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
     }
     .safe-badge {
       padding: 3px 10px;
       border-radius: 999px;
       font-family: monospace;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       background: rgba(74, 222, 128, 0.12);
       color: #86efac;
@@ -119,7 +118,7 @@
       padding: 7px 14px;
       border-radius: 999px;
       font-family: monospace;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
       background: rgba(239, 68, 68, 0.14);
       color: #fca5a5;
@@ -138,11 +137,11 @@
       gap: 7px;
       padding: 7px 13px;
       border-radius: 999px;
-      background: rgba(13, 22, 42, 0.92);
+      background: rgba(13, 22, 42, 0.94);
       border: 1.5px solid rgba(34, 211, 238, 0.5);
       color: #f8fafc;
       font-family: monospace;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 900;
       letter-spacing: 0.08em;
       cursor: pointer;
@@ -153,6 +152,13 @@
       border-color: var(--neon-cyan);
       box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
     }
+    .hud-pill-btn.eq-btn {
+      border-color: rgba(74, 222, 128, 0.65);
+    }
+    .hud-pill-btn.eq-btn:hover {
+      border-color: var(--neon-lime);
+      box-shadow: 0 0 16px rgba(74, 222, 128, 0.45);
+    }
     .hud-pill-btn.ctrl-btn {
       border-color: rgba(192, 132, 252, 0.65);
     }
@@ -161,7 +167,7 @@
       box-shadow: 0 0 16px rgba(192, 132, 252, 0.48);
     }
     .hud-pill-btn.mute-active {
-      background: rgba(239, 68, 68, 0.26);
+      background: rgba(239, 68, 68, 0.28);
       border-color: #f87171;
       color: #fecaca;
       box-shadow: 0 0 18px rgba(248, 113, 113, 0.65);
@@ -173,13 +179,20 @@
       background: var(--neon-purple);
       box-shadow: 0 0 8px var(--neon-purple);
     }
+    .dot-lime {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--neon-lime);
+      box-shadow: 0 0 8px var(--neon-lime);
+    }
 
     .content { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
 
-    .telemetry-grid { display: grid; grid-template-columns: 0.9fr 0.8fr 1.5fr 1.3fr; gap: 10px; }
+    .telemetry-grid { display: grid; grid-template-columns: 0.85fr 0.8fr 1.55fr 1.35fr; gap: 10px; }
     .metric-card {
       position: relative;
-      background: linear-gradient(180deg, rgba(16, 27, 48, 0.88) 0%, rgba(8, 14, 26, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(16, 27, 48, 0.9) 0%, rgba(8, 14, 26, 0.94) 100%);
       border: 1px solid rgba(56, 189, 248, 0.22);
       border-radius: 14px;
       padding: 12px 14px;
@@ -190,15 +203,15 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 2px;
-      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
-      opacity: 0.7;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-purple), transparent);
+      opacity: 0.8;
     }
     .metric-label { font-family: monospace; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.08em; }
-    .metric-value { font-family: monospace; font-size: 1.24rem; font-weight: 900; color: var(--neon-lime); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 12px rgba(74, 222, 128, 0.25); }
-    .metric-sub { font-family: monospace; font-size: 0.72rem; color: #7dd3fc; margin-top: 3px; }
+    .metric-value { font-family: monospace; font-size: 1.2rem; font-weight: 900; color: var(--neon-lime); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-sub { font-family: monospace; font-size: 0.72rem; color: #7dd3fc; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .section-box {
-      background: linear-gradient(180deg, rgba(13, 22, 40, 0.85) 0%, rgba(7, 12, 24, 0.9) 100%);
+      background: linear-gradient(180deg, rgba(13, 22, 40, 0.86) 0%, rgba(7, 12, 24, 0.92) 100%);
       border: 1px solid rgba(56, 189, 248, 0.2);
       border-radius: 16px;
       padding: 14px 16px;
@@ -207,7 +220,6 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .preset-name-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(56, 189, 248, 0.14); }
 
-    /* EXP PEDAL BAR */
     .exp-bar {
       display: flex;
       flex-wrap: wrap;
@@ -227,7 +239,6 @@
       cursor: pointer;
     }
 
-    /* CADENA FIJA SEGURA (9 BLOQUES) */
     .chain-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
     .mod-slot-card {
       --mod-color: #22d3ee;
@@ -244,7 +255,7 @@
       user-select: none;
       transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
-    .mod-slot-card.disabled-card { opacity: 0.55; cursor: not-allowed; }
+    .mod-slot-card.disabled-card { opacity: 0.58; cursor: not-allowed; }
     .mod-slot-card.active {
       background: color-mix(in srgb, var(--mod-color) 18%, #070c18);
       border-color: var(--mod-color);
@@ -426,7 +437,6 @@
     .btn-read { background: linear-gradient(135deg, #14b8a6, #0f766e); color: #f0fdfa; }
     .btn-warn { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1917; }
 
-    /* MODALES */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 1200; display: none;
       align-items: center; justify-content: center; padding: 16px;
@@ -434,15 +444,21 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 760px; max-height: 90vh; overflow-y: auto;
       background: linear-gradient(180deg, #101b32 0%, #060a14 100%);
       border: 1.5px solid rgba(34, 211, 238, 0.55); border-radius: 18px;
       padding: 18px 20px; color: #f8fafc; display: flex; flex-direction: column; gap: 14px;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 28px rgba(34, 211, 238, 0.18);
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 10px; }
-    .modal-title { margin: 0; font-family: monospace; font-size: 0.98rem; font-weight: 900; letter-spacing: 0.12em; color: #67e8f9; }
+    .modal-title { margin: 0; font-family: monospace; font-size: 0.96rem; font-weight: 900; letter-spacing: 0.1em; color: #67e8f9; }
     .close-btn { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); color: #fca5a5; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+
+    .eq-selector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .eq-band-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; padding: 10px 12px; background: #04070e; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 10px; }
+    .eq-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .eq-bar-fill { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #22d3ee, #c084fc); min-height: 4px; }
+    .eq-bar-lbl { font-family: monospace; font-size: 0.62rem; color: #94a3b8; }
 
     .ctrl-blocks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     .ctrl-block-btn {
@@ -486,6 +502,7 @@
     @media (max-width: 920px) {
       .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
       .knobs-grid { grid-template-columns: repeat(2, 1fr); }
+      .eq-selector-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 820px) {
       .mini-editor-wrap, .sys-grid-3 { grid-template-columns: 1fr; }
@@ -496,6 +513,40 @@
 </head>
 <body>
   <div class="hud-scanline"></div>
+
+  <!-- MODAL GUITAR EQ & ANALISTA DE FRECUENCIAS (6 CUERDAS) -->
+  <div id="guitarEqModal" class="modal-backdrop" aria-live="polite">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">GUITAR EQ & FREQ ANALYST · 10 MARCAS × 10 MODELOS (0x87)</h2>
+        <button id="btnCloseGuitarEq" type="button" class="close-btn">✕</button>
+      </div>
+      <div class="eq-selector-grid">
+        <div>
+          <div class="metric-label" style="margin-bottom:4px;">MARCA (6 CUERDAS)</div>
+          <select id="eqBrandSelect" style="width:100%;"></select>
+        </div>
+        <div>
+          <div class="metric-label" style="margin-bottom:4px;">MODELO (10 POR MARCA)</div>
+          <select id="eqModelSelect" style="width:100%;"></select>
+        </div>
+        <div>
+          <div class="metric-label" style="margin-bottom:4px;">BLOQUE EQ GE150</div>
+          <select id="eqDspModeSelect" style="width:100%;">
+            <option value="0">01: Mooer G (5-Band)</option>
+            <option value="1">02: Mooer HM (5-Band)</option>
+            <option value="2">03: Mooer G-6 (6-Band)</option>
+            <option value="3">04: Custom EQ (Freq/Gain)</option>
+          </select>
+        </div>
+      </div>
+      <div id="eqFreqSummary" class="code-box"></div>
+      <div id="eqVisualBars" class="eq-band-bars"></div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="btnApplyGuitarEq" type="button" class="btn-save">Aplicar EQ a la pedalera [0x87]</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL CTRL (0x2A) -->
   <div id="ctrlMenuModal" class="modal-backdrop" aria-live="polite">
@@ -606,11 +657,15 @@
         <div class="brand-row">
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="hud-badge">CYBER-RIG HUD</span>
-          <span class="safe-badge">ORDEN 0x8B DESACTIVADO · DB SEGURA</span>
+          <span class="safe-badge">ORDEN 0x8B DESACTIVADO · SEGURO</span>
         </div>
-        <p class="brand-sub">Controlador WebHID para Mooer GE150 Max Li · Bloques, CTRL, EXP, Tuner y Presets</p>
+        <p class="brand-sub">Controlador WebHID para Mooer GE150 Max Li · Guitar EQ 6 Cuerdas · CTRL · EXP · Tuner y Presets</p>
       </div>
       <div class="top-bar-right">
+        <button id="btnOpenGuitarEq" type="button" class="hud-pill-btn eq-btn" title="Ecualizador y Analista de Frecuencias por Guitarra">
+          <span class="dot-lime"></span>
+          <span>GUITAR EQ</span>
+        </button>
         <button id="btnMuteTuner" type="button" class="hud-pill-btn" title="Silenciar salida / Modo Tuner">
           <span>MUTE / TUNER</span>
         </button>
@@ -640,7 +695,7 @@
         <div class="metric-card">
           <div class="metric-label">Preset Activo</div>
           <div id="livePresetName" class="metric-value">--</div>
-          <div class="metric-sub">Sincronía 0x97 / 0xB0</div>
+          <div id="liveGuitarTargetSub" class="metric-sub">EQ Guitarra: Stratocaster</div>
         </div>
         <div class="metric-card">
           <div class="metric-label">Pedal EXP</div>
@@ -717,7 +772,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-ok">MooeRig HUD iniciado · Envío 0x8B eliminado por seguridad · Base de datos protegida.</div>
+        <div class="log-entry log-ok">MooeRig HUD iniciado · 0x8B bloqueado · Guitar EQ de 10 marcas × 10 modelos listo.</div>
       </div>
     </section>
   </main>
@@ -726,6 +781,69 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
+
+    const GUITAR_6STRING_DB = {
+      "Fender Stratocaster": {
+        models: ["American Standard", "Player II", "57 Vintage", "62 Reissue", "SRT / Texas", "Eric Johnson", "Gilmour Black", "Ultra II", "Highway One", "JV Modified"],
+        bandsG: [{ hz: "100Hz", db: 2 }, { hz: "250Hz", db: 1 }, { hz: "630Hz", db: -1 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 3 }],
+        eqG: [2, 1, -1, 4, 3, 52], eqHM: [1, 0, -1, 4, 4, 52], eqG6: [2, 1, 0, -1, 3, 4, 52],
+        note: "Chime cristalino en 1.6k–4.5kHz y graves limpios sin retumbo."
+      },
+      "Fender Telecaster": {
+        models: ["American Ultra", "Player Tele", "52 Blackguard", "60s Custom", "Deluxe HH", "Thinline", "Baja Tele", "Brad Paisley", "Jim Root", "Vintera II"],
+        bandsG: [{ hz: "100Hz", db: 2 }, { hz: "250Hz", db: 2 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 2 }],
+        eqG: [2, 2, 1, 4, 2, 52], eqHM: [2, 1, 1, 4, 3, 52], eqG6: [2, 2, 1, 1, 3, 3, 52],
+        note: "Ataque twang en 1.9k–4kHz con control de estridencia."
+      },
+      "Gibson Les Paul": {
+        models: ["Standard 50s", "Standard 60s", "Studio", "Custom Black Beauty", "Classic", "Traditional", "Supreme", "Slash Signature", "Junior P90", "Modern"],
+        bandsG: [{ hz: "100Hz", db: -1 }, { hz: "250Hz", db: -2 }, { hz: "630Hz", db: 2 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 2 }],
+        eqG: [-1, -2, 2, 4, 2, 51], eqHM: [-2, -2, 2, 3, 1, 51], eqG6: [-1, -2, -1, 2, 3, 2, 51],
+        note: "Limpia 200–450Hz para evitar turbio y potencia mordida en 1.5k–3.2kHz."
+      },
+      "Gibson SG": {
+        models: ["Standard", "61 Reissue", "Special Faded", "Angus Young", "Tony Iommi", "Modern", "Goth", "70s Tribute", "Pelham Blue", "Supreme"],
+        bandsG: [{ hz: "100Hz", db: -1 }, { hz: "250Hz", db: 0 }, { hz: "630Hz", db: 3 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 2 }],
+        eqG: [-1, 0, 3, 4, 2, 52], eqHM: [-1, 0, 3, 4, 2, 52], eqG6: [-1, 0, 0, 3, 4, 2, 52],
+        note: "Medios agresivos (800Hz–2.5kHz) con graves secos y definidos."
+      },
+      "PRS": {
+        models: ["Custom 24", "Custom 22", "McCarty 594", "Silver Sky", "SE Custom 24", "Mark Holcomb", "Dustie Waring", "Mira", "Starla", "Hollowbody II"],
+        bandsG: [{ hz: "100Hz", db: 1 }, { hz: "250Hz", db: 0 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 3 }, { hz: "4kHz", db: 3 }],
+        eqG: [1, 0, 1, 3, 3, 52], eqHM: [1, 0, 1, 3, 3, 52], eqG6: [1, 0, 0, 1, 3, 3, 52],
+        note: "Balance armónico con definición media-alta y agudos sedosos."
+      },
+      "Ibanez": {
+        models: ["RG550", "AZ2204N", "JEM7V", "S520", "RGA42", "PIA3761", "Prestige RG", "Gio GRX", "IC420 Iceman", "Talman TM302"],
+        bandsG: [{ hz: "100Hz", db: 1 }, { hz: "250Hz", db: -2 }, { hz: "630Hz", db: 0 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 4 }],
+        eqG: [1, -2, 0, 4, 4, 52], eqHM: [0, -2, 0, 4, 4, 52], eqG6: [1, -1, -2, 1, 4, 4, 52],
+        note: "Graves ajustados para palm-mute rápido y realce en 2.2k–4kHz."
+      },
+      "ESP / LTD": {
+        models: ["Eclipse EC-1000", "Horizon-II", "M-II Custom", "Snakebyte", "Viper-1000", "MH-1000", "EX-401", "Alexi Laiho", "SC-607B (6c)", "Deluxe H-1007"],
+        bandsG: [{ hz: "100Hz", db: 1 }, { hz: "250Hz", db: -2 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 3 }],
+        eqG: [1, -2, 1, 4, 3, 52], eqHM: [0, -2, 2, 4, 3, 52], eqG6: [1, -1, -2, 2, 4, 3, 52],
+        note: "Ataque moderno de humbucker en 1.8k–3.8kHz con graves controlados."
+      },
+      "Jackson": {
+        models: ["Soloist SL2", "Dinky DK2", "King V KV2", "Rhoads RR24", "Kelly KE2", "Adrian Smith SDX", "Pro Plus Series", "JS32", "Mark Morton", "X Series"],
+        bandsG: [{ hz: "100Hz", db: 0 }, { hz: "250Hz", db: -2 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 4 }],
+        eqG: [0, -2, 1, 4, 4, 52], eqHM: [0, -2, 1, 4, 4, 52], eqG6: [0, -1, -2, 1, 4, 4, 52],
+        note: "Articulación afilada en 2.2k–4.5kHz y graves limpios."
+      },
+      "Gretsch": {
+        models: ["White Falcon", "Duo Jet", "Streamliner G2622", "Electromatic G5420", "Broadkaster", "Setzer Hot Rod", "Penguin", "Jet Club", "G2210 Junior", "G6120"],
+        bandsG: [{ hz: "100Hz", db: 0 }, { hz: "250Hz", db: -2 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 3 }, { hz: "4kHz", db: 4 }],
+        eqG: [0, -2, 1, 3, 4, 52], eqHM: [0, -2, 1, 3, 5, 52], eqG6: [0, -1, -2, 1, 3, 4, 52],
+        note: "Controla resonancia de caja en 250–400Hz y abre brillo 4k–6.6kHz."
+      },
+      "Music Man": {
+        models: ["JP15 / Majesty 6", "Cutlass HSS", "Valentine", "St. Vincent", "Sabre", "Axis / EVH", "Albert Lee", "LIII Luke", "BFR JP6", "Mariposa"],
+        bandsG: [{ hz: "100Hz", db: 1 }, { hz: "250Hz", db: -1 }, { hz: "630Hz", db: 1 }, { hz: "1.6kHz", db: 4 }, { hz: "4kHz", db: 3 }],
+        eqG: [1, -1, 1, 4, 3, 52], eqHM: [1, -1, 1, 4, 3, 52], eqG6: [1, 0, -1, 1, 4, 3, 52],
+        note: "Rango dinámico amplio, graves firmes y medios claros."
+      }
+    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1010,7 +1128,7 @@
     async function sendProtocolCommandRaw(opcode, data, label, stepPauseMs) {
       if (!device || !device.opened) return;
       if (opcode === 0x8B) {
-        logHTML('BLOQUEO DE SEGURIDAD: comando 0x8B cancelado para proteger tus presets.', 'log-err');
+        logHTML('BLOQUEO DE SEGURIDAD: comando 0x8B cancelado para evitar reinicios.', 'log-err');
         return;
       }
       const frame = encodeFrame(opcode, data);
@@ -1078,6 +1196,62 @@
       for (const w of words) bytes.push(w & 0xFF, (w >> 8) & 0xFF);
       return bytes;
     }
+
+    /* GUITAR EQ MODAL & ANALISTA DE FRECUENCIAS */
+    function initGuitarEqModal() {
+      const brandSel = $('eqBrandSelect');
+      const modelSel = $('eqModelSelect');
+      brandSel.innerHTML = Object.keys(GUITAR_6STRING_DB).map(b => `<option value="${b}">${b}</option>`).join('');
+      const populateModels = () => {
+        const models = GUITAR_6STRING_DB[brandSel.value]?.models || [];
+        modelSel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
+      };
+      populateModels();
+      brandSel.onchange = () => { populateModels(); renderGuitarEqPreview(); };
+      modelSel.onchange = renderGuitarEqPreview;
+      $('eqDspModeSelect').onchange = renderGuitarEqPreview;
+      renderGuitarEqPreview();
+    }
+
+    function renderGuitarEqPreview() {
+      const brand = $('eqBrandSelect').value;
+      const model = $('eqModelSelect').value;
+      const modeIdx = parseInt($('eqDspModeSelect').value, 10) || 0;
+      const prof = GUITAR_6STRING_DB[brand];
+      if (!prof) return;
+      $('liveGuitarTargetSub').textContent = `Guitarra: ${brand.split(' ').pop()} · ${model}`;
+      $('eqFreqSummary').innerHTML = `<div><strong>${brand} — ${model}</strong> (${EQ_MODELS_4[modeIdx]})</div><div style="margin-top:3px; color:#94a3b8;">${prof.note}</div>`;
+      $('eqVisualBars').innerHTML = prof.bandsG.map(b => {
+        const pct = Math.max(12, Math.min(100, ((b.db + 18) / 36) * 100));
+        const sign = b.db > 0 ? `+${b.db}` : `${b.db}`;
+        return `<div class="eq-bar-col"><span style="font-family:monospace;font-size:0.64rem;color:#4ade80;">${sign}</span><div class="eq-bar-fill" style="height:${pct}%;"></div><span class="eq-bar-lbl">${b.hz}</span></div>`;
+      }).join('');
+    }
+
+    $('btnOpenGuitarEq').onclick = () => { renderGuitarEqPreview(); $('guitarEqModal').classList.add('open'); };
+    $('btnCloseGuitarEq').onclick = () => $('guitarEqModal').classList.remove('open');
+    $('guitarEqModal').onclick = (e) => { if (e.target === $('guitarEqModal')) $('guitarEqModal').classList.remove('open'); };
+    $('btnApplyGuitarEq').onclick = async () => {
+      const brand = $('eqBrandSelect').value;
+      const model = $('eqModelSelect').value;
+      const modeIdx = parseInt($('eqDspModeSelect').value, 10) || 0;
+      const prof = GUITAR_6STRING_DB[brand];
+      if (!prof) return;
+      const rawEq = modeIdx === 1 ? prof.eqHM : (modeIdx === 2 ? prof.eqG6 : prof.eqG);
+      modStates[5].enabled = true;
+      modStates[5].model = modeIdx;
+      modStates[5].values = rawEq.slice();
+      selectedModIdx = 5;
+      selectedParamIdx = 0;
+      renderChain();
+      renderMiniEditor();
+      renderGuitarEqPreview();
+      $('guitarEqModal').classList.remove('open');
+      if (device?.opened) {
+        await sendProtocolCommand(0x87, buildModulePayload(5), `EQ ${brand} (${model})`, 140);
+      }
+      logHTML(`Guitar EQ aplicado: ${brand} · ${model} (${EQ_MODELS_4[modeIdx]})`, 'log-ok');
+    };
 
     function renderCtrlMenuUI() {
       const payload = ctrlAssignments.map(v => (v ? 0x01 : 0x00));
@@ -1701,6 +1875,7 @@
     $('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify({
         slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent,
+        guitarBrand: $('eqBrandSelect').value, guitarModel: $('eqModelSelect').value,
         ctrl: ctrlAssignments.slice(), modules: modStates
       }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
@@ -1722,10 +1897,34 @@
       e.target.value = '';
     };
 
+    window.addEventListener('message', async (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'APPLY_GUITAR_EQ_FROM_AI' && msg.payload) {
+        const { brand, model, eqMode, eqValues } = msg.payload;
+        if (brand && GUITAR_6STRING_DB[brand]) {
+          $('eqBrandSelect').value = brand;
+          const mSel = $('eqModelSelect');
+          mSel.innerHTML = GUITAR_6STRING_DB[brand].models.map(m => `<option value="${m}">${m}</option>`).join('');
+          if (model && GUITAR_6STRING_DB[brand].models.includes(model)) mSel.value = model;
+        }
+        if (typeof eqMode === 'number') $('eqDspModeSelect').value = String(eqMode);
+        if (Array.isArray(eqValues) && eqValues.length) {
+          modStates[5].enabled = true;
+          modStates[5].model = eqMode || 0;
+          modStates[5].values = eqValues.slice();
+          renderChain();
+          renderMiniEditor();
+          if (device?.opened) await sendProtocolCommand(0x87, buildModulePayload(5), `EQ AI ${brand}`, 130);
+        }
+        renderGuitarEqPreview();
+      }
+    });
+
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['ctrlMenuModal', 'sysMenuModal', 'moStepModal'].forEach(id => $(id)?.classList.remove('open'));
+        ['guitarEqModal', 'ctrlMenuModal', 'sysMenuModal', 'moStepModal'].forEach(id => $(id)?.classList.remove('open'));
         return;
       }
       if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -1733,6 +1932,7 @@
       if (e.key === 'ArrowRight') $('btnNext').click();
     });
 
+    initGuitarEqModal();
     renderChain();
     renderMiniEditor();
     renderCtrlMenuUI();
