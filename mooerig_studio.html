@@ -991,7 +991,7 @@
             </label>
           </div>
         </div>
-        <div id="lblCabRouteRule" class="sys-route-banner">L=ON & R=ON: CAB en su posición normal de cadena.</div>
+        <div id="lblCabRouteRule" class="sys-route-banner">L=ON &amp; R=ON: CAB en su posición normal de cadena.</div>
       </div>
 
       <div class="sys-block">
@@ -2729,10 +2729,8 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
     $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
 
-    // Botón dentro del menú CTRL: alterna (activa/desactiva) en la cadena y pedalera los bloques asignados a CTRL
     $('btnCtrlActionSwap').onclick = async () => {
       const assignedIndices = ctrlAssignments
         .map((on, idx) => (on ? idx : -1))
