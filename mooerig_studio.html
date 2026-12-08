@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>MooeRig Studio V2 — GE150 Max Li</title>
+  <title>MooeRig Studio V2.0 — GE150 Max Li (Cadena Modular)</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body {
@@ -75,7 +75,7 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1080px;
+      max-width: 1120px;
       background: linear-gradient(180deg, rgba(14, 20, 34, 0.94) 0%, rgba(6, 9, 17, 0.97) 100%);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 20px;
@@ -97,14 +97,14 @@
     .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand-title { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.02em; }
     .v2-badge {
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 6px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 900;
       letter-spacing: 0.08em;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(163, 230, 53, 0.2));
+      color: #a3e635;
+      border: 1px solid rgba(163, 230, 53, 0.45);
     }
     .brand-sub { margin: 3px 0 0; font-size: 0.82rem; color: #94a3b8; }
     .status-pill { padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.25); }
@@ -672,29 +672,114 @@
       border-radius: 13px;
       padding: 14px;
     }
-    .section-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px; letter-spacing: 0.05em; }
+    .section-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.05em; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .preset-name-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+
+    /* CADENA MODULAR DRAG & DROP V2.0 */
     .chain-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 7px; }
 
-    .mod-btn {
+    .mod-slot-card {
       --mod-color: #22c55e;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      padding: 11px 4px; border-radius: 9px;
-      background: #0b111e; border: 1px solid #2c3a52;
-      color: #64748b; font-size: 0.78rem; font-weight: 800; cursor: pointer;
-      transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 4px 8px;
+      border-radius: 10px;
+      background: #0b111e;
+      border: 1.5px solid #2c3a52;
+      color: #64748b;
+      cursor: grab;
+      user-select: none;
+      transition: transform .14s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease, opacity .14s ease;
     }
-    .mod-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .mod-btn.active {
-      background: color-mix(in srgb, var(--mod-color) 22%, #0b111e);
+    .mod-slot-card:active { cursor: grabbing; }
+    .mod-slot-card.disabled-card { opacity: 0.55; cursor: not-allowed; }
+    .mod-slot-card.active {
+      background: color-mix(in srgb, var(--mod-color) 20%, #0b111e);
       border-color: var(--mod-color);
       color: #f8fafc;
-      box-shadow: 0 0 12px color-mix(in srgb, var(--mod-color) 35%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--mod-color) 32%, transparent);
     }
-    .mod-btn.active small { color: var(--mod-color); font-weight: 800; }
-    .mod-btn small { font-size: 0.68rem; color: #64748b; }
-    .mod-btn.selected { outline: 2px solid #22c55e; outline-offset: 1px; transform: translateY(-2px); }
+    .mod-slot-card.active .mod-state-lbl { color: var(--mod-color); font-weight: 800; }
+    .mod-slot-card.selected { outline: 2px solid #22c55e; outline-offset: 1px; transform: translateY(-2px); }
+    .mod-slot-card.dragging { opacity: 0.35; transform: scale(0.95); }
+    .mod-slot-card.drag-over {
+      border-color: #a3e635;
+      box-shadow: 0 0 18px rgba(163, 230, 53, 0.75);
+      transform: scale(1.04);
+    }
+
+    .mod-top-strip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 3px;
+      font-family: monospace;
+      font-size: 0.65rem;
+      color: #94a3b8;
+    }
+    .mod-pos-badge {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-weight: 900;
+      color: #cbd5e1;
+    }
+    .mod-grip { letter-spacing: -1px; color: #64748b; font-weight: 900; }
+    .mod-code-title { font-size: 0.84rem; font-weight: 900; letter-spacing: 0.04em; margin-top: 1px; }
+    .mod-state-lbl { font-size: 0.65rem; color: #64748b; font-weight: 700; }
+    .mod-move-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 3px;
+      margin-top: 2px;
+      padding: 0 2px;
+    }
+    .mod-nudge-btn {
+      flex: 1;
+      padding: 2px 0;
+      border-radius: 5px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-size: 0.65rem;
+      font-weight: 900;
+      line-height: 1.1;
+      cursor: pointer;
+    }
+    .mod-nudge-btn:hover:not(:disabled) {
+      border-color: var(--mod-color);
+      color: #ffffff;
+    }
+
+    .chain-route-bar {
+      margin-top: 10px;
+      background: rgba(5, 8, 17, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: monospace;
+      font-size: 0.75rem;
+    }
+    .chain-flow-line { color: #7dd3fc; font-weight: 800; }
+    .chain-acoustic-hint { color: #fde047; }
 
     .mod-fx  { --mod-color: #fb923c; }
     .mod-ds  { --mod-color: #f87171; }
@@ -859,6 +944,7 @@
     .btn-save { background: #22c55e; color: #052e16; }
     .btn-read { background: #14b8a6; color: #042f2e; }
     .btn-warn { background: #f59e0b; color: #1c1917; }
+    .btn-mini-reset { padding: 5px 10px; font-size: 0.72rem; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0; }
     .console-box { background: #060911; border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 11px; padding: 12px 14px; height: 165px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; line-height: 1.5; }
     .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(148,163,184,.08); }
     .log-in { color: #cbd5e1; } .log-tx { color: #f59e0b; } .log-sys { color: #94a3b8; } .log-err { color: #f87171; } .log-ok { color: #4ade80; }
@@ -1040,7 +1126,7 @@
       </div>
 
       <div class="mo-reboot-reason">
-        <strong>Modo auto-guardado activado:</strong> cada preset envía sus 9 bloques y ejecuta automáticamente el comando <strong>Guardar (0x97)</strong> con su nombre en el banco elegido (A, B, C y D), sin tener que pulsar SAVE manualmente en la pedalera.
+        <strong>Modo auto-guardado activado:</strong> cada preset envía sus 9 bloques, su orden de cadena (<code>0x8B</code>) y ejecuta automáticamente el comando <strong>Guardar (0x97)</strong> en el banco elegido (A, B, C y D).
       </div>
 
       <div>
@@ -1096,9 +1182,9 @@
       <div>
         <div class="brand-row">
           <h1 class="brand-title">MooeRig Studio</h1>
-          <span class="v2-badge">GE150 MAX LI · V2</span>
+          <span class="v2-badge">ACTUALIZACIÓN V2.0 · CADENA MODULAR</span>
         </div>
-        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">Arrastra y reordena cualquier bloque (DS, AMP, MOD, DLY...) · Ruteo 0x8B · CTRL 0x2A · Auto-guardado 0x97</p>
       </div>
       <div class="top-bar-right">
         <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL y enviar mapa 0x2A">
@@ -1147,8 +1233,18 @@
       </div>
 
       <div class="section-box">
-        <div class="section-label">Cadena de efectos (1 clic: ver y editar · 2 clics: encender/apagar)</div>
+        <div class="section-header-flex">
+          <div class="section-label" style="margin:0;">Cadena de efectos modular (Arrastra o usa ◀ ▶ para reordenar · 1 clic: editar · 2 clics: ON/OFF)</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btnSendChainOrder" type="button" class="btn-mini-reset" disabled title="Reenviar trama de orden 0x8B a la pedalera">Enviar orden (0x8B)</button>
+            <button id="btnResetChainOrder" type="button" class="btn-mini-reset" title="Restaurar orden estándar de fábrica">↺ Orden fábrica</button>
+          </div>
+        </div>
         <div id="chainGrid" class="chain-grid"></div>
+        <div class="chain-route-bar">
+          <div id="chainFlowDisplay" class="chain-flow-line">RUTA DSP: GUITAR IN → [FX] → DS → [AMP] → [CAB] → [NS] → EQ → [MOD] → [DLY] → [REV] → OUT</div>
+          <div id="chainAcousticHint" class="chain-acoustic-hint">Topología estándar de fábrica: dinámicos y overdrive antes del ampli, modulación y tiempo después del gabinete.</div>
+        </div>
 
         <div id="miniEditorWrap" class="mini-editor-wrap" style="margin-top:12px;">
           <div id="effectPopover" class="effect-popover"></div>
@@ -1174,7 +1270,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2.0 listo · Cadena Modular Drag &amp; Drop activa · Ruteo 0x8B · CTRL 0x2A · Auto-guardado vía Guardar (0x97).</div>
       </div>
     </section>
   </main>
@@ -1183,10 +1279,7 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
-
-    const CAPTURED_FRAMES = {
-      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
-    };
+    const DEFAULT_CHAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1449,6 +1542,10 @@
     let txChain = Promise.resolve();
     let rxWaiters = [];
 
+    // Orden modular de la cadena: array de índices reales de MODULES (0..8)
+    let chainOrder = [...DEFAULT_CHAIN_ORDER];
+    let draggedSlotPos = null;
+
     let ctrlAssignments = [false, false, false, false, false, false, false, false, false];
 
     const sysState = {
@@ -1513,12 +1610,80 @@
       return [0xAA, 0x55, ...body, (crc >> 8) & 0xFF, crc & 0xFF];
     }
 
+    function isChainOrderDefault() {
+      return chainOrder.every((val, idx) => val === idx);
+    }
+
+    function normalizeChainOrder(candidate) {
+      if (!Array.isArray(candidate) || candidate.length !== 9) return [...DEFAULT_CHAIN_ORDER];
+      const seen = new Set();
+      const valid = candidate.every(n => Number.isInteger(n) && n >= 0 && n <= 8 && !seen.has(n) && seen.add(n));
+      return valid ? candidate.slice() : [...DEFAULT_CHAIN_ORDER];
+    }
+
+    function getAcousticRoutingAnalysis() {
+      const posOf = (code) => chainOrder.findIndex(idx => MODULES[idx].code === code);
+      const pDs = posOf('DS');
+      const pAmp = posOf('AMP');
+      const pCab = posOf('CAB');
+      const pMod = posOf('MOD');
+      const pDly = posOf('DLY');
+      const pRev = posOf('REV');
+
+      const notes = [];
+      if (pDs > pAmp) notes.push('DS después de AMP: saturación extrema post-previo (textura fuzz/industrial).');
+      if (pMod < pDs || pMod < pAmp) notes.push('MOD antes de DS/AMP: barrido de fase/chorus cálido estilo vintage.');
+      if (pDly < pAmp || pRev < pAmp) notes.push('DLY/REV antes de AMP: repeticiones saturadas dentro del ampli (shoegaze/post-rock).');
+      if (pAmp > pCab) notes.push('Aviso: AMP está después de CAB (sin filtro de altavoz al final, más brillo/fizz).');
+
+      return notes.length
+        ? notes.join(' · ')
+        : 'Topología estándar de fábrica: dinámicos y overdrive antes del ampli, modulación y tiempo después del gabinete.';
+    }
+
+    function updateRouteTelemetry() {
+      const flowStr = chainOrder
+        .map(idx => {
+          const m = MODULES[idx];
+          return modStates[idx].enabled ? `[${m.code}]` : m.code;
+        })
+        .join(' → ');
+      if ($('chainFlowDisplay')) $('chainFlowDisplay').textContent = `RUTA DSP: GUITAR IN → ${flowStr} → OUT`;
+      if ($('chainAcousticHint')) $('chainAcousticHint').textContent = getAcousticRoutingAnalysis();
+    }
+
+    async function sendChainOrderToPedal(reason = 'Orden de cadena 0x8B') {
+      const payload = chainOrder.map(idx => idx & 0xFF);
+      const names = chainOrder.map(idx => MODULES[idx].code).join('>');
+      if (!device?.opened) {
+        logHTML(`RUTA LOCAL [${reason}] &rarr; ${names} [${payload.map(toHex).join(' ')}]`, 'log-ok');
+        return;
+      }
+      await sendProtocolCommand(0x8B, payload, `${reason}: ${names}`, 150);
+    }
+
+    async function moveChainSlot(fromPos, toPos) {
+      if (fromPos === toPos || fromPos < 0 || toPos < 0 || fromPos >= 9 || toPos >= 9) return;
+      const movedModIdx = chainOrder[fromPos];
+      const next = chainOrder.slice();
+      const [removed] = next.splice(fromPos, 1);
+      next.splice(toPos, 0, removed);
+      chainOrder = next;
+      selectedModIdx = movedModIdx;
+      renderChain();
+      renderMiniEditor();
+      renderCtrlMenuUI();
+      await sendChainOrderToPedal(`Mover ${MODULES[movedModIdx].code} (${fromPos + 1}→${toPos + 1})`);
+    }
+
     function getCtrlPayloadBytes() {
       return ctrlAssignments.map(v => (v ? 0x01 : 0x00));
     }
 
     function getAssignedBlocksSummary() {
-      const active = MODULES.filter((_, i) => ctrlAssignments[i]).map(m => m.code);
+      const active = chainOrder
+        .filter(idx => ctrlAssignments[idx])
+        .map(idx => MODULES[idx].code);
       return active.length ? active.join(' + ') : 'Ninguno';
     }
 
@@ -1550,20 +1715,21 @@
       const grid = $('ctrlBlocksGrid');
       if (!grid) return;
       grid.innerHTML = '';
-      MODULES.forEach((mod, i) => {
-        const isOn = Boolean(ctrlAssignments[i]);
+      chainOrder.forEach((modIdx, pos) => {
+        const mod = MODULES[modIdx];
+        const isOn = Boolean(ctrlAssignments[modIdx]);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `ctrl-block-btn ${isOn ? 'assigned' : ''}`;
         btn.style.setProperty('--ctrl-c', mod.color);
-        btn.innerHTML = `<span>${mod.code}</span><small>${isOn ? 'CTRL: ON [01]' : 'OFF [00]'}</small>`;
+        btn.innerHTML = `<span>#${pos + 1} · ${mod.code}</span><small>${isOn ? 'CTRL: ON [01]' : 'OFF [00]'}</small>`;
         btn.onclick = async () => {
-          ctrlAssignments[i] = !ctrlAssignments[i];
+          ctrlAssignments[modIdx] = !ctrlAssignments[modIdx];
           renderCtrlMenuUI();
           if (device?.opened) {
-            await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
+            await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[modIdx] ? 'ON' : 'OFF'}`);
           } else {
-            logHTML(`CTRL [${mod.code}] &rarr; ${ctrlAssignments[i] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
+            logHTML(`CTRL [${mod.code}] &rarr; ${ctrlAssignments[modIdx] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
           }
         };
         grid.appendChild(btn);
@@ -1583,25 +1749,6 @@
       ctrlAssignments = next;
       renderCtrlMenuUI();
       logHTML(`SYNC CTRL [${source}] &rarr; Asignado a: ${getAssignedBlocksSummary()} [${getCtrlPayloadBytes().map(toHex).join(' ')}]`, 'log-ok');
-    }
-
-    function pad64Bytes(rawList) {
-      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
-      while (slice.length < 64) slice.push(0x00);
-      return slice;
-    }
-
-    async function sendRaw64Frame(rawBytes, label) {
-      if (!device || !device.opened) return;
-      const packet64 = pad64Bytes(rawBytes);
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
-      const report = new Uint8Array(64);
-      report[0] = 63;
-      report.set(packet64.slice(0, 63), 1);
-      await device.sendReport(reportId, report);
-      logHTML(`TX PULSO PC [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
-      await sleep(160);
     }
 
     async function executeCtrlBarFunction() {
@@ -1717,7 +1864,7 @@
     }
 
     function getCabRouteDescription(leftOn, rightOn) {
-      if (leftOn && rightOn) return 'L=ON & R=ON: CAB en su posición normal dentro de la cadena del preset.';
+      if (leftOn && rightOn) return 'L=ON & R=ON: CAB en su posición asignada dentro de la cadena del preset.';
       if (!leftOn && !rightOn) return 'L=THRU & R=THRU: Bypass total del bloque CAB en ambos canales.';
       const onSide = leftOn ? 'L (Izquierdo)' : 'R (Derecho)';
       const thruSide = leftOn ? 'R (Derecho)' : 'L (Izquierdo)';
@@ -2024,6 +2171,7 @@
     function renderMiniEditor() {
       const mod = MODULES[selectedModIdx];
       const st = modStates[selectedModIdx];
+      const chainPos = chainOrder.indexOf(selectedModIdx) + 1;
       const modelName = getActiveModelName(selectedModIdx);
       const specs = ensureModuleValues(selectedModIdx);
       if (selectedParamIdx >= specs.length) selectedParamIdx = 0;
@@ -2034,7 +2182,7 @@
       const activeSpec = specs[selectedParamIdx];
       const activeVal = st.values[selectedParamIdx];
       const activePct = normalizeToPct(activeSpec, activeVal);
-      $('miniParamName').textContent = `${mod.code} · ${activeSpec.label}`;
+      $('miniParamName').textContent = `#${chainPos} ${mod.code} · ${activeSpec.label}`;
       $('miniParamVal').textContent = formatKnobValue(activeSpec, activeVal);
       $('miniParamVal').style.color = getRainbowColorForPct(activePct);
 
@@ -2101,17 +2249,96 @@
     function renderChain() {
       const grid = $('chainGrid');
       grid.innerHTML = '';
-      MODULES.forEach((mod, i) => {
-        const st = modStates[i];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.disabled = !device?.opened;
-        btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''}`;
-        btn.innerHTML = `<span>${mod.code}</span><small>${st.enabled ? 'ACTIVO' : 'APAGADO'}</small>`;
-        btn.onclick = () => { selectedModIdx = i; selectedParamIdx = 0; popoverOpen = false; renderChain(); renderMiniEditor(); };
-        btn.ondblclick = () => { selectedModIdx = i; popoverOpen = false; renderChain(); renderMiniEditor(); toggleSelectedModule(); };
-        grid.appendChild(btn);
+      const connected = Boolean(device?.opened);
+
+      chainOrder.forEach((modIdx, pos) => {
+        const mod = MODULES[modIdx];
+        const st = modStates[modIdx];
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.dataset.pos = String(pos);
+        card.className = `mod-slot-card ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === modIdx ? 'selected' : ''} ${!connected ? 'disabled-card' : ''}`;
+        card.title = `${mod.code} (Posición ${pos + 1}/9) · Arrastra para reordenar · Doble clic: ON/OFF`;
+
+        card.innerHTML = `
+          <div class="mod-top-strip">
+            <span class="mod-pos-badge">${pos + 1}</span>
+            <span class="mod-grip">⋮⋮</span>
+          </div>
+          <div class="mod-code-title">${mod.code}</div>
+          <div class="mod-state-lbl">${st.enabled ? 'ACTIVO' : 'APAGADO'}</div>
+          <div class="mod-move-bar">
+            <button type="button" class="mod-nudge-btn move-left" ${pos === 0 ? 'disabled' : ''} title="Mover antes en la cadena">◀</button>
+            <button type="button" class="mod-nudge-btn move-right" ${pos === 8 ? 'disabled' : ''} title="Mover después en la cadena">▶</button>
+          </div>
+        `;
+
+        card.onclick = (e) => {
+          if (e.target.closest('.mod-nudge-btn')) return;
+          selectedModIdx = modIdx;
+          selectedParamIdx = 0;
+          popoverOpen = false;
+          renderChain();
+          renderMiniEditor();
+        };
+
+        card.ondblclick = (e) => {
+          if (e.target.closest('.mod-nudge-btn')) return;
+          selectedModIdx = modIdx;
+          popoverOpen = false;
+          renderChain();
+          renderMiniEditor();
+          if (connected) toggleSelectedModule();
+        };
+
+        card.querySelector('.move-left').onclick = (e) => {
+          e.stopPropagation();
+          moveChainSlot(pos, pos - 1);
+        };
+        card.querySelector('.move-right').onclick = (e) => {
+          e.stopPropagation();
+          moveChainSlot(pos, pos + 1);
+        };
+
+        card.addEventListener('dragstart', (e) => {
+          draggedSlotPos = pos;
+          card.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(pos));
+          }
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedSlotPos !== null && draggedSlotPos !== pos) {
+            card.classList.add('drag-over');
+          }
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const from = draggedSlotPos !== null ? draggedSlotPos : parseInt(e.dataTransfer?.getData('text/plain') || '-1', 10);
+          draggedSlotPos = null;
+          if (!Number.isNaN(from) && from >= 0 && from !== pos) {
+            await moveChainSlot(from, pos);
+          }
+        });
+
+        card.addEventListener('dragend', () => {
+          draggedSlotPos = null;
+          document.querySelectorAll('.mod-slot-card').forEach(el => el.classList.remove('dragging', 'drag-over'));
+        });
+
+        grid.appendChild(card);
       });
+
+      updateRouteTelemetry();
     }
 
     function setDisplayedPreset(slot1Based) {
@@ -2171,7 +2398,9 @@
     function setConnectedUI(connected) {
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
-       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset'].forEach(id => $(id).disabled = !connected);
+       'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset', 'btnSendChainOrder'].forEach(id => {
+        if ($(id)) $(id).disabled = !connected;
+      });
       $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
@@ -2264,6 +2493,8 @@
         ctrlAssignments = presetObj.ctrl.map(v => Boolean(v));
         renderCtrlMenuUI();
       }
+      chainOrder = normalizeChainOrder(presetObj.chainOrder);
+
       const rawMods = Array.isArray(presetObj.modules) ? presetObj.modules : [];
       const hasAnyActive = rawMods.some(m => m && Boolean(m.enabled));
       modStates = MODULES.map((mod, idx) => {
@@ -2318,7 +2549,7 @@
       if (!device?.opened) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
       try {
-        setMoBar(22, `Seleccionando ${formatBankName(slot)} (#${slot})...`);
+        setMoBar(20, `Seleccionando ${formatBankName(slot)} (#${slot})...`);
         await sendProtocolCommand(0x96, [slot & 0xFF], `Seleccionar ${formatBankName(slot)} (#${slot})`, 420);
 
         for (let i = 0; i < MODULES.length; i++) {
@@ -2332,17 +2563,22 @@
             if (!confirmed) logHTML(`Sin confirmación del bloque ${mod.code} (esperaba RX 34 ${toHex(expectedAck)}). Intento ${attempt}/3.`, 'log-err');
           }
           if (!confirmed) throw new Error(`La pedalera no confirmó el bloque ${mod.code} tras 3 intentos.`);
-          setMoBar(25 + Math.round(((i + 1) / MODULES.length) * 45), `Bloque ${mod.code} confirmado (${i + 1}/9)`);
+          setMoBar(24 + Math.round(((i + 1) / MODULES.length) * 44), `Bloque ${mod.code} confirmado (${i + 1}/9)`);
           await sleep(80);
         }
 
+        if (!isChainOrderDefault()) {
+          setMoBar(74, `Enviando orden modular (0x8B): ${chainOrder.map(i => MODULES[i].code).join('>')}...`);
+          await sendChainOrderToPedal('Orden modular preset');
+        }
+
         if (autoSaveRename) {
-          setMoBar(82, `Auto-guardando "${name}" en ${formatBankName(slot)} (#${slot}) vía Guardar...`);
+          setMoBar(84, `Auto-guardando "${name}" en ${formatBankName(slot)} (#${slot}) vía Guardar...`);
           await triggerAutoSaveByRename(slot, name);
           await sendProtocolCommand(0xB0, [0x01], `Confirmar estado #${slot}`, 200);
           setMoBar(100, `Guardado automático completado: "${name}" en ${formatBankName(slot)}`);
         } else {
-          setMoBar(85, `Bloques cargados en #${slot}`);
+          setMoBar(88, `Bloques cargados en #${slot}`);
         }
       } finally {
         ignoreRxUntil = Date.now() + 1200;
@@ -2589,10 +2825,15 @@
 
       if (opcode === 0x2A && data.length >= 9) {
         applyCtrlPayloadFromPedal(data, 'RX [2A]');
+      } else if (opcode === 0x0B && data.length >= 9) {
+        const nextOrder = normalizeChainOrder(data.slice(0, 9));
+        chainOrder = nextOrder;
+        logHTML(`SYNC ORDEN CADENA [RX 0B] &rarr; ${chainOrder.map(i => MODULES[i].code).join(' → ')}`, 'log-ok');
       } else if (opcode === 0x34 && data.length >= 1) {
         const modeByte = data[0];
         if (modeByte === 0x1F) logHTML('SYNC MODO CTRL [RX 34 1F] &rarr; Entrada a CTRL (LED blanco)', 'log-ok');
         else if (modeByte === 0x05) logHTML('SYNC MODO CTRL [RX 34 05] &rarr; Salida de CTRL / Play', 'log-ok');
+        else if (modeByte === 0x0F) logHTML('SYNC ORDEN [RX 34 0F] &rarr; Ruta modular confirmada por DSP', 'log-ok');
       } else if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
@@ -2729,6 +2970,15 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
+    $('btnSendChainOrder').onclick = () => sendChainOrderToPedal('Envío manual ruta 0x8B');
+    $('btnResetChainOrder').onclick = async () => {
+      chainOrder = [...DEFAULT_CHAIN_ORDER];
+      renderChain();
+      renderMiniEditor();
+      renderCtrlMenuUI();
+      await sendChainOrderToPedal('Restaurar orden fábrica');
+    };
+
     $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
 
     $('btnCtrlActionSwap').onclick = async () => {
@@ -2806,6 +3056,7 @@
         time: new Date().toLocaleTimeString(),
         slot: currentSlot,
         name: $('livePresetName').textContent,
+        chainOrder: chainOrder.slice(),
         ctrl: ctrlAssignments.slice(),
         modStates: JSON.parse(JSON.stringify(modStates)),
         sys: JSON.parse(JSON.stringify(sysState))
@@ -2818,6 +3069,7 @@
       const snap = sysState.backupSnapshot;
       if (!snap || !device?.opened) return;
       modStates = JSON.parse(JSON.stringify(snap.modStates));
+      chainOrder = normalizeChainOrder(snap.chainOrder);
       if (Array.isArray(snap.ctrl) && snap.ctrl.length === 9) ctrlAssignments = snap.ctrl.slice();
       Object.assign(sysState, JSON.parse(JSON.stringify(snap.sys)), { backupSnapshot: snap });
       setDisplayedPreset(snap.slot);
@@ -2830,7 +3082,6 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
     $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
@@ -2864,7 +3115,14 @@
     };
 
     $('btnExportJson').onclick = () => {
-      const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, ctrl: ctrlAssignments.slice(), modules: modStates }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({
+        slot: currentSlot,
+        bank: formatBankName(currentSlot),
+        name: $('livePresetName').textContent,
+        chainOrder: chainOrder.slice(),
+        ctrl: ctrlAssignments.slice(),
+        modules: modStates
+      }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
     };
     $('btnImportJson').onclick = () => $('jsonFileInput').click();
