@@ -288,19 +288,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .ctrl-note { font-size: 0.74rem; line-height: 1.4; color: #cbd5e1; background: rgba(148,163,184,0.10);
-      border: 1px solid rgba(148,163,184,0.28); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
-    .ctrl-note.warn { color: #fcd34d; background: rgba(245,158,11,0.10); border-color: rgba(245,158,11,0.35); }
-    .ctrl-note.ok { color: #86efac; background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.35); }
-    .cap-panel { margin-top: 12px; border-top: 1px solid rgba(148,163,184,0.25); padding-top: 8px; }
-    .cap-panel summary { cursor: pointer; font-weight: 800; font-size: 0.82rem; color: #7dd3fc; }
-    .cap-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .cap-row input[type=text] { flex: 1 1 220px; min-width: 0; padding: 7px 9px; border-radius: 7px; border: 1px solid #334155; background: #0b1220; color: #e2e8f0; font-size: 0.8rem; }
-    .cap-row button { background: #1e293b; color: #e2e8f0; padding: 7px 10px; border-radius: 7px; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: 1px solid #334155; }
-    .cap-row label { font-size: 0.74rem; color: #fcd34d; }
-    .cap-out { margin-top: 8px; max-height: 190px; overflow: auto; background: #050a14; color: #a7f3d0; font-size: 0.7rem;
-      padding: 8px; border-radius: 8px; white-space: pre-wrap; word-break: break-all; }
-    .ctrl-pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .ctrl-pill-btn {
       padding: 7px 12px;
       border-radius: 8px;
@@ -905,48 +892,20 @@
 
         <div class="ctrl-summary-box">
           <div><strong>Asignados:</strong> <span id="ctrlAssignedText">Ninguno</span></div>
-          <div><strong id="ctrlPayloadLabel">Payload [0x2A]:</strong> <span id="ctrlPayloadHex">00 00 00 00 00 00 00 00 00</span></div>
+          <div><strong>Payload [0x2A]:</strong> <span id="ctrlPayloadHex">00 00 00 00 00 00 00 00 00</span></div>
           <div><strong>Trama completa:</strong> <span id="ctrlFullFrameHex">AA 55 0A 00 2A 00 00 00 00 00 00 00 00 00 -- --</span></div>
-          <div><strong>Mapa real en la pedalera (RX 2A):</strong> <span id="ctrlHwLine">— (pulsa «Leer mapa real»)</span></div>
         </div>
-        <div id="ctrlStatusNote" class="ctrl-note">Estado del menú CTRL de la pedalera: —</div>
       </div>
 
       <div class="ctrl-footer-actions">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlClearAll" type="button" class="ctrl-pill-btn">Limpiar todo</button>
           <button id="btnCtrlActionSwap" type="button" class="ctrl-pill-btn">Activar / Desactivar</button>
-          <button id="btnCtrlReadHw" type="button" class="ctrl-pill-btn">Leer mapa real</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btnCtrlSendNow" type="button" class="btn-save" disabled>Enviar mapa CTRL (0x2A)</button>
         </div>
       </div>
-
-      <details class="cap-panel">
-        <summary>🔬 Prueba del comando de escritura (experimental)</summary>
-        <div class="ctrl-note warn">Prueba, una por una, 3 formas de escribir el mapa (<b>0x2A</b>, <b>0xAA</b>, <b>0xA9 [slot+9]</b>) y comprueba si la pedalera cambia su mapa real. Solo toca el búfer de edición: <b>no guarda nada</b>. Para descartar cualquier cambio, cambia de preset en la pedalera.</div>
-        <div class="cap-row">
-          <label><input id="ctrlProbeAck" type="checkbox"> Entiendo que son comandos de prueba</label>
-          <button id="btnCtrlProbe" type="button">Probar comando de escritura</button>
-        </div>
-        <pre id="ctrlProbeOut" class="cap-out">Sin pruebas todavía.</pre>
-      </details>
-
-      <details class="cap-panel">
-        <summary>📋 Captura de protocolo</summary>
-        <div class="cap-row">
-          <input id="capMarkText" type="text" placeholder="Ej: PEDALERA: asigné DS a CTRL">
-          <button id="btnCapMark" type="button">Marcar acción</button>
-        </div>
-        <div class="cap-row">
-          <button id="btnCapSnapA" type="button">Instantánea A</button>
-          <button id="btnCapSnapB" type="button">Instantánea B</button>
-          <button id="btnCapDiff" type="button">Comparar A ↔ B</button>
-          <button id="btnCapDownload" type="button">Descargar log (.txt)</button>
-        </div>
-        <pre id="capDiffOut" class="cap-out">Toma A, cambia algo EN LA PEDALERA, toma B y compara.</pre>
-      </details>
     </div>
   </div>
 
@@ -1139,7 +1098,7 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · EXP (0x98/0xB3) · Pulso PC (B4 1F) · Auto-guardado (0x97)</p>
+        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
       </div>
       <div class="top-bar-right">
         <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL y enviar mapa 0x2A">
@@ -1180,8 +1139,8 @@
           <button id="btnClear" class="btn-clear">Limpiar registro</button>
         </div>
         <div class="preset-name-bar">
-          <span style="font-size:0.78rem; color:#94a3b8; font-weight:700;">Nombre del preset (máx. 14):</span>
-          <input id="presetNameInput" type="text" maxlength="14" placeholder="Nombre del preset" style="width:210px;" disabled>
+          <span style="font-size:0.78rem; color:#94a3b8; font-weight:700;">Nombre del preset:</span>
+          <input id="presetNameInput" type="text" maxlength="15" placeholder="Nombre del preset" style="width:210px;" disabled>
           <button id="btnRenamePreset" class="btn-nav" disabled>Guardar</button>
           <button id="btnSavePreset" class="btn-save" disabled>Enviar a la pedalera</button>
         </div>
@@ -1215,7 +1174,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V19 · CTRL: mapa real RX 2A · EXP (66..71) · modo CTRL RX 34 1F/05 · prueba de escritura · captura.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía Guardar (0x97) activo.</div>
       </div>
     </section>
   </main>
@@ -1223,9 +1182,11 @@
   <script>
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
-    const NAME_LEN = 14;
-    const EXP_KEYS = ['MOD_CTRL', 'PARA_CTRL', 'FUN_SW', 'VOL_SW', 'VOL_MIN', 'VOL_MAX'];
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
+
+    const CAPTURED_FRAMES = {
+      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
+    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1489,19 +1450,6 @@
     let rxWaiters = [];
 
     let ctrlAssignments = [false, false, false, false, false, false, false, false, false];
-    let expSettings = { MOD_CTRL: 0, PARA_CTRL: 0, FUN_SW: 0, VOL_SW: 0, VOL_MIN: 0, VOL_MAX: 100 };
-
-    const CTRL_WOP_KEY = 'mooerig_ctrl_wop';
-    let ctrlWriteCfg = { opcode: 0x2A, withSlot: false, confirmed: false };
-    try {
-      const raw = JSON.parse(localStorage.getItem(CTRL_WOP_KEY) || 'null');
-      if (raw && [0x2A, 0xAA, 0xA9].includes(raw.opcode)) ctrlWriteCfg = { opcode: raw.opcode, withSlot: Boolean(raw.withSlot), confirmed: true };
-    } catch (e) {}
-    let pedalCtrlMode = false;
-    let ctrlBusy = false;
-    let ctrlHwMask = null;
-    let capCollector = null;
-    const capLog = [];
 
     const sysState = {
       inputDb: 0.0,
@@ -1537,15 +1485,6 @@
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    function sanitizePresetName(raw) {
-      let out = '';
-      for (const ch of String(raw || '').slice(0, NAME_LEN)) {
-        const code = ch.charCodeAt(0);
-        out += (code >= 0x20 && code <= 0x7E) ? ch : '?';
-      }
-      return out.trim() || 'MOOERIG';
-    }
-
     const CRC_TABLE = (() => {
       const tbl = new Uint16Array(256);
       for (let i = 0; i < 256; i++) {
@@ -1578,59 +1517,35 @@
       return ctrlAssignments.map(v => (v ? 0x01 : 0x00));
     }
 
-    function getAssignedBlocksSummary(mask = ctrlAssignments) {
-      const active = MODULES.filter((_, i) => mask[i]).map(m => m.code);
+    function getAssignedBlocksSummary() {
+      const active = MODULES.filter((_, i) => ctrlAssignments[i]).map(m => m.code);
       return active.length ? active.join(' + ') : 'Ninguno';
-    }
-
-    const hexOp = (op) => '0x' + toHex(op);
-    function ctrlWriteData(cfg = ctrlWriteCfg, mask = ctrlAssignments) {
-      const flags = mask.map(v => (v ? 1 : 0));
-      return cfg.withSlot ? [(currentSlot - 1) & 0xFF, ...flags] : flags;
     }
 
     function renderCtrlMenuUI() {
       const connected = Boolean(device?.opened);
-      const payload = ctrlWriteData();
-      const fullFrame = encodeFrame(ctrlWriteCfg.opcode, payload);
+      const payload = getCtrlPayloadBytes();
+      const fullFrame = encodeFrame(0x2A, payload);
       const assignedList = getAssignedBlocksSummary();
 
       const topBtn = $('btnOpenCtrlMenu');
       if (topBtn) {
-        topBtn.classList.toggle('has-assign', ctrlAssignments.some(Boolean));
-        topBtn.title = assignedList === 'Ninguno' ? 'CTRL: abrir menú' : `CTRL: ${assignedList}`;
+        topBtn.classList.toggle('has-assign', payload.some(b => b === 1));
+        topBtn.title = assignedList === 'Ninguno'
+          ? 'CTRL: enviar mapa 0x2A (o abrir menú)'
+          : `CTRL: ${assignedList}`;
       }
 
       if ($('ctrlConnHint')) {
         $('ctrlConnHint').textContent = connected
-          ? `Conectado (${device?.productName || 'GE150 Max Li'}) · Escritura ${hexOp(ctrlWriteCfg.opcode)} ${ctrlWriteCfg.confirmed ? '(confirmada)' : '(SIN confirmar)'}`
+          ? `Conectado (${device?.productName || 'GE150 Max Li'}) · Envío directo 0x2A`
           : 'Sin conexión HID · Vista y edición local lista';
       }
-      if ($('btnCtrlSendNow')) {
-        $('btnCtrlSendNow').disabled = !connected || ctrlBusy || pedalCtrlMode;
-        $('btnCtrlSendNow').textContent = `Enviar mapa CTRL (${hexOp(ctrlWriteCfg.opcode)})`;
-      }
-      if ($('btnCtrlReadHw')) $('btnCtrlReadHw').disabled = !connected || ctrlBusy;
-      if ($('btnCtrlActionSwap')) $('btnCtrlActionSwap').disabled = ctrlBusy || pedalCtrlMode;
-      if ($('btnCtrlProbe')) $('btnCtrlProbe').disabled = !connected || ctrlBusy;
+      if ($('btnCtrlSendNow')) $('btnCtrlSendNow').disabled = !connected;
 
       if ($('ctrlAssignedText')) $('ctrlAssignedText').textContent = assignedList;
-      if ($('ctrlPayloadLabel')) $('ctrlPayloadLabel').textContent = `Payload [${hexOp(ctrlWriteCfg.opcode)}]:`;
       if ($('ctrlPayloadHex')) $('ctrlPayloadHex').textContent = payload.map(toHex).join(' ');
       if ($('ctrlFullFrameHex')) $('ctrlFullFrameHex').textContent = fullFrame.map(toHex).join(' ');
-      if ($('ctrlHwLine')) {
-        $('ctrlHwLine').textContent = ctrlHwMask
-          ? `${getAssignedBlocksSummary(ctrlHwMask)} [${ctrlHwMask.map(v => toHex(v ? 1 : 0)).join(' ')}]`
-          : '— (pulsa «Leer mapa real»)';
-      }
-      const note = $('ctrlStatusNote');
-      if (note) {
-        const differs = ctrlHwMask && ctrlHwMask.some((v, i) => v !== Boolean(ctrlAssignments[i]));
-        if (ctrlBusy) { note.className = 'ctrl-note'; note.textContent = 'Trabajando… no toques la pedalera.'; }
-        else if (pedalCtrlMode) { note.className = 'ctrl-note warn'; note.textContent = 'La pedalera está en su menú CTRL (RX 34 1F). Asigna ahí y sal con Play; Studio no envía mientras tanto.'; }
-        else if (differs) { note.className = 'ctrl-note warn'; note.textContent = 'El mapa de Studio es DISTINTO al que tiene la pedalera. El LED del switch refleja el de la pedalera.'; }
-        else { note.className = 'ctrl-note'; note.textContent = ctrlHwMask ? 'Studio y pedalera tienen el mismo mapa CTRL.' : 'Sin lectura reciente del mapa real.'; }
-      }
 
       const grid = $('ctrlBlocksGrid');
       if (!grid) return;
@@ -1642,14 +1557,23 @@
         btn.className = `ctrl-block-btn ${isOn ? 'assigned' : ''}`;
         btn.style.setProperty('--ctrl-c', mod.color);
         btn.innerHTML = `<span>${mod.code}</span><small>${isOn ? 'CTRL: ON [01]' : 'OFF [00]'}</small>`;
-        btn.onclick = () => ctrlEditAssign(i);
+        btn.onclick = async () => {
+          ctrlAssignments[i] = !ctrlAssignments[i];
+          renderCtrlMenuUI();
+          if (device?.opened) {
+            await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
+          } else {
+            logHTML(`CTRL [${mod.code}] &rarr; ${ctrlAssignments[i] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
+          }
+        };
         grid.appendChild(btn);
       });
     }
 
-    async function sendCtrlMapFrame(reason = 'Mapa CTRL') {
+    async function sendCtrlMapFrame(reason = 'Mapa CTRL 0x2A') {
       if (!device?.opened) return;
-      await sendProtocolCommand(ctrlWriteCfg.opcode, ctrlWriteData(), `${reason} [${getAssignedBlocksSummary()}] ${hexOp(ctrlWriteCfg.opcode)}`, 140);
+      const payload = getCtrlPayloadBytes();
+      await sendProtocolCommand(0x2A, payload, `${reason} [${getAssignedBlocksSummary()}]`, 140);
     }
 
     function applyCtrlPayloadFromPedal(data, source = 'RX [2A]') {
@@ -1657,177 +1581,27 @@
       const next = [];
       for (let i = 0; i < 9; i++) next.push(data[i] === 0x01);
       ctrlAssignments = next;
-      ctrlHwMask = next.slice();
       renderCtrlMenuUI();
       logHTML(`SYNC CTRL [${source}] &rarr; Asignado a: ${getAssignedBlocksSummary()} [${getCtrlPayloadBytes().map(toHex).join(' ')}]`, 'log-ok');
     }
 
-    async function ctrlReadHwMask(timeoutMs = 1600) {
-      const w = waitForRx(0x2A, (d) => d.length >= 9, timeoutMs);
-      await sendProtocolCommand(0xB0, [0x01], 'CTRL · leer mapa real', 120);
-      const d = await w;
-      if (!d) return null;
-      ctrlHwMask = d.slice(0, 9).map(v => v === 1);
-      return ctrlHwMask;
+    function pad64Bytes(rawList) {
+      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
+      while (slice.length < 64) slice.push(0x00);
+      return slice;
     }
 
-    async function ctrlReadPedalStates(timeoutMs = 1600) {
-      const waits = [];
-      for (let op = 0x02; op <= 0x0A; op++) waits.push(waitForRx(op, null, timeoutMs));
-      await sendProtocolCommand(0xB0, [0x01], 'CTRL · leer estado real', 120);
-      const frames = await Promise.all(waits);
-      if (frames.some(f => !f || !f.length)) return null;
-      return frames.map(f => f[0] === 1);
-    }
-
-    async function ctrlWriteBlock(i, label) {
-      const mod = MODULES[i];
-      const expectedAck = mod.writeOp - 0x7C;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        const ackP = waitForRx(0x34, (d) => d[0] === expectedAck, 2000);
-        await sendProtocolCommand(mod.writeOp, buildModulePayload(i), attempt > 1 ? `${label} (reintento ${attempt})` : label, 110);
-        if (await ackP) return true;
-        logHTML(`CTRL: sin confirmación de ${mod.code} (esperaba RX 34 ${toHex(expectedAck)}). Intento ${attempt}/3.`, 'log-err');
-      }
-      return false;
-    }
-
-    async function ctrlEditAssign(i) {
-      if (ctrlBusy) return;
-      ctrlAssignments[i] = !ctrlAssignments[i];
-      renderCtrlMenuUI();
-      if (!device?.opened) {
-        logHTML(`CTRL [${MODULES[i].code}] &rarr; ${ctrlAssignments[i] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
-        return;
-      }
-      if (pedalCtrlMode) {
-        logHTML('CTRL: la pedalera está en su menú CTRL; el cambio queda solo en Studio. Sal con Play para enviar.', 'log-err');
-        return;
-      }
-      await ctrlSendMapVerified(`CTRL toggle ${MODULES[i].code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
-    }
-
-    async function ctrlSendMapVerified(reason) {
-      if (!device?.opened || ctrlBusy) return false;
-      ctrlBusy = true;
-      suppressLiveSync = true;
-      renderCtrlMenuUI();
-      const want = ctrlAssignments.slice();
-      try {
-        await sendCtrlMapFrame(reason);
-        await sleep(250);
-        const hw = await ctrlReadHwMask();
-        if (!hw) { logHTML('CTRL: no llegó la lectura de verificación (RX 2A). No se sabe si la pedalera aplicó el mapa.', 'log-err'); return false; }
-        if (hw.every((v, i) => v === want[i])) {
-          logHTML(`CTRL: la pedalera CONFIRMÓ el mapa [${getAssignedBlocksSummary(want)}] con ${hexOp(ctrlWriteCfg.opcode)}.`, 'log-ok');
-          return true;
-        }
-        logHTML(`CTRL: la pedalera NO aplicó el mapa enviado con ${hexOp(ctrlWriteCfg.opcode)} (tiene [${getAssignedBlocksSummary(hw)}]). Usa «Probar comando de escritura».`, 'log-err');
-        return false;
-      } finally {
-        ignoreRxUntil = Date.now() + 600;
-        suppressLiveSync = false;
-        ctrlBusy = false;
-        renderCtrlMenuUI();
-      }
-    }
-
-    async function ctrlToggleAssigned(source) {
-      if (ctrlBusy) return false;
-      const idxs = ctrlAssignments.map((on, idx) => (on ? idx : -1)).filter(idx => idx >= 0);
-      if (!idxs.length) {
-        logHTML('CTRL: no hay bloques asignados para activar/desactivar. Asigna al menos uno.', 'log-err');
-        return false;
-      }
-      if (!device?.opened) {
-        for (const i of idxs) setModuleEnabledLive(i, !modStates[i].enabled, `${source} (solo pantalla)`);
-        return true;
-      }
-      ctrlBusy = true;
-      suppressLiveSync = true;
-      renderCtrlMenuUI();
-      const summary = [];
-      try {
-        for (const i of idxs) {
-          const next = !modStates[i].enabled;
-          modStates[i].enabled = next;
-          const ok = await ctrlWriteBlock(i, `CTRL ${MODULES[i].code} ${next ? 'ON' : 'OFF'}`);
-          if (!ok) { modStates[i].enabled = !next; throw new Error(`la pedalera no confirmó el bloque ${MODULES[i].code}`); }
-          summary.push(`${MODULES[i].code}:${next ? 'ON' : 'OFF'}`);
-        }
-        const real = await ctrlReadPedalStates();
-        if (real) {
-          const bad = idxs.filter(i => real[i] !== modStates[i].enabled);
-          real.forEach((v, i) => { modStates[i].enabled = v; });
-          if (bad.length) logHTML(`CTRL: la pedalera NO quedó como se pidió (${bad.map(i => MODULES[i].code).join(', ')}). Se muestra el estado real.`, 'log-err');
-          else logHTML(`CTRL ${source} &rarr; ${summary.join(' · ')} (verificado en la pedalera)`, 'log-ok');
-        } else {
-          logHTML(`CTRL ${source} &rarr; ${summary.join(' · ')} (sin lectura de verificación)`, 'log-err');
-        }
-      } catch (err) {
-        logHTML(`CTRL ERROR: ${err.message || err}`, 'log-err');
-        try { const real = await ctrlReadPedalStates(); if (real) real.forEach((v, i) => { modStates[i].enabled = v; }); } catch (e) {}
-      } finally {
-        ignoreRxUntil = Date.now() + 800;
-        suppressLiveSync = false;
-        ctrlBusy = false;
-        renderChain();
-        if (!isDraggingDial) renderMiniEditor();
-        renderCtrlMenuUI();
-      }
-      return true;
-    }
-
-    async function ctrlProbeWriteOpcode() {
-      const out = $('ctrlProbeOut');
-      out.textContent = '';
-      const say = (t) => { out.textContent += t + '\n'; logHTML(`PRUEBA CTRL: ${t}`, 'log-sys'); };
-      if (!device?.opened) { say('conecta la pedalera primero.'); return; }
-      if (!$('ctrlProbeAck').checked) { say('marca la casilla de confirmación primero.'); return; }
-      if (ctrlBusy) return;
-      if (pedalCtrlMode) { say('la pedalera está en su menú CTRL; sal con Play y repite.'); return; }
-      ctrlBusy = true;
-      suppressLiveSync = true;
-      renderCtrlMenuUI();
-      try {
-        const m0 = await ctrlReadHwMask();
-        if (!m0) { say('no se pudo leer el mapa actual (RX 2A). Abortado: no se envió nada.'); return; }
-        say(`mapa real actual: ${getAssignedBlocksSummary(m0)}`);
-        const test = m0.slice(); test[8] = !test[8];
-        const cands = [
-          { opcode: 0x2A, withSlot: false, name: '0x2A [9]' },
-          { opcode: 0xAA, withSlot: false, name: '0xAA [9]' },
-          { opcode: 0xA9, withSlot: true, name: '0xA9 [slot,9]' }
-        ];
-        let found = null;
-        for (const c of cands) {
-          await sendProtocolCommand(c.opcode, ctrlWriteData(c, test), `PRUEBA CTRL ${c.name}`, 140);
-          await sleep(350);
-          const hw = await ctrlReadHwMask();
-          if (!hw) { say(`⚠ ${c.name}: no llegó lectura de verificación.`); continue; }
-          if (hw.every((v, i) => v === test[i])) { found = c; say(`✔ ${c.name}: la pedalera cambió su mapa a [${getAssignedBlocksSummary(hw)}].`); break; }
-          if (hw.every((v, i) => v === m0[i])) say(`✘ ${c.name}: sin efecto (el mapa real sigue igual).`);
-          else say(`⚠ ${c.name}: efecto inesperado, el mapa real quedó [${getAssignedBlocksSummary(hw)}].`);
-        }
-        if (!found) {
-          say('Ningún candidato fue aceptado. Hace falta capturar el TX del programa oficial con Wireshark (paquetes URB_INTERRUPT out al asignar CTRL).');
-          return;
-        }
-        await sendProtocolCommand(found.opcode, ctrlWriteData(found, m0), 'PRUEBA CTRL restaurar mapa original', 140);
-        await sleep(350);
-        const back = await ctrlReadHwMask();
-        say(back && back.every((v, i) => v === m0[i]) ? 'Mapa original restaurado.' : '⚠ No se pudo confirmar la restauración: cambia de preset en la pedalera para descartar.');
-        ctrlWriteCfg = { opcode: found.opcode, withSlot: found.withSlot, confirmed: true };
-        try { localStorage.setItem(CTRL_WOP_KEY, JSON.stringify({ opcode: found.opcode, withSlot: found.withSlot })); } catch (e) {}
-        say(`Comando de escritura CONFIRMADO: ${hexOp(found.opcode)}${found.withSlot ? ' [slot, 9 banderas]' : ' [9 banderas]'}. Desde ahora Studio lo usa.`);
-      } catch (err) {
-        say(`ERROR: ${err.message || err}`);
-      } finally {
-        ignoreRxUntil = Date.now() + 800;
-        suppressLiveSync = false;
-        ctrlBusy = false;
-        renderCtrlMenuUI();
-      }
+    async function sendRaw64Frame(rawBytes, label) {
+      if (!device || !device.opened) return;
+      const packet64 = pad64Bytes(rawBytes);
+      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
+      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
+      const report = new Uint8Array(64);
+      report[0] = 63;
+      report.set(packet64.slice(0, 63), 1);
+      await device.sendReport(reportId, report);
+      logHTML(`TX PULSO PC [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
+      await sleep(160);
     }
 
     async function executeCtrlBarFunction() {
@@ -1837,43 +1611,24 @@
         setTimeout(() => topBtn.classList.remove('pulse-sent'), 900);
       }
       renderCtrlMenuUI();
-      if (ctrlAssignments.some(Boolean) && device?.opened) await ctrlToggleAssigned('CTRL Barra');
-      else $('ctrlMenuModal').classList.add('open');
-    }
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
 
-    const capSnaps = { A: null, B: null };
-    const capHex = (arr) => arr.map(toHex).join(' ');
-
-    async function capTakeSnapshot(label) {
-      if (!device?.opened) { logHTML('Captura: conecta la pedalera primero.', 'log-err'); return; }
-      const frames = {};
-      capCollector = (op, d) => { (frames[op] = frames[op] || []).push(d.slice()); };
-      try {
-        await sendProtocolCommand(0xB0, [0x01], `Captura · instantánea ${label}`, 150);
-        await sleep(1300);
-      } finally { capCollector = null; }
-      capSnaps[label] = { label, slot: currentSlot, at: new Date().toISOString(), frames };
-      const ops = Object.keys(frames).map(Number).sort((a, b) => a - b).map(o => o.toString(16).toUpperCase()).join(' ');
-      logHTML(`Captura: instantánea ${label} del slot #${currentSlot} (opcodes RX: ${ops || 'ninguno'}).`, 'log-ok');
-    }
-
-    function capDiffSnapshots(a, b) {
-      const out = [`COMPARACIÓN  A (slot #${a.slot}) → B (slot #${b.slot})`];
-      const ops = [...new Set([...Object.keys(a.frames), ...Object.keys(b.frames)].map(Number))].sort((x, y) => x - y);
-      for (const op of ops) {
-        const fa = (a.frames[op] || []).slice(-1)[0], fb = (b.frames[op] || []).slice(-1)[0];
-        const name = `RX ${op.toString(16).toUpperCase().padStart(2, '0')}`;
-        if (!fa) { out.push(`${name}: solo en B → ${capHex(fb)}`); continue; }
-        if (!fb) { out.push(`${name}: solo en A → ${capHex(fa)}`); continue; }
-        const diffs = [];
-        for (let i = 0; i < Math.max(fa.length, fb.length); i++) {
-          const x = fa[i], y = fb[i];
-          if (x !== y) diffs.push(`[${i}] ${x === undefined ? '--' : toHex(x)}→${y === undefined ? '--' : toHex(y)}`);
+      if (assignedIndices.length > 0 && device?.opened) {
+        const summary = [];
+        for (const idx of assignedIndices) {
+          const mod = MODULES[idx];
+          const nextVal = !modStates[idx].enabled;
+          setModuleEnabledLive(idx, nextVal, 'CTRL Barra');
+          summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
         }
-        if (diffs.length) out.push(`${name}: ${diffs.slice(0, 40).join('  ')}${diffs.length > 40 ? `  … (+${diffs.length - 40})` : ''}`);
+        await sendCtrlMapFrame('Botón CTRL barra -> Sync 0x2A');
+        logHTML(`CTRL BARRA &rarr; ${summary.join(' · ')}`, 'log-ok');
+      } else {
+        $('ctrlMenuModal').classList.add('open');
       }
-      if (out.length === 1) out.push('Sin diferencias entre A y B en ningún opcode.');
-      return out.join('\n');
     }
 
     function formatBankName(slot1Based) {
@@ -2153,7 +1908,7 @@
         if (data[start] >= 32 && data[start] <= 126) {
           let chars = '';
           let i = start;
-          while (i < data.length && i - start < NAME_LEN) {
+          while (i < data.length && i - start < 20) {
             const c = data[i];
             if (c >= 32 && c <= 126) chars += String.fromCharCode(c);
             else if (c === 0) break;
@@ -2161,7 +1916,7 @@
             i++;
           }
           const cleaned = chars.replace(/\s+/g, ' ').trim();
-          if (cleaned.length >= 2 && /[A-Za-z0-9]/.test(cleaned) && cleaned.length > best.length) best = cleaned;
+          if (cleaned.length >= 3 && /[A-Za-z0-9]/.test(cleaned) && cleaned.length > best.length) best = cleaned;
         }
       }
       return best;
@@ -2169,9 +1924,8 @@
 
     function setPresetNameDisplay(name) {
       if (!name) return;
-      const clean = sanitizePresetName(name);
-      $('livePresetName').textContent = clean;
-      if (document.activeElement !== $('presetNameInput')) $('presetNameInput').value = clean;
+      $('livePresetName').textContent = name;
+      if (document.activeElement !== $('presetNameInput')) $('presetNameInput').value = name;
     }
 
     function setModuleEnabledLive(modIdx, enabled, sourceLabel = '') {
@@ -2397,14 +2151,7 @@
       renderSystemMenuUI();
     }
 
-    function capPush(msg) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = String(msg);
-      capLog.push(`[${new Date().toISOString().slice(11, 23)}] ${tmp.textContent}`);
-      if (capLog.length > 20000) capLog.splice(0, capLog.length - 20000);
-    }
     function logHTML(msg, type = 'log-sys') {
-      capPush(msg);
       const div = document.createElement('div');
       div.className = `log-entry ${type}`;
       div.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}`;
@@ -2452,17 +2199,15 @@
         report[0] = chunk.length;
         report.set(chunk, 1);
         await device.sendReport(reportId, report);
-        if (offset + 63 < frame.length) await sleep(65);
+        if (offset + 63 < frame.length) await sleep(75);
       }
       logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
       await sleep(stepPauseMs);
     }
 
-    function sendProtocolCommand(opcode, data, label, stepPauseMs = 160) {
+    function sendProtocolCommand(opcode, data, label, stepPauseMs = 180) {
       const p = txChain.then(() => sendProtocolCommandRaw(opcode, data, label, stepPauseMs));
-      txChain = p.catch((err) => {
-        logHTML(`TX ERROR [${label}]: ${err?.message || err}`, 'log-err');
-      });
+      txChain = p.catch(() => {});
       return p;
     }
 
@@ -2485,19 +2230,18 @@
     }
 
     function encodeSpecWord(spec, val) {
-      if (spec.options) return Math.max(0, Math.min(spec.options.length - 1, Math.round(val))) & 0xFFFF;
-      if (spec.key === 'timeMs' || spec.key === 'timeBMs') return Math.max(0, Math.round(val)) & 0xFFFF;
-      if (spec.step < 1) return Math.max(0, Math.round(val * 10)) & 0xFFFF;
-      const offset = Math.min(0, spec.min);
-      return Math.max(0, Math.round(val - offset)) & 0xFFFF;
+      if (spec.options) return Math.max(0, Math.min(spec.options.length - 1, Math.round(val)));
+      if (spec.key === 'timeMs' || spec.key === 'timeBMs') return Math.round(val);
+      if (spec.step < 1) return Math.round(val * 10);
+      if (spec.min < 0) return Math.round(val - spec.min);
+      return Math.round(val);
     }
 
     function decodeSpecWord(spec, rawWord) {
       if (spec.options) return clampAndSnap(spec, rawWord);
       if (spec.key === 'timeMs' || spec.key === 'timeBMs') return clampAndSnap(spec, rawWord);
       if (spec.step < 1 && rawWord > spec.max) return clampAndSnap(spec, rawWord / 10);
-      const offset = Math.min(0, spec.min);
-      if (offset < 0 && rawWord >= 0 && rawWord <= (spec.max - offset)) return clampAndSnap(spec, rawWord + offset);
+      if (spec.min < 0 && rawWord >= 0 && rawWord <= (spec.max - spec.min)) return clampAndSnap(spec, rawWord + spec.min);
       return clampAndSnap(spec, rawWord);
     }
 
@@ -2512,44 +2256,13 @@
       return bytes;
     }
 
-    function buildExpWords() {
-      return [
-        Math.max(0, Math.min(255, Number(expSettings.MOD_CTRL) || 0)) & 0xFFFF,
-        Math.max(0, Math.min(255, Number(expSettings.PARA_CTRL) || 0)) & 0xFFFF,
-        Math.max(0, Math.min(1, Number(expSettings.FUN_SW) || 0)) & 0xFFFF,
-        Math.max(0, Math.min(1, Number(expSettings.VOL_SW) || 0)) & 0xFFFF,
-        Math.max(0, Math.min(100, Number(expSettings.VOL_MIN) || 0)) & 0xFFFF,
-        Math.max(0, Math.min(100, Number(expSettings.VOL_MAX) || 100)) & 0xFFFF
-      ];
-    }
-
-    async function sendExpSettings() {
-      if (!device?.opened) return;
-      const w = buildExpWords();
-      const pack = (slice) => {
-        const out = [];
-        for (const v of slice) out.push(v & 0xFF, (v >> 8) & 0xFF);
-        return out;
-      };
-      await sendProtocolCommand(0x98, pack(w.slice(0, 3)), 'EXP A (0x98)', 110);
-      await sendProtocolCommand(0xB3, pack(w.slice(3, 6)), 'EXP B (0xB3)', 110);
-    }
-
     function applyPresetObjectToEditor(presetObj) {
       if (!presetObj) return;
-      const cleanName = sanitizePresetName(presetObj.name || presetObj.preset_name || 'MOOERIG');
+      const cleanName = String(presetObj.name || 'MOOERIG').slice(0, 14);
       setPresetNameDisplay(cleanName);
-      const cm = Array.isArray(presetObj.ctrl)
-        ? presetObj.ctrl
-        : (presetObj.ctrl && Array.isArray(presetObj.ctrl.mask) ? presetObj.ctrl.mask : null);
-      if (cm && cm.length === 9) {
-        ctrlAssignments = cm.map(v => Boolean(v));
+      if (Array.isArray(presetObj.ctrl) && presetObj.ctrl.length === 9) {
+        ctrlAssignments = presetObj.ctrl.map(v => Boolean(v));
         renderCtrlMenuUI();
-      }
-      if (presetObj.exp && typeof presetObj.exp === 'object') {
-        EXP_KEYS.forEach((k) => {
-          if (typeof presetObj.exp[k] === 'number') expSettings[k] = presetObj.exp[k];
-        });
       }
       const rawMods = Array.isArray(presetObj.modules) ? presetObj.modules : [];
       const hasAnyActive = rawMods.some(m => m && Boolean(m.enabled));
@@ -2589,7 +2302,7 @@
 
     async function triggerAutoSaveByRename(targetSlot, nameStr) {
       const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
-      const cleanName = sanitizePresetName(nameStr || formatBankName(slot));
+      const cleanName = String(nameStr || formatBankName(slot)).slice(0, 15);
       setPresetNameDisplay(cleanName);
       const data = [slot & 0xFF];
       for (let i = 0; i < 15; i++) data.push(i < cleanName.length ? cleanName.charCodeAt(i) & 0x7F : 0);
@@ -2599,7 +2312,7 @@
     async function loadPresetBufferToSlot(targetSlot, customName = null, autoSaveRename = true) {
       const slot = Math.max(1, Math.min(200, parseInt(targetSlot, 10) || 1));
       setDisplayedPreset(slot);
-      const name = sanitizePresetName(customName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot));
+      const name = String(customName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 15);
       setPresetNameDisplay(name);
 
       if (!device?.opened) throw new Error('Pedalera no conectada');
@@ -2622,8 +2335,6 @@
           setMoBar(25 + Math.round(((i + 1) / MODULES.length) * 45), `Bloque ${mod.code} confirmado (${i + 1}/9)`);
           await sleep(80);
         }
-
-        await sendExpSettings();
 
         if (autoSaveRename) {
           setMoBar(82, `Auto-guardando "${name}" en ${formatBankName(slot)} (#${slot}) vía Guardar...`);
@@ -2668,7 +2379,7 @@
       $('moQueueList').innerHTML = moQueue.map((item, i) => {
         const letter = CHANNELS[i % 4];
         const slotNum = Math.min(200, activeBankStart + i);
-        const name = sanitizePresetName(item.name || item.preset_name || `Preset ${i + 1}`);
+        const name = String(item.name || `Preset ${i + 1}`).slice(0, 14);
         let cls = i === moIndex ? 'active' : 'locked';
         let tag = i === moIndex ? `Listo -> ${letter}` : `En cola (${letter})`;
         if (moDoneMap[i]) {
@@ -2702,7 +2413,7 @@
       }
 
       const item = moQueue[moIndex];
-      const pName = sanitizePresetName(item.name || item.preset_name || `PRESET_${moIndex + 1}`);
+      const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
       const currentSlotVal = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || ((moBaseBank - 1) * 4 + 1 + moIndex)));
       const info = slotToBankAndSw(currentSlotVal);
       moSelectedSwitch = info.sw;
@@ -2761,7 +2472,7 @@
       const startSlot = Math.max(1, Math.min(200, parseInt($('moTargetSlotInput').value, 10) || 1));
       const info = slotToBankAndSw(startSlot);
       const item = moQueue[moIndex];
-      const pName = sanitizePresetName(item.name || item.preset_name || `PRESET_${moIndex + 1}`);
+      const pName = String(item.name || `PRESET_${moIndex + 1}`).slice(0, 15);
 
       try {
         applyPresetObjectToEditor(item);
@@ -2794,7 +2505,7 @@
         for (let i = moIndex; i < moQueue.length; i++) {
           moIndex = i;
           const item = moQueue[i];
-          const pName = sanitizePresetName(item.name || item.preset_name || `PRESET_${i + 1}`);
+          const pName = String(item.name || `PRESET_${i + 1}`).slice(0, 15);
           const targetSlot = Math.min(200, bankStart + i);
           const slotInfo = slotToBankAndSw(targetSlot);
           $('moTargetSlotInput').value = String(targetSlot);
@@ -2873,27 +2584,20 @@
       }
     }
 
-    function applyOpcodePayload(opcode, data) {
+    async function applyOpcodePayload(opcode, data) {
       if (suppressLiveSync || Date.now() < ignoreRxUntil) return;
 
       if (opcode === 0x2A && data.length >= 9) {
         applyCtrlPayloadFromPedal(data, 'RX [2A]');
       } else if (opcode === 0x34 && data.length >= 1) {
         const modeByte = data[0];
-        if (modeByte === 0x1F) {
-          pedalCtrlMode = true;
-          logHTML('MODO CTRL [RX 34 1F] &rarr; la pedalera entró a su menú CTRL (LED del switch blanco hasta asignar un bloque; rosado con asignación).', 'log-ok');
-          renderCtrlMenuUI();
-        } else if ((modeByte === 0x05 || modeByte === 0x00) && pedalCtrlMode) {
-          pedalCtrlMode = false;
-          logHTML(`MODO CTRL [RX 34 ${toHex(modeByte)}] &rarr; la pedalera salió de su menú CTRL.`, 'log-ok');
-          renderCtrlMenuUI();
-        }
+        if (modeByte === 0x1F) logHTML('SYNC MODO CTRL [RX 34 1F] &rarr; Entrada a CTRL (LED blanco)', 'log-ok');
+        else if (modeByte === 0x05) logHTML('SYNC MODO CTRL [RX 34 05] &rarr; Salida de CTRL / Play', 'log-ok');
       } else if (opcode === 0x16 && data.length > 0) {
         const raw = data[0];
         const slot = raw >= 1 && raw <= 200 ? raw : raw + 1;
         setDisplayedPreset(slot);
-        void sendProtocolCommand(0xB0, [0x01], `Sincronizar cambio a #${slot}`);
+        await sendProtocolCommand(0xB0, [0x01], `Sincronizar cambio a #${slot}`);
       } else if (opcode === 0x17 && data.length > 0) {
         const extracted = extractPresetName(data);
         if (extracted) setPresetNameDisplay(extracted);
@@ -2930,7 +2634,7 @@
       if (!isDraggingDial) renderMiniEditor();
     }
 
-    function drainIncomingStream() {
+    async function drainIncomingStream() {
       while (rxBuffer.length >= 7) {
         const start = rxBuffer.findIndex((_, idx) => idx + 1 < rxBuffer.length && rxBuffer[idx] === 0xAA && rxBuffer[idx + 1] === 0x55);
         if (start === -1) { rxBuffer = rxBuffer[rxBuffer.length - 1] === 0xAA ? [0xAA] : []; return; }
@@ -2950,10 +2654,9 @@
           const data = fullFrame.slice(5, 4 + len);
           logHTML(`RX [${opcode.toString(16).toUpperCase()}] &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-in');
           notifyRxWaiters(opcode, data);
-          if (capCollector) capCollector(opcode, data);
-          applyOpcodePayload(opcode, data);
+          await applyOpcodePayload(opcode, data);
         } else {
-          logHTML(`RX CRC no coincide (omitido) &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
+          logHTML(`RX verificación omitida &rarr; ${fullFrame.map(toHex).join(' ')}`, 'log-sys');
         }
       }
     }
@@ -2968,16 +2671,6 @@
 
     function onInputReport(event) { parseIncomingReport(Array.from(new Uint8Array(event.data.buffer))); }
 
-    async function detachCurrentDevice() {
-      if (device) {
-        try { device.removeEventListener('inputreport', onInputReport); } catch (e) {}
-        if (device.opened) {
-          try { await device.close(); } catch (e) {}
-        }
-        device = null;
-      }
-    }
-
     async function goToSlot(targetSlot) {
       const parsed = parseInt(targetSlot, 10);
       if (isNaN(parsed)) return;
@@ -2990,20 +2683,16 @@
     async function connectDevice(strict) {
       if (!('hid' in navigator)) { logHTML('WebHID no disponible en este navegador.', 'log-err'); return; }
       try {
-        await detachCurrentDevice();
-        const filters = strict
-          ? [{ vendorId: MOOER_VID, productId: MOOER_PID }]
-          : [{ vendorId: MOOER_VID }, { vendorId: 0x2F00 }, {}];
-        const devices = await navigator.hid.requestDevice({ filters });
+        if (device && device.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); device = null; }
+        const devices = await navigator.hid.requestDevice({ filters: strict ? [{ vendorId: MOOER_VID, productId: MOOER_PID }] : [] });
         if (!devices || !devices.length) return;
         device = devices[0];
         if (!device.opened) await device.open();
-        device.addEventListener('inputreport', onInputReport);
         setConnectedUI(true);
         logHTML(`Conectado a ${device.productName || 'GE150 Max Li'}.`, 'log-ok');
+        device.addEventListener('inputreport', onInputReport);
         await syncAllFromPedal();
       } catch (err) {
-        await detachCurrentDevice();
         logHTML(`Error al conectar: ${err.name} — ${err.message}`, 'log-err');
         setConnectedUI(false);
       }
@@ -3040,52 +2729,48 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
+    // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
     $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
-    $('btnCtrlActionSwap').onclick = () => ctrlToggleAssigned('CTRL Toggle');
-    $('btnCtrlReadHw').onclick = async () => {
-      if (!device?.opened || ctrlBusy) return;
-      ctrlBusy = true; suppressLiveSync = true; renderCtrlMenuUI();
-      try {
-        const hw = await ctrlReadHwMask();
-        logHTML(hw ? `CTRL mapa real de la pedalera: [${getAssignedBlocksSummary(hw)}] [${hw.map(v => toHex(v ? 1 : 0)).join(' ')}]` : 'CTRL: no llegó RX 2A.', hw ? 'log-ok' : 'log-err');
-      } finally { ignoreRxUntil = Date.now() + 600; suppressLiveSync = false; ctrlBusy = false; renderCtrlMenuUI(); }
+
+    // Botón dentro del menú CTRL: alterna (activa/desactiva) en la cadena y pedalera los bloques asignados a CTRL
+    $('btnCtrlActionSwap').onclick = async () => {
+      const assignedIndices = ctrlAssignments
+        .map((on, idx) => (on ? idx : -1))
+        .filter((idx) => idx >= 0);
+
+      if (!assignedIndices.length) {
+        logHTML('CTRL: no hay bloques asignados para activar/desactivar. Marca al menos uno en el mapa 0x2A.', 'log-err');
+        return;
+      }
+
+      const summary = [];
+      for (const idx of assignedIndices) {
+        const mod = MODULES[idx];
+        const nextVal = !modStates[idx].enabled;
+        setModuleEnabledLive(idx, nextVal, 'CTRL Toggle');
+        summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
+        if (device?.opened) {
+          await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
+        }
+      }
+      if (device?.opened) {
+        await sendCtrlMapFrame('CTRL estado actualizado');
+      }
+      logHTML(`CTRL ACT/DESACT &rarr; ${summary.join(' · ')}`, 'log-ok');
     };
-    $('btnCtrlProbe').onclick = ctrlProbeWriteOpcode;
 
     $('btnCloseCtrlMenu').onclick = () => $('ctrlMenuModal').classList.remove('open');
     $('ctrlMenuModal').onclick = (e) => {
       if (e.target === $('ctrlMenuModal')) $('ctrlMenuModal').classList.remove('open');
     };
     $('btnCtrlClearAll').onclick = async () => {
-      if (ctrlBusy) return;
       ctrlAssignments = [false, false, false, false, false, false, false, false, false];
       renderCtrlMenuUI();
-      if (device?.opened && !pedalCtrlMode) await ctrlSendMapVerified('CTRL limpiar bloques');
+      if (device?.opened) await sendCtrlMapFrame('CTRL limpiar bloques');
     };
     $('btnCtrlSendNow').onclick = async () => {
       if (!device?.opened) return;
-      await ctrlSendMapVerified('CTRL envío manual');
-    };
-
-    $('btnCapMark').onclick = () => {
-      const t = ($('capMarkText').value || '').trim() || 'marca';
-      logHTML(`### MARCA: ${t}`, 'log-ok');
-      $('capMarkText').value = '';
-    };
-    $('btnCapSnapA').onclick = () => capTakeSnapshot('A');
-    $('btnCapSnapB').onclick = () => capTakeSnapshot('B');
-    $('btnCapDiff').onclick = () => {
-      if (!capSnaps.A || !capSnaps.B) { $('capDiffOut').textContent = 'Toma primero las instantáneas A y B.'; return; }
-      const txt = capDiffSnapshots(capSnaps.A, capSnaps.B);
-      $('capDiffOut').textContent = txt;
-      capPush(txt);
-    };
-    $('btnCapDownload').onclick = () => {
-      const blob = new Blob([capLog.join('\n')], { type: 'text/plain' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `mooerig_captura_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
-      a.click();
+      await sendCtrlMapFrame('CTRL envío manual');
     };
 
     $('btnOpenSysMenu').onclick = () => {
@@ -3122,9 +2807,8 @@
       sysState.backupSnapshot = {
         time: new Date().toLocaleTimeString(),
         slot: currentSlot,
-        name: sanitizePresetName($('livePresetName').textContent),
+        name: $('livePresetName').textContent,
         ctrl: ctrlAssignments.slice(),
-        exp: { ...expSettings },
         modStates: JSON.parse(JSON.stringify(modStates)),
         sys: JSON.parse(JSON.stringify(sysState))
       };
@@ -3137,7 +2821,6 @@
       if (!snap || !device?.opened) return;
       modStates = JSON.parse(JSON.stringify(snap.modStates));
       if (Array.isArray(snap.ctrl) && snap.ctrl.length === 9) ctrlAssignments = snap.ctrl.slice();
-      if (snap.exp && typeof snap.exp === 'object') expSettings = { ...snap.exp };
       Object.assign(sysState, JSON.parse(JSON.stringify(snap.sys)), { backupSnapshot: snap });
       setDisplayedPreset(snap.slot);
       setPresetNameDisplay(snap.name);
@@ -3149,10 +2832,10 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V19 · CTRL verificado · EXP (66..71) · prueba de escritura · captura de protocolo · Auto-guardado vía 0x97.', 'log-ok');
+    logHTML('MooeRig Studio V2 · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
-    $('btnDisconnect').onclick = async () => { await detachCurrentDevice(); setConnectedUI(false); };
+    $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
     $('btnSyncNow').onclick = syncAllFromPedal;
     $('btnPrev').onclick = () => goToSlot(currentSlot > 1 ? currentSlot - 1 : 200);
     $('btnNext').onclick = () => goToSlot(currentSlot < 200 ? currentSlot + 1 : 1);
@@ -3167,7 +2850,7 @@
     $('slotInput').addEventListener('change', () => { clearTimeout(inputDebounce); goToSlot($('slotInput').value); });
 
     $('btnRenamePreset').onclick = async () => {
-      const name = sanitizePresetName($('presetNameInput').value || 'PRESET');
+      const name = ($('presetNameInput').value || 'PRESET').slice(0, 15);
       await triggerAutoSaveByRename(currentSlot, name);
       await sendProtocolCommand(0xB0, [0x01], 'Sincronizar preset guardado');
       logHTML(`Guardado aplicado en #${currentSlot} con nombre "${name}".`, 'log-ok');
@@ -3183,17 +2866,7 @@
     };
 
     $('btnExportJson').onclick = () => {
-      const cleanName = sanitizePresetName($('livePresetName').textContent);
-      const blob = new Blob([JSON.stringify({
-        fileInfo: { app: 'MooeRig Studio', device: 'MOOER_GE150', schema: 'GE150 Preset' },
-        slot: currentSlot,
-        bank: formatBankName(currentSlot),
-        name: cleanName,
-        preset_name: cleanName,
-        ctrl: ctrlAssignments.slice(),
-        exp: { ...expSettings },
-        modules: modStates
-      }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ slot: currentSlot, bank: formatBankName(currentSlot), name: $('livePresetName').textContent, ctrl: ctrlAssignments.slice(), modules: modStates }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ge150_max_li_slot_${currentSlot}.json`; a.click();
     };
     $('btnImportJson').onclick = () => $('jsonFileInput').click();
