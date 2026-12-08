@@ -410,7 +410,6 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
             peak_db = -120.0 if peak <= 1e-6 else 20.0 * math.log10(peak)
             crest_db = (peak_db - rms_db) if (rms > 1e-6 and peak > 1e-6) else 12.0
 
-            # Energía diferencial de primer orden como proxy de brillo/armónicos agudos
             diff_sq = sum((mono[i] - mono[i - 1]) ** 2 for i in range(1, n))
             hf_ratio = math.sqrt(diff_sq / max(1, n - 1)) / max(1e-6, rms)
 
@@ -438,9 +437,6 @@ def clamp_val(v: float, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, int(round(v))))
 
 
-# ==============================================================================
-# MOTOR DE INGENIERÍA DE TONO EXACTO — MOOER GE150 MAX LI (ÍNDICES 0-BASED REALES)
-# ==============================================================================
 EXACT_TONE_PROFILES = [
     {
         "id": "metallica_thrash",
@@ -511,23 +507,6 @@ EXACT_TONE_PROFILES = [
         ],
     },
     {
-        "id": "system_of_a_down",
-        "keywords": ["system of a down", "soad", "chop suey", "toxicity", "malakian"],
-        "tag": "DIST",
-        "role": "dist",
-        "modules": [
-            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 2,  "values": [64, 55, 45]},
-            {"enabled": True,  "model": 20, "values": [74, 64, 50, 66, 62, 60]},
-            {"enabled": True,  "model": 9,  "values": [1, 3, 25, 20]},
-            {"enabled": True,  "model": 2,  "values": [60, 12, 30, 88]},
-            {"enabled": True,  "model": 0,  "values": [3, 0, 2, 2, 3, 52]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
-            {"enabled": True,  "model": 0,  "values": [14, 18, 28, 50]},
-        ],
-    },
-    {
         "id": "doom_stoner",
         "keywords": ["doom", "stoner", "black sabbath", "kyuss", "queens of the stone", "fuzz", "sleep"],
         "tag": "DOOM",
@@ -559,74 +538,6 @@ EXACT_TONE_PROFILES = [
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [15, 20, 350, 0]},
             {"enabled": True,  "model": 0,  "values": [14, 18, 26, 52]},
-        ],
-    },
-    {
-        "id": "guns_slash",
-        "keywords": ["guns", "slash", "sweet child", "november rain", "welcome to the jungle", "j800", "marshall"],
-        "tag": "CRUNCH",
-        "role": "crunch",
-        "modules": [
-            {"enabled": False, "model": 0,  "values": [50, 55, 50]},
-            {"enabled": True,  "model": 1,  "values": [64, 54, 24]},
-            {"enabled": True,  "model": 6,  "values": [68, 62, 66, 60, 54, 65]},
-            {"enabled": True,  "model": 5,  "values": [1, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [40]},
-            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 3,  "values": [24, 30, 410, 1]},
-            {"enabled": True,  "model": 1,  "values": [18, 24, 36, 48]},
-        ],
-    },
-    {
-        "id": "led_zeppelin",
-        "keywords": ["zeppelin", "jimmy page", "whole lotta love", "stairway", "black dog", "kashmir"],
-        "tag": "CRUNCH",
-        "role": "crunch",
-        "modules": [
-            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 19, "values": [62, 56, 30]},
-            {"enabled": True,  "model": 8,  "values": [60, 56, 64, 62, 56, 66]},
-            {"enabled": True,  "model": 5,  "values": [1, 2, 32, 26]},
-            {"enabled": True,  "model": 0,  "values": [35]},
-            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 3,  "values": [22, 26, 360, 1]},
-            {"enabled": True,  "model": 0,  "values": [20, 26, 36, 50]},
-        ],
-    },
-    {
-        "id": "van_halen",
-        "keywords": ["van halen", "evh", "eruption", "panama", "ain't talkin", "brown sound"],
-        "tag": "DIST",
-        "role": "dist",
-        "modules": [
-            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 2,  "values": [66, 58, 35]},
-            {"enabled": True,  "model": 8,  "values": [74, 58, 68, 66, 60, 66]},
-            {"enabled": True,  "model": 5,  "values": [1, 0, 22, 18]},
-            {"enabled": True,  "model": 0,  "values": [42]},
-            {"enabled": True,  "model": 0,  "values": [2, 1, 3, 2, 2, 52]},
-            {"enabled": True,  "model": 0,  "values": [28, 45, 25]},
-            {"enabled": True,  "model": 3,  "values": [24, 26, 320, 1]},
-            {"enabled": True,  "model": 3,  "values": [22, 28, 42, 54]},
-        ],
-    },
-    {
-        "id": "grunge_nirvana_aic",
-        "keywords": ["nirvana", "cobain", "smells like", "alice in chains", "grunge", "pearl jam", "soundgarden"],
-        "tag": "DIST",
-        "role": "dist",
-        "modules": [
-            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 5,  "values": [64, 52, 58]},
-            {"enabled": True,  "model": 2,  "values": [54, 62, 58, 64, 56, 64]},
-            {"enabled": True,  "model": 2,  "values": [2, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [44]},
-            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": False, "model": 11, "values": [38, 52, 50, 45]},
-            {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
-            {"enabled": True,  "model": 0,  "values": [16, 20, 30, 50]},
         ],
     },
     {
@@ -670,8 +581,8 @@ EXACT_TONE_PROFILES = [
         "role": "blues",
         "modules": [
             {"enabled": False, "model": 6,  "values": [35, 45, 50, 60]},
-            {"enabled": True,  "model": 1,  "values": [76, 56, 26]},
-            {"enabled": True,  "model": 0,  "values": [54, 58, 56, 64, 54, 68]},
+            {"enabled": True,  "model": 1,  "values": [52, 56, 26]},
+            {"enabled": True,  "model": 0,  "values": [48, 58, 56, 64, 54, 68]},
             {"enabled": True,  "model": 1,  "values": [2, 0, 26, 20]},
             {"enabled": True,  "model": 0,  "values": [32]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
@@ -681,111 +592,9 @@ EXACT_TONE_PROFILES = [
         ],
     },
     {
-        "id": "john_mayer_blues",
-        "keywords": ["mayer", "slow dancing", "gravity", "bonamassa", "bb king", "clapton", "blues"],
-        "tag": "BLUES",
-        "role": "blues",
-        "modules": [
-            {"enabled": True,  "model": 6,  "values": [30, 44, 48, 60]},
-            {"enabled": True,  "model": 25, "values": [64, 55, 34]},
-            {"enabled": True,  "model": 4,  "values": [46, 60, 62, 60, 52, 68]},
-            {"enabled": True,  "model": 20, "values": [2, 1, 28, 24]},
-            {"enabled": True,  "model": 0,  "values": [30]},
-            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [24, 28, 390, 1]},
-            {"enabled": True,  "model": 4,  "values": [20, 30, 42, 52]},
-        ],
-    },
-    {
-        "id": "guthrie_fusion",
-        "keywords": ["guthrie", "govan", "waves", "erotic cakes", "fusion", "fusión", "henderson", "aristocrats"],
-        "tag": "FUSION",
-        "role": "fusion",
-        "modules": [
-            {"enabled": True,  "model": 6,  "values": [28, 44, 46, 58]},
-            {"enabled": True,  "model": 19, "values": [62, 56, 30]},
-            {"enabled": True,  "model": 39, "values": [62, 58, 64, 62, 58, 64]},
-            {"enabled": True,  "model": 16, "values": [1, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [38]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 53]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 2,  "values": [28, 32, 430, 3]},
-            {"enabled": True,  "model": 3,  "values": [20, 26, 36, 52]},
-        ],
-    },
-    {
-        "id": "shred_satriani_vai",
-        "keywords": ["satriani", "vai", "malmsteen", "gilbert", "shred", "always with me", "for the love of god"],
-        "tag": "LEAD",
-        "role": "lead",
-        "modules": [
-            {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 13, "values": [66, 58, 34]},
-            {"enabled": True,  "model": 18, "values": [68, 58, 62, 64, 60, 62]},
-            {"enabled": True,  "model": 16, "values": [1, 0, 24, 20]},
-            {"enabled": True,  "model": 2,  "values": [56, 14, 34, 86]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 4, 2, 2, 54]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [32, 38, 450, 3]},
-            {"enabled": True,  "model": 3,  "values": [24, 30, 42, 54]},
-        ],
-    },
-    {
-        "id": "jazz_warm",
-        "keywords": ["jazz", "wes montgomery", "jim hall", "pat metheny", "bossa", "bebop"],
-        "tag": "CLEAN",
-        "role": "jazz",
-        "modules": [
-            {"enabled": True,  "model": 6,  "values": [38, 46, 44, 62]},
-            {"enabled": False, "model": 1,  "values": [45, 50, 20]},
-            {"enabled": True,  "model": 31, "values": [26, 62, 58, 44, 40, 74]},
-            {"enabled": True,  "model": 15, "values": [2, 1, 32, 28]},
-            {"enabled": True,  "model": 0,  "values": [26]},
-            {"enabled": True,  "model": 0,  "values": [2, 2, 0, -3, -4, 54]},
-            {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [18, 22, 340, 1]},
-            {"enabled": True,  "model": 1,  "values": [22, 28, 44, 46]},
-        ],
-    },
-    {
-        "id": "funk_clean",
-        "keywords": ["funk", "nile rodgers", "cory wong", "vulfpeck", "prince", "disco", "groove"],
-        "tag": "CLEAN",
-        "role": "funk",
-        "modules": [
-            {"enabled": True,  "model": 7,  "values": [22, 56, 68, 66]},
-            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
-            {"enabled": True,  "model": 1,  "values": [28, 54, 50, 68, 58, 75]},
-            {"enabled": True,  "model": 1,  "values": [2, 4, 24, 20]},
-            {"enabled": True,  "model": 0,  "values": [32]},
-            {"enabled": True,  "model": 0,  "values": [-2, 0, -2, 3, 4, 55]},
-            {"enabled": False, "model": 5,  "values": [48, 55, 50]},
-            {"enabled": False, "model": 0,  "values": [18, 20, 320, 1]},
-            {"enabled": True,  "model": 0,  "values": [14, 18, 26, 54]},
-        ],
-    },
-    {
-        "id": "neosoul_rnb",
-        "keywords": ["neo-soul", "neosoul", "r&b", "tom misch", "mateus asato", "isaiah sharkey"],
-        "tag": "CLEAN",
-        "role": "neosoul",
-        "modules": [
-            {"enabled": True,  "model": 6,  "values": [34, 48, 52, 64]},
-            {"enabled": False, "model": 19, "values": [58, 54, 22]},
-            {"enabled": True,  "model": 0,  "values": [32, 58, 56, 62, 54, 74]},
-            {"enabled": True,  "model": 0,  "values": [4, 1, 26, 22]},
-            {"enabled": True,  "model": 0,  "values": [28]},
-            {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": True,  "model": 11, "values": [32, 44, 52, 38]},
-            {"enabled": True,  "model": 1,  "values": [24, 28, 420, 1]},
-            {"enabled": True,  "model": 3,  "values": [24, 34, 48, 52]},
-        ],
-    },
-    {
         "id": "acoustic_flamenco",
         "keywords": ["acust", "acúst", "flamenco", "paco", "clasica", "clásica", "fingerstyle", "bolero", "vallenato", "folclor"],
-        "tag": "ACOUSTIC",
+        "tag": "ACUST",
         "role": "acoustic",
         "modules": [
             {"enabled": True,  "model": 6,  "values": [30, 44, 48, 66]},
@@ -820,15 +629,68 @@ def match_exact_profile(prompt_text: str):
 
 
 def detect_explicit_type_override(prompt_text: str):
-    """Detecta si el usuario pide explícitamente acústica, clean o distorsión."""
     txt = (prompt_text or "").lower()
-    if re.search(r"\b(acust|acúst|acoustic|flamenco|clasica|clásica)\b", txt):
+    if re.search(r"\b(acust|acúst|acoustic|flamenco|clasica|clásica|electroacust|electroacúst)\b", txt):
         return "acoustic"
-    if re.search(r"\b(dist|distorsion|distorsión|distortion|overdrive|fuzz)\b", txt):
+    if re.search(r"\b(high\s*gain|hi-gain|metal|djent)\b", txt):
+        return "heavy"
+    if re.search(r"\b(dist|distorsion|distorsión|distortion|fuzz|overdrive)\b", txt):
         return "dist"
     if re.search(r"\b(clean|limpia|limpio|limpios)\b", txt):
         return "clean"
     return None
+
+
+def parse_requested_segments(prompt_text: str) -> list:
+    """Divide el prompt por comas o conectores y extrae el tipo y efectos de cada tramo."""
+    raw = (prompt_text or "").strip()
+    if not raw:
+        return []
+
+    cleaned = re.sub(r"^.*?\b(lleva|incluye|tiene|con)\b\s+", "", raw, flags=re.IGNORECASE)
+    parts = [p.strip() for p in re.split(r",|\s+y\s+|\s+e\s+|;|\|", cleaned) if p.strip()]
+    if not parts:
+        parts = [raw]
+
+    segments = []
+    for seg in parts:
+        low = seg.lower()
+        has_delay = bool(re.search(r"\b(delay|dly|eco|echo)\b", low))
+        has_reverb = bool(re.search(r"\b(reverb|rev|hall|room|shimmer)\b", low))
+
+        if re.search(r"\b(acust|acúst|acoustic|flamenco|electroacust|electroacúst)\b", low):
+            role = "acoustic"
+            tag = "ACUST"
+        elif re.search(r"\b(high\s*gain|hi-gain|metal|djent|brutal)\b", low):
+            role = "heavy"
+            tag = "HIGAIN"
+        elif re.search(r"\b(dist|distorsion|distorsión|distortion|fuzz|overdrive|od)\b", low):
+            role = "dist"
+            tag = "DIST"
+        elif re.search(r"\b(crunch|rock)\b", low):
+            role = "crunch"
+            tag = "CRUNCH"
+        elif re.search(r"\b(blues)\b", low):
+            role = "blues"
+            tag = "BLUES"
+        elif re.search(r"\b(solo|lead)\b", low):
+            role = "lead"
+            tag = "LEAD"
+        elif re.search(r"\b(clean|limpia|limpio|limpios)\b", low):
+            role = "clean"
+            tag = "CLEAN"
+        else:
+            role = detect_role_from_prompt(seg)
+            tag = role.upper()
+
+        segments.append({
+            "text": seg,
+            "role": role,
+            "tag": tag,
+            "has_delay": has_delay,
+            "has_reverb": has_reverb,
+        })
+    return segments
 
 
 def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
@@ -846,7 +708,7 @@ def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
         return "djent"
     if any(k in txt for k in ["doom", "stoner", "queens of the stone", "kyuss"]):
         return "doom"
-    if any(k in txt for k in ["metal", "thrash", "avenged", "metallica", "megadeth", "slayer", "pantera", "dream theater", "opeth", "killswitch", "trivium"]):
+    if any(k in txt for k in ["metal", "thrash", "avenged", "metallica", "megadeth", "slayer", "pantera", "dream theater", "opeth", "killswitch", "trivium", "high gain", "hi-gain"]):
         return "heavy"
     if any(k in txt for k in ["shred", "vai", "satriani", "malmsteen", "gilbert", "solo", "lead", "guthrie", "fusion", "fusión"]):
         return "fusion" if any(k in txt for k in ["fusion", "fusión", "guthrie", "henderson", "mclaughlin"]) else "lead"
@@ -879,7 +741,6 @@ def detect_role_from_prompt(prompt_text: str, audio_analysis=None) -> str:
 
 
 def apply_pickup_compensation(modules: list, guitar_info: str, role: str) -> list:
-    """Ajuste de sonidista según el tipo de pastilla declarado."""
     g = (guitar_info or "").lower()
     if not g.strip():
         return modules
@@ -954,8 +815,9 @@ def extract_reference_tag(prompt_text: str) -> str:
         "de", "del", "la", "el", "los", "las", "un", "una", "con", "sin",
         "para", "por", "en", "y", "o", "que", "tono", "preset", "haz",
         "quiero", "tipo", "estilo", "cancion", "canción", "solo", "limpia",
-        "limpio", "acustica", "acústica", "distorsion", "distorsión", "distortion",
-        "clean", "dist", "fuerte", "volumen", "guitarra", "suave", "banco",
+        "limpio", "limpios", "acustica", "acústica", "electrica", "eléctrica",
+        "guitarra", "lleva", "incluye", "distorsion", "distorsión", "distortion",
+        "high", "gain", "delay", "reverb", "clean", "dist", "fuerte", "volumen", "suave", "banco",
     }
     meaningful = [w for w in clean_words if w not in stop_words]
     if meaningful:
@@ -963,8 +825,7 @@ def extract_reference_tag(prompt_text: str) -> str:
     return "TONO"
 
 
-def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = None) -> str:
-    """Genera títulos cortos, claros y fieles al tipo real del preset (ej: ACDC CLEAN, ACDC DIST)."""
+def generate_preset_name(prompt_text: str, mode_hint: str = "TONO", role: str = None) -> str:
     role_short_tags = {
         "acoustic": "ACUST",
         "country": "COUNTRY",
@@ -979,7 +840,7 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
         "blues": "BLUES",
         "crunch": "CRUNCH",
         "dist": "DIST",
-        "heavy": "DIST",
+        "heavy": "HIGAIN",
         "djent": "DJENT",
         "doom": "DOOM",
         "lead": "LEAD",
@@ -987,6 +848,8 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
 
     if mode_hint and mode_hint.upper() in role_short_tags:
         type_tag = role_short_tags[mode_hint.upper()]
+    elif mode_hint and mode_hint.upper() in ("HIGAIN", "ACUST"):
+        type_tag = mode_hint.upper()
     elif role and role.lower() in role_short_tags:
         type_tag = role_short_tags[role.lower()]
     else:
@@ -1053,28 +916,37 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
 
 
 def plan_bank_roles(prompt_text: str, is_random: bool = False, audio_analysis=None) -> list:
-    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
-    primary_role = detect_role_from_prompt(prompt_text, audio_analysis)
-
+    """Arma los 4 canales (A, B, C, D) siguiendo exactamente lo pedido."""
     if is_random:
         random_banks = [
-            [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist")],
+            [("ACUST", "acoustic"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist")],
             [("CLEAN", "clean"), ("FUNK", "funk"), ("CRUNCH", "crunch"), ("DJENT", "djent")],
-            [("ACOUSTIC", "acoustic"), ("NEOSOUL", "neosoul"), ("BLUES", "blues"), ("LEAD", "lead")],
+            [("ACUST", "acoustic"), ("NEOSOUL", "neosoul"), ("BLUES", "blues"), ("LEAD", "lead")],
             [("CLEAN", "clean"), ("BLUES", "blues"), ("DOOM", "doom"), ("DIST", "heavy")],
-            [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("LEAD", "lead")],
         ]
         return random.choice(random_banks)
 
-    if primary_role in ("djent", "heavy", "dist", "doom"):
-        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", primary_role), ("LEAD", "lead")]
-    if primary_role in ("jazz", "fusion", "neosoul", "funk"):
-        return [("CLEAN", "clean"), ("NEOSOUL", "neosoul"), ("FUNK", "funk"), ("FUSION", "fusion")]
-    if primary_role in ("acoustic", "country", "reggae", "surf"):
-        return [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues"), ("LEAD", "lead")]
+    segments = parse_requested_segments(prompt_text)
+    plan = [(seg["tag"], seg["role"]) for seg in segments[:MAX_BANK_PRESETS]]
 
-    first_role = ("ACOUSTIC", "acoustic") if (measured_db is not None and measured_db < -26.0) else ("CLEAN", "clean")
-    return [first_role, ("BLUES", "blues"), ("CRUNCH", "crunch"), ("DIST", "dist")]
+    used_roles = {r for _, r in plan}
+    fallback_pool = [
+        ("ACUST", "acoustic"),
+        ("CLEAN", "clean"),
+        ("CRUNCH", "crunch"),
+        ("DIST", "dist"),
+    ]
+    for tag, role in fallback_pool:
+        if len(plan) >= MAX_BANK_PRESETS:
+            break
+        if role not in used_roles:
+            plan.append((tag, role))
+            used_roles.add(role)
+
+    while len(plan) < MAX_BANK_PRESETS:
+        plan.append(("CLEAN", "clean"))
+
+    return plan[:MAX_BANK_PRESETS]
 
 
 def build_preset_payload(
@@ -1095,7 +967,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [25]},
             {"enabled": True,  "model": 0,  "values": [2, -1, 0, 2, 3, 55]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [22, 28, 420, 3]},
+            {"enabled": False, "model": 0,  "values": [22, 28, 420, 3]},
             {"enabled": True,  "model": 1,  "values": [24, 34, 46, 55]},
         ],
         "jazz": [
@@ -1166,13 +1038,13 @@ def build_preset_payload(
         ],
         "blues": [
             {"enabled": True,  "model": 6,  "values": [30, 45, 50, 58]},
-            {"enabled": True,  "model": 25, "values": [60, 56, 36]},
+            {"enabled": True,  "model": 25, "values": [52, 56, 28]},
             {"enabled": True,  "model": 5,  "values": [46, 58, 60, 62, 54, 68]},
             {"enabled": True,  "model": 4,  "values": [2, 0, 28, 22]},
             {"enabled": True,  "model": 0,  "values": [34]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [26, 30, 380, 1]},
+            {"enabled": False, "model": 1,  "values": [26, 30, 380, 1]},
             {"enabled": True,  "model": 4,  "values": [20, 28, 38, 52]},
         ],
         "djent": [
@@ -1183,7 +1055,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 2,  "values": [68, 10, 28, 92]},
             {"enabled": True,  "model": 1,  "values": [-2, -2, 1, 3, 4, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [20, 25, 410, 3]},
+            {"enabled": False, "model": 0,  "values": [20, 25, 410, 3]},
             {"enabled": True,  "model": 3,  "values": [16, 20, 28, 50]},
         ],
         "doom": [
@@ -1194,7 +1066,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 2,  "values": [58, 20, 40, 80]},
             {"enabled": True,  "model": 0,  "values": [4, 2, 0, -2, -1, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [24, 34, 450, 2]},
+            {"enabled": False, "model": 1,  "values": [24, 34, 450, 2]},
             {"enabled": True,  "model": 1,  "values": [22, 34, 52, 46]},
         ],
         "fusion": [
@@ -1226,8 +1098,8 @@ def build_preset_payload(
             {"enabled": True,  "model": 15, "values": [2, 1, 20, 25]},
             {"enabled": True,  "model": 0,  "values": [30]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
-            {"enabled": True,  "model": 11, "values": [35, 45, 55, 40]},
-            {"enabled": True,  "model": 0,  "values": [28, 34, 430, 3]},
+            {"enabled": False, "model": 11, "values": [35, 45, 55, 40]},
+            {"enabled": False, "model": 0,  "values": [28, 34, 430, 3]},
             {"enabled": True,  "model": 3,  "values": [24, 30, 45, 52]},
         ],
     }
@@ -1243,13 +1115,13 @@ def build_preset_payload(
         is_lead = role == "lead"
         base_modules = [
             {"enabled": False, "model": 6,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [72 if is_lead else 70, 62, 16]},
-            {"enabled": True,  "model": 36, "values": [70, 60, 52 if is_lead else 46, 66, 62, 60]},
+            {"enabled": True,  "model": 1,  "values": [76 if role == "heavy" else 70, 62, 16]},
+            {"enabled": True,  "model": 36, "values": [74 if role == "heavy" else 70, 60, 52 if is_lead else 46, 66, 62, 60]},
             {"enabled": True,  "model": 18, "values": [2, 0, 24, 20]},
             {"enabled": True,  "model": 2,  "values": [62, 12, 30, 90]},
             {"enabled": True,  "model": 0,  "values": [2, -1, 3 if is_lead else -2, 2, 4, 54 if is_lead else 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [30 if is_lead else 18, 34 if is_lead else 22, 440, 3]},
+            {"enabled": bool(is_lead), "model": 0,  "values": [30 if is_lead else 18, 34 if is_lead else 22, 440, 3]},
             {"enabled": True,  "model": 3,  "values": [22 if is_lead else 14, 28 if is_lead else 18, 36, 52]},
         ]
     elif role in presets_by_role:
@@ -1266,11 +1138,10 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [38]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [22, 26, 380, 1]},
+            {"enabled": False, "model": 1,  "values": [22, 26, 380, 1]},
             {"enabled": True,  "model": 0,  "values": [18, 24, 34, 52]},
         ]
 
-    # Refinamiento fino según métricas del audio adjunto (si existe)
     if isinstance(audio_analysis, dict) and audio_analysis.get("hf_ratio") is not None:
         hf = audio_analysis["hf_ratio"]
         if len(base_modules) > 2 and len(base_modules[2]["values"]) >= 6:
@@ -1284,17 +1155,35 @@ def build_preset_payload(
     pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role)
     balanced_modules = apply_volume_balance(pickup_adjusted, role, target_balance, measured_db)
 
-    # Autoverificación de coherencia tonal entre nombre, tipo (role) y ganancia/módulos
-    upper_name = preset_name.upper()
-    if role == "clean":
-        balanced_modules[1]["enabled"] = False
-    elif role == "acoustic":
+    segments = parse_requested_segments(prompt_text)
+    seg_for_slot = segments[(slot - 1) % len(segments)] if segments else {"has_delay": False, "has_reverb": False}
+
+    if role == "acoustic":
         balanced_modules[1]["enabled"] = False
         balanced_modules[2]["model"] = 52
+        if len(balanced_modules[2]["values"]) >= 6:
+            balanced_modules[2]["values"][0] = clamp_val(min(balanced_modules[2]["values"][0], 26))
+        balanced_modules[8]["enabled"] = True
+    elif role == "clean":
+        balanced_modules[1]["enabled"] = False
     elif role in ("dist", "heavy", "djent", "doom"):
         balanced_modules[1]["enabled"] = True
-        if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 45:
-            balanced_modules[1]["values"][2] = 60
+        if len(balanced_modules[1]["values"]) >= 3:
+            min_gain = 74 if role == "heavy" else 58
+            if balanced_modules[1]["values"][2] < min_gain:
+                balanced_modules[1]["values"][2] = min_gain
+
+    if seg_for_slot.get("has_delay"):
+        balanced_modules[7]["enabled"] = True
+        if len(balanced_modules[7]["values"]) >= 2:
+            balanced_modules[7]["values"][0] = clamp_val(max(balanced_modules[7]["values"][0], 28))
+            balanced_modules[7]["values"][1] = clamp_val(max(balanced_modules[7]["values"][1], 32))
+
+    if seg_for_slot.get("has_reverb"):
+        balanced_modules[8]["enabled"] = True
+        if len(balanced_modules[8]["values"]) >= 2:
+            balanced_modules[8]["values"][0] = clamp_val(max(balanced_modules[8]["values"][0], 24))
+            balanced_modules[8]["values"][1] = clamp_val(max(balanced_modules[8]["values"][1], 34))
 
     bank_num = ((slot - 1) // 4) + 1
     ch_let = CHANNELS[(slot - 1) % 4]
@@ -1319,18 +1208,16 @@ def run_generation_with_verification(
     audio_analysis: dict,
     is_random: bool = False,
 ):
-    """Ejecuta el análisis con pausa mínima de 5 segundos y autoverificación completa."""
     start_ts = time.monotonic()
-    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
 
-    with st.status("Analizando referencia, audio y arquitectura DSP de la GE150 Max Li...", expanded=True) as status_box:
-        st.write("1/4 · Identificando referencia musical, tipo (Clean / Acústica / Distorsión) y título corto...")
+    with st.status("Analizando referencia, segmentos, audio y DSP de la GE150 Max Li...", expanded=True) as status_box:
+        st.write("1/4 · Separando segmentos solicitados (acústica, clean, distorsión, delay)...")
         time.sleep(1.3)
 
-        st.write("2/4 · Evaluando señal de audio, dinámica y respuesta de pastillas...")
+        st.write("2/4 · Evaluando audio, dinámica y compensación de pastillas...")
         time.sleep(1.3)
 
-        st.write("3/4 · Calculando modelos de FX, DS, AMP, CAB, EQ y balance de salida...")
+        st.write("3/4 · Configurando FX, DS, AMP, CAB, NS, EQ, MOD, DLY y REV...")
         generated_list = []
 
         if qty_choice.startswith("4"):
@@ -1352,17 +1239,23 @@ def run_generation_with_verification(
         else:
             count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
             count = min(MAX_BANK_PRESETS, max(1, count))
-            base_role = detect_role_from_prompt(prompt_text, audio_analysis)
-            seq_roles = (
-                [base_role, "blues", "lead"]
-                if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul")
-                else [base_role, "lead", "clean"]
-            )
+            segments = parse_requested_segments(prompt_text)
 
             for idx in range(count):
                 slot_num = idx + 1
-                role_use = base_role if idx == 0 else seq_roles[idx % len(seq_roles)]
-                hint = role_use.upper()
+                if idx < len(segments):
+                    role_use = segments[idx]["role"]
+                    hint = segments[idx]["tag"]
+                else:
+                    base_role = detect_role_from_prompt(prompt_text, audio_analysis)
+                    seq_roles = (
+                        [base_role, "blues", "lead"]
+                        if base_role in ("clean", "acoustic", "ambient", "jazz", "funk", "neosoul")
+                        else [base_role, "lead", "clean"]
+                    )
+                    role_use = seq_roles[idx % len(seq_roles)]
+                    hint = role_use.upper()
+
                 p_name = generate_preset_name(prompt_text, hint, role=role_use)
                 generated_list.append(
                     build_preset_payload(
@@ -1394,7 +1287,6 @@ def run_generation_with_verification(
 
 
 def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
-    """Envía los presets al MooeRig Studio V2 sin refrescar la página."""
     limited = presets_to_send[:MAX_BANK_PRESETS]
     b = max(1, min(50, int(bank_num)))
     start_slot = (b - 1) * 4 + 1
@@ -1592,18 +1484,6 @@ with tab1:
         lava_title("Selección por banco y exportación a la Mooer GE150 Max Li")
         presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
         batch_id = st.session_state.get("gen_batch_id", 0)
-        resumen_items = [f"{p['bank']} ({p['name']})" for p in presets]
-        st.success(f"Generado y verificado ({len(presets)}/4 máx.): {', '.join(resumen_items)}")
-
-        st.markdown(
-            """
-            <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
-                <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
-                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
 
         bank_options = list(range(50, 0, -1))
         b_col1, b_col2, b_col3 = st.columns([1.4, 1.2, 1.8])
@@ -1632,6 +1512,26 @@ with tab1:
                     key="single_channel_in_bank",
                 )
 
+        display_presets = []
+        for idx_p, p in enumerate(presets):
+            item_copy = dict(p)
+            ch_use = CHANNELS[idx_p % 4] if len(presets) == 4 else (chosen_channel if idx_p == 0 else CHANNELS[idx_p % 4])
+            item_copy["bank"] = f"{selected_bank}{ch_use}"
+            display_presets.append(item_copy)
+
+        resumen_items = [f"{p['bank']} ({p['name']})" for p in display_presets]
+        st.success(f"Generado y verificado ({len(display_presets)}/4 máx.): {', '.join(resumen_items)}")
+
+        st.markdown(
+            """
+            <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
+                <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
+                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         with b_col3:
             st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
             btn_label = (
@@ -1645,9 +1545,9 @@ with tab1:
                 help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
                 use_container_width=True,
             ):
-                send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
+                send_bank_export_without_refresh(display_presets, selected_bank, chosen_channel)
 
-        for idx_p, p in enumerate(presets):
+        for idx_p, p in enumerate(display_presets):
             st.markdown(f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · Verificado: `OK`")
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
@@ -1660,7 +1560,7 @@ with tab1:
                 data=json.dumps(p, indent=2),
                 file_name=f"ge150_max_li_{p['bank']}_{p['name'].lower().replace(' ', '_')}.json",
                 mime="application/json",
-                key=f"dl_{batch_id}_{idx_p}_{p['slot']}_{p['name']}",
+                key=f"dl_{batch_id}_{idx_p}_{selected_bank}_{p['name']}",
             )
 
 with tab2:
