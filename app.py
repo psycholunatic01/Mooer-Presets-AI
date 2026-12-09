@@ -375,8 +375,6 @@ DYNAMIC_PLACEHOLDERS = [f"Ej: {item[0]}" for item in RANDOM_CATALOG]
 
 if "placeholder_idx" not in st.session_state:
     st.session_state["placeholder_idx"] = random.randint(0, len(DYNAMIC_PLACEHOLDERS) - 1)
-else:
-    st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
 
 STUDIO_FILENAME = "mooerig_studio.html"
 
@@ -534,9 +532,13 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
             raw = wf.readframes(min(n_frames, sr * 15))
             if sampwidth == 2:
                 count = len(raw) // 2
+                if count <= 0:
+                    return result
                 samples = struct.unpack("<" + "h" * count, raw)
                 peak_max = 32768.0
             else:
+                if len(raw) <= 0:
+                    return result
                 samples = [b - 128 for b in raw]
                 peak_max = 128.0
             if not samples:
@@ -544,6 +546,8 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
 
             mono = [float(s) / peak_max for s in (samples[::n_channels] if n_channels > 1 else samples)]
             n = len(mono)
+            if n == 0:
+                return result
             sq_sum = sum(x * x for x in mono)
             rms = math.sqrt(sq_sum / n)
             peak = max(abs(x) for x in mono)
@@ -567,7 +571,8 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
 
             mid = max(1, n // 2)
             rms_first = math.sqrt(sum(x * x for x in mono[:mid]) / mid)
-            rms_second = math.sqrt(sum(x * x for x in mono[mid:]) / max(1, n - mid))
+            second_part = mono[mid:] if mid < n else mono
+            rms_second = math.sqrt(sum(x * x for x in second_part) / max(1, len(second_part)))
             if rms_second > rms_first * 1.25:
                 temporal_arc = "creciente (base suave -> subida/lead)"
             elif rms_first > rms_second * 1.25:
@@ -617,7 +622,13 @@ def detect_guitar_and_pickup_profile(guitar_info: str, brand: str, model_name: s
     elif any(k in g for k in ["humbucker", "hb", "les paul", "hh", "hsh", "sg", "prs", "ibanez", "jackson", "esp", "ltd"]):
         pickup_type = "humbucker (cuerpo medio-grave y menor hum natural)"
 
-    is_extended_range = any(k in g for k in ["7 cuerdas", "7-string", "7 string", "8 cuerdas", "baritone", "barítono", "drop a", "drop g", "afinado grave"])
+    is_extended_range = any(
+        k in g
+        for k in [
+            "7 cuerdas", "7-string", "7 string", "8 cuerdas",
+            "baritone", "barítono", "drop a", "drop g", "afinado grave",
+        ]
+    )
 
     return {
         "pickup_type": pickup_type,
@@ -637,13 +648,13 @@ def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_
     acoustic_kw = [
         "acust", "acúst", "acoustic", "flamenco", "clasica", "clásica", "classical",
         "fingerstyle", "nylon", "cuerdas de nylon", "folk", "unplugged", "bolero",
-        "tango", "vallenato", "trova", "bossa"
+        "tango", "vallenato", "trova", "bossa",
     ]
     electric_kw = [
         "electric", "eléctric", "distorsion", "distorsión", "distortion", "overdrive",
         "crunch", "fuzz", "riff", "solo", "lead", "shred", "metal", "thrash", "djent",
         "doom", "blues", "rock", "funk", "jazz", "fusión", "fusion", "ampli", "amp",
-        "humbucker", "strat", "tele", "les paul", "sg", "prs", "ibanez", "jackson", "gretsch"
+        "humbucker", "strat", "tele", "les paul", "sg", "prs", "ibanez", "jackson", "gretsch",
     ]
     no_guitar_kw = ["sin guitarra", "no guitar", "solo voz", "acappella", "a capella", "bateria sola", "batería sola"]
 
@@ -1260,7 +1271,7 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
                 notes_out.append(f"Gain de AMP moderado a {amp_gain_cap} para mantener definición sin empastar.")
 
         if i == 4 and len(vals) >= 1:
-            high_gain_active = (i == 4) and (
+            high_gain_active = (
                 (len(modules) > 1 and modules[1]["enabled"] and len(modules[1]["values"]) >= 3 and modules[1]["values"][2] >= 35)
                 or (len(modules) > 2 and len(modules[2]["values"]) >= 1 and modules[2]["values"][0] >= 55)
                 or pp.get("is_split_or_single")
@@ -1837,15 +1848,16 @@ def build_preset_payload(
     gain_safe = sanitize_gain_and_noise(chain_pro, role, prompt_text, pickup_profile, revision_notes)
     balanced_modules = apply_volume_balance(gain_safe, role, target_balance, measured_db, notes_out=revision_notes)
 
-    if role == "clean":
-        balanced_modules[1]["enabled"] = False
-    elif role == "acoustic":
-        balanced_modules[1]["enabled"] = False
-        balanced_modules[2]["model"] = 52
-    elif role in ("dist", "heavy", "djent", "doom"):
-        balanced_modules[1]["enabled"] = True
-        if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 40:
-            balanced_modules[1]["values"][2] = 54
+    if len(balanced_modules) > 2:
+        if role == "clean":
+            balanced_modules[1]["enabled"] = False
+        elif role == "acoustic":
+            balanced_modules[1]["enabled"] = False
+            balanced_modules[2]["model"] = 52
+        elif role in ("dist", "heavy", "djent", "doom"):
+            balanced_modules[1]["enabled"] = True
+            if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 40:
+                balanced_modules[1]["values"][2] = 54
 
     guitar_eq_label = f"{guitar_brand} · {guitar_model}"
     sequence_plan, ctrl_manual_guide = build_sequence_and_ctrl_guide(
@@ -1986,7 +1998,7 @@ def run_generation_with_verification(
 
         time.sleep(1.3)
 
-        st.write("4/4 · Revisión final de coherencia, nivel de salida, ruido y seguridad 0x8B...")
+        st.write("4/4 · Revisión final de coherencia, nivel de salida, ruido y seguridad DSP...")
         elapsed = time.monotonic() - start_ts
         if elapsed < MIN_ANALYSIS_SECONDS:
             time.sleep(MIN_ANALYSIS_SECONDS - elapsed)
@@ -2003,6 +2015,8 @@ def run_generation_with_verification(
 
 def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
     """Envía los presets y la EQ de guitarra al MooeRig Studio V2 sin refrescar la página."""
+    if not presets_to_send:
+        return
     limited = presets_to_send[:MAX_BANK_PRESETS]
     b = max(1, min(50, int(bank_num)))
     start_slot = (b - 1) * 4 + 1
@@ -2217,7 +2231,7 @@ with tab1:
                 f"Secuencia: **{audio_analysis['temporal_arc']}**"
             )
         else:
-            st.caption("Audio adjunto recibido (secuencia y balance adaptados a la referencia).")
+            st.caption("Audio adjunto recibido (formato no-WAV o comprimido: secuencia y balance adaptados a la referencia).")
 
     effective_prompt_preview = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
     presence_info = analyze_guitar_presence_and_types(
@@ -2230,6 +2244,7 @@ with tab1:
     )
 
     if dice_clicked:
+        st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
         rand_presence = analyze_guitar_presence_and_types(rand_prompt, guitar_val, audio_analysis, has_audio=has_audio)
         if qty_val.startswith("4"):
@@ -2280,7 +2295,7 @@ with tab1:
             eq_mode_idx=selected_eq_mode,
         )
 
-    if "generated_presets" in st.session_state:
+    if "generated_presets" in st.session_state and st.session_state["generated_presets"]:
         lava_title("Selección por banco, revisión técnica y exportación a la Mooer GE150 Max Li")
         presets = st.session_state["generated_presets"][:MAX_BANK_PRESETS]
         batch_id = st.session_state.get("gen_batch_id", 0)
@@ -2291,7 +2306,7 @@ with tab1:
             """
             <div id="pedalStatusBoxEl" class="pedal-status-box pedal-status-off">
                 <span id="pedalLiveIndicatorText">○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada</span>
-                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco · Sin 0x8B</span>
+                <span style="font-family:monospace; font-size:0.78rem;">Límite: 1 a 4 por Banco · Modo Seguro</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -2354,7 +2369,7 @@ with tab1:
             )
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
-                m = p["modules"][i]
+                m = p["modules"][i] if i < len(p["modules"]) else {"enabled": False, "model": 0}
                 state_txt = "ON" if m["enabled"] else "OFF"
                 cols[i].caption(f"**{code}**\n{state_txt} · Mod {m['model']}")
 
