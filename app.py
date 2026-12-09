@@ -236,10 +236,10 @@ GUITAR_6STRING_DB = {
             "Eric Johnson", "Gilmour Black", "Ultra II", "Highway One", "JV Modified"
         ],
         "freq_profile": {"low_hz": 120, "mid_hz": 2200, "high_hz": 4500},
-        "eq_g_5band": [2, 1, -1, 4, 3, 52],
-        "eq_hm_5band": [1, 0, -1, 4, 4, 52],
-        "eq_g6_6band": [2, 1, 0, -1, 3, 4, 52],
-        "note": "Realza chime (1.6k–4.5kHz) y controla graves fofos (<120Hz)."
+        "eq_g_5band": [2, 1, -1, 2, 1, 52],
+        "eq_hm_5band": [1, 0, -1, 2, 2, 52],
+        "eq_g6_6band": [2, 1, 0, -1, 2, 2, 52],
+        "note": "Realza chime moderado (1.6k–4.5kHz) sin picos chillones y controla graves fofos (<120Hz)."
     },
     "Fender Telecaster": {
         "models": [
@@ -247,10 +247,10 @@ GUITAR_6STRING_DB = {
             "Thinline", "Baja Tele", "Brad Paisley", "Jim Root", "Vintera II"
         ],
         "freq_profile": {"low_hz": 130, "mid_hz": 1900, "high_hz": 4000},
-        "eq_g_5band": [2, 2, 1, 4, 2, 52],
-        "eq_hm_5band": [2, 1, 1, 4, 3, 52],
-        "eq_g6_6band": [2, 2, 1, 1, 3, 3, 52],
-        "note": "Mantiene twang y ataque (1.9k–4kHz) suavizando picos filosos."
+        "eq_g_5band": [2, 2, 1, 2, 1, 52],
+        "eq_hm_5band": [2, 1, 1, 2, 1, 52],
+        "eq_g6_6band": [2, 2, 1, 1, 2, 1, 52],
+        "note": "Mantiene twang y ataque (1.9k–4kHz) domando agudos filosos."
     },
     "Gibson Les Paul": {
         "models": [
@@ -258,10 +258,10 @@ GUITAR_6STRING_DB = {
             "Traditional", "Supreme", "Slash Signature", "Junior P90", "Modern"
         ],
         "freq_profile": {"low_hz": 110, "mid_hz": 1500, "high_hz": 3200},
-        "eq_g_5band": [-1, -2, 2, 4, 2, 51],
-        "eq_hm_5band": [-2, -2, 2, 3, 1, 51],
-        "eq_g6_6band": [-1, -2, -1, 2, 3, 2, 51],
-        "note": "Limpia acumulación en 200–450Hz y da claridad en 1.5k–3.2kHz."
+        "eq_g_5band": [-1, -2, 2, 2, 1, 51],
+        "eq_hm_5band": [-2, -2, 2, 2, 0, 51],
+        "eq_g6_6band": [-1, -2, -1, 2, 2, 1, 51],
+        "note": "Limpia acumulación en 200–450Hz y da claridad en 1.5k–3.2kHz sin saturar agudos."
     },
     "Gibson SG": {
         "models": [
@@ -269,10 +269,10 @@ GUITAR_6STRING_DB = {
             "Modern", "Goth", "70s Tribute", "Pelham Blue", "Supreme"
         ],
         "freq_profile": {"low_hz": 115, "mid_hz": 1600, "high_hz": 3500},
-        "eq_g_5band": [-1, 0, 3, 4, 2, 52],
-        "eq_hm_5band": [-1, 0, 3, 4, 2, 52],
-        "eq_g6_6band": [-1, 0, 0, 3, 4, 2, 52],
-        "note": "Potencia medios agresivos (800Hz–2.5kHz) con graves firmes."
+        "eq_g_5band": [-1, 0, 2, 2, 1, 52],
+        "eq_hm_5band": [-1, 0, 2, 2, 1, 52],
+        "eq_g6_6band": [-1, 0, 0, 2, 2, 1, 52],
+        "note": "Medios firmes (800Hz–2.5kHz) con graves controlados y sin pitidos."
     },
     "PRS": {
         "models": [
@@ -280,10 +280,10 @@ GUITAR_6STRING_DB = {
             "Mark Holcomb", "Dustie Waring", "Mira", "Starla", "Hollowbody II"
         ],
         "freq_profile": {"low_hz": 110, "mid_hz": 1600, "high_hz": 4000},
-        "eq_g_5band": [1, 0, 1, 3, 3, 52],
-        "eq_hm_5band": [1, 0, 1, 3, 3, 52],
-        "eq_g6_6band": [1, 0, 0, 1, 3, 3, 52],
-        "note": "Curva balanceada con articulación media-alta y agudos sedosos."
+        "eq_g_5band": [1, 0, 1, 2, 1, 52],
+        "eq_hm_5band": [1, 0, 1, 2, 1, 52],
+        "eq_g6_6band": [1, 0, 0, 1, 2, 1, 52],
+        "note": "Curva balanceada con articulación media y agudos suaves."
     },
     "Ibanez": {
         "models": [
@@ -291,10 +291,10 @@ GUITAR_6STRING_DB = {
             "PIA3761", "Prestige RG", "Gio GRX", "IC420 Iceman", "Talman TM302"
         ],
         "freq_profile": {"low_hz": 100, "mid_hz": 2200, "high_hz": 4000},
-        "eq_g_5band": [1, -2, 0, 4, 4, 52],
-        "eq_hm_5band": [0, -2, 0, 4, 4, 52],
-        "eq_g6_6band": [1, -1, -2, 1, 4, 4, 52],
-        "note": "Ajusta graves para tight palm-mute y realza 2.2k–4kHz para velocidad."
+        "eq_g_5band": [1, -2, 0, 2, 1, 52],
+        "eq_hm_5band": [0, -2, 0, 2, 1, 52],
+        "eq_g6_6band": [1, -1, -2, 1, 2, 1, 52],
+        "note": "Graves firmes para palm-mute y agudos domados para evitar chillidos en lead."
     },
     "ESP / LTD": {
         "models": [
@@ -302,10 +302,10 @@ GUITAR_6STRING_DB = {
             "MH-1000", "EX-401", "Alexi Laiho", "SC-607B (6c)", "Deluxe H-1007"
         ],
         "freq_profile": {"low_hz": 100, "mid_hz": 2200, "high_hz": 4000},
-        "eq_g_5band": [1, -2, 1, 4, 3, 52],
-        "eq_hm_5band": [0, -2, 2, 4, 3, 52],
-        "eq_g6_6band": [1, -1, -2, 2, 4, 3, 52],
-        "note": "Graves controlados (<120Hz) y presencia definida en 1.6k–4kHz."
+        "eq_g_5band": [1, -2, 1, 2, 1, 52],
+        "eq_hm_5band": [0, -2, 2, 2, 1, 52],
+        "eq_g6_6band": [1, -1, -2, 2, 2, 1, 52],
+        "note": "Graves controlados (<120Hz) y definición sin estridencia."
     },
     "Jackson": {
         "models": [
@@ -313,10 +313,10 @@ GUITAR_6STRING_DB = {
             "Adrian Smith SDX", "Pro Plus Series", "JS32", "Mark Morton", "X Series"
         ],
         "freq_profile": {"low_hz": 105, "mid_hz": 2200, "high_hz": 4000},
-        "eq_g_5band": [0, -2, 1, 4, 4, 52],
-        "eq_hm_5band": [0, -2, 1, 4, 4, 52],
-        "eq_g6_6band": [0, -1, -2, 1, 4, 4, 52],
-        "note": "Ataque afilado y articulación limpia en 2.2k–4kHz."
+        "eq_g_5band": [0, -2, 1, 2, 1, 52],
+        "eq_hm_5band": [0, -2, 1, 2, 1, 52],
+        "eq_g6_6band": [0, -1, -2, 1, 2, 1, 52],
+        "note": "Ataque definido con agudos contenidos para no disparar acoples."
     },
     "Gretsch": {
         "models": [
@@ -324,10 +324,10 @@ GUITAR_6STRING_DB = {
             "Setzer Hot Rod", "Penguin", "Jet Club", "G2210 Junior", "G6120"
         ],
         "freq_profile": {"low_hz": 110, "mid_hz": 1600, "high_hz": 6600},
-        "eq_g_5band": [0, -2, 1, 3, 4, 52],
-        "eq_hm_5band": [0, -2, 1, 3, 5, 52],
-        "eq_g6_6band": [0, -1, -2, 1, 3, 4, 52],
-        "note": "Reduce retumbo en 200–400Hz y abre brillo cristalino en 4k–6.6kHz."
+        "eq_g_5band": [0, -2, 1, 2, 2, 52],
+        "eq_hm_5band": [0, -2, 1, 2, 2, 52],
+        "eq_g6_6band": [0, -1, -2, 1, 2, 2, 52],
+        "note": "Reduce retumbo en 200–400Hz y mantiene brillo limpio sin silbidos."
     },
     "Music Man": {
         "models": [
@@ -335,23 +335,23 @@ GUITAR_6STRING_DB = {
             "Axis / EVH", "Albert Lee", "LIII Luke", "BFR JP6", "Mariposa"
         ],
         "freq_profile": {"low_hz": 100, "mid_hz": 1600, "high_hz": 4000},
-        "eq_g_5band": [1, -1, 1, 4, 3, 52],
-        "eq_hm_5band": [1, -1, 1, 4, 3, 52],
-        "eq_g6_6band": [1, 0, -1, 1, 4, 3, 52],
-        "note": "Respuesta rápida con rango dinámico amplio y medios claros."
+        "eq_g_5band": [1, -1, 1, 2, 1, 52],
+        "eq_hm_5band": [1, -1, 1, 2, 1, 52],
+        "eq_g6_6band": [1, 0, -1, 1, 2, 1, 52],
+        "note": "Respuesta rápida con rango dinámico limpio y controlado."
     },
 }
 
 RANDOM_CATALOG = [
     ("Rock clásico estilo Led Zeppelin con pegada", "ZEPP CRUNCH", "crunch"),
-    ("Hard rock ochentero tipo Van Halen con presencia", "VH DIST", "dist"),
+    ("Hard rock ochentero tipo Van Halen con presencia", "VH CRUNCH", "crunch"),
     ("Rock progresivo estilo Pink Floyd con espacialidad", "FLOYD AMBIENT", "ambient"),
-    ("Grunge noventero crudo estilo Alice in Chains", "GRUNGE DIST", "dist"),
+    ("Grunge noventero crudo estilo Alice in Chains", "GRUNGE CRUNCH", "crunch"),
     ("Rock en español estilo Soda Stereo / Cerati", "SODA CLEAN", "clean"),
     ("Rock argentino tipo Spinetta / Charly con calidez", "SPINETTA BLUES", "blues"),
     ("Surf rock brillante con spring reverb", "SURF CLEAN", "surf"),
-    ("Thrash metal agresivo estilo Metallica / Megadeth", "THRASH DIST", "heavy"),
-    ("Metal melódico y solos estilo Avenged Sevenfold", "A7X DIST", "heavy"),
+    ("Thrash metal controlado estilo Metallica / Megadeth", "THRASH DIST", "heavy"),
+    ("Metal melódico articulado estilo Avenged Sevenfold", "A7X DIST", "heavy"),
     ("Metal progresivo técnico estilo Dream Theater / Gojira", "PROG DJENT", "djent"),
     ("Djent moderno y graves definidos estilo Periphery / Meshuggah", "DJENT DIST", "djent"),
     ("Doom / stoner metal pesado y denso", "STONER DOOM", "doom"),
@@ -364,7 +364,7 @@ RANDOM_CATALOG = [
     ("Funk limpio percusivo estilo Nile Rodgers / Cory Wong", "FUNK CLEAN", "funk"),
     ("Neo-soul y R&B suave estilo Tom Misch / Mateus Asato", "NEOSOUL CLEAN", "neosoul"),
     ("Reggae / ska limpio con offbeat y calidez", "REGGAE CLEAN", "reggae"),
-    ("Shred y guitarra instrumental estilo Satriani / Vai", "SHRED LEAD", "lead"),
+    ("Shred y guitarra instrumental articulada estilo Satriani / Vai", "SHRED LEAD", "lead"),
     ("Flamenco y acústica expresiva estilo Paco de Lucía", "FLAMENCO AC", "acoustic"),
     ("Fingerstyle moderno y folclor latinoamericano cálido", "FOLK ACOUSTIC", "acoustic"),
 ]
@@ -582,7 +582,7 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
             if rms_db < -25.0 and crest_db > 13.0:
                 inferred_role = "clean"
             elif rms_db > -15.5 and crest_db < 9.5 and hf_ratio > 0.45:
-                inferred_role = "dist"
+                inferred_role = "crunch"
             elif crest_db >= 10.5 and rms_db >= -24.0:
                 inferred_role = "crunch"
 
@@ -678,14 +678,14 @@ def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_
         summary = "Referencia acústica/clásica detectada: sin auto-wah ni distorsión, con ampli/cabina acústica y NS (intel reducer) controlado."
     elif has_electric_audio or has_electric_text:
         scenario = "electric_only"
-        summary = "Referencia de guitarra eléctrica detectada: se ajusta ganancia, EQ y dinámica según el estilo pedido."
+        summary = "Referencia de guitarra eléctrica detectada: se controla ganancia, agudos y nivel de salida para evitar chillidos o pitidos."
     else:
         scenario = "none"
         summary = "Referencia general sin indicación explícita de guitarra eléctrica saturada."
 
     differences = [
         "Acústica / Clásica: sin auto-wah ni saturación; usa ampli/cabina acústica limpia y NS (intel reducer) suave para controlar ruido sin cortar colas.",
-        "Eléctrica: regula gain, medios y ruido (NS) según pastillas y estilo sin disparar volumen ni saturar en limpio.",
+        "Lead / High Gain: ganancia y agudos contenidos para evitar acoples, chillidos y pitidos, con NS activo y volumen equilibrado.",
     ]
 
     return {
@@ -710,11 +710,11 @@ EXACT_TONE_PROFILES = [
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [70, 60, 12]},
-            {"enabled": True,  "model": 16, "values": [72, 66, 34, 70, 64, 58]},
+            {"enabled": True,  "model": 1,  "values": [52, 46, 8]},
+            {"enabled": True,  "model": 16, "values": [52, 54, 24, 52, 48, 52]},
             {"enabled": True,  "model": 9,  "values": [2, 0, 22, 18]},
-            {"enabled": True,  "model": 2,  "values": [64, 10, 28, 92]},
-            {"enabled": True,  "model": 1,  "values": [4, 2, -6, 3, 5, 52]},
+            {"enabled": True,  "model": 2,  "values": [44, 12, 28, 86]},
+            {"enabled": True,  "model": 1,  "values": [2, 1, -4, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [18, 22, 380, 0]},
             {"enabled": True,  "model": 0,  "values": [10, 14, 24, 50]},
@@ -727,14 +727,14 @@ EXACT_TONE_PROFILES = [
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [72, 62, 14]},
-            {"enabled": True,  "model": 49, "values": [70, 60, 54, 66, 62, 58]},
+            {"enabled": True,  "model": 1,  "values": [50, 44, 10]},
+            {"enabled": True,  "model": 49, "values": [50, 52, 36, 52, 48, 52]},
             {"enabled": True,  "model": 9,  "values": [1, 0, 24, 20]},
-            {"enabled": True,  "model": 2,  "values": [62, 12, 30, 90]},
-            {"enabled": True,  "model": 0,  "values": [2, -1, 3, 3, 4, 52]},
+            {"enabled": True,  "model": 2,  "values": [42, 12, 30, 86]},
+            {"enabled": True,  "model": 0,  "values": [2, -1, 2, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [22, 26, 420, 1]},
-            {"enabled": True,  "model": 3,  "values": [16, 20, 32, 52]},
+            {"enabled": True,  "model": 0,  "values": [18, 22, 420, 1]},
+            {"enabled": True,  "model": 3,  "values": [14, 18, 30, 50]},
         ],
     },
     {
@@ -744,11 +744,11 @@ EXACT_TONE_PROFILES = [
         "role": "heavy",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [72, 62, 10]},
-            {"enabled": True,  "model": 36, "values": [68, 58, 48, 64, 62, 58]},
+            {"enabled": True,  "model": 1,  "values": [52, 44, 8]},
+            {"enabled": True,  "model": 36, "values": [50, 50, 32, 52, 48, 52]},
             {"enabled": True,  "model": 18, "values": [2, 0, 20, 18]},
-            {"enabled": True,  "model": 2,  "values": [66, 10, 26, 94]},
-            {"enabled": True,  "model": 1,  "values": [3, -2, -2, 3, 4, 52]},
+            {"enabled": True,  "model": 2,  "values": [46, 12, 28, 88]},
+            {"enabled": True,  "model": 1,  "values": [2, -2, -2, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [20, 24, 400, 1]},
             {"enabled": True,  "model": 3,  "values": [12, 15, 26, 50]},
@@ -761,14 +761,14 @@ EXACT_TONE_PROFILES = [
         "role": "djent",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 21, "values": [74, 64, 8]},
-            {"enabled": True,  "model": 10, "values": [66, 54, 52, 66, 64, 57]},
+            {"enabled": True,  "model": 21, "values": [54, 46, 6]},
+            {"enabled": True,  "model": 10, "values": [48, 48, 34, 52, 48, 51]},
             {"enabled": True,  "model": 6,  "values": [2, 0, 18, 16]},
-            {"enabled": True,  "model": 2,  "values": [72, 8, 22, 96]},
-            {"enabled": True,  "model": 1,  "values": [-3, -3, 2, 4, 5, 52]},
+            {"enabled": True,  "model": 2,  "values": [48, 10, 24, 90]},
+            {"enabled": True,  "model": 1,  "values": [-2, -2, 1, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [18, 22, 400, 1]},
-            {"enabled": True,  "model": 3,  "values": [14, 15, 24, 52]},
+            {"enabled": True,  "model": 3,  "values": [12, 15, 24, 50]},
         ],
     },
     {
@@ -778,11 +778,11 @@ EXACT_TONE_PROFILES = [
         "role": "dist",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 2,  "values": [62, 54, 42]},
-            {"enabled": True,  "model": 20, "values": [68, 62, 50, 64, 60, 58]},
+            {"enabled": True,  "model": 2,  "values": [46, 44, 24]},
+            {"enabled": True,  "model": 20, "values": [48, 54, 34, 52, 46, 52]},
             {"enabled": True,  "model": 9,  "values": [1, 3, 25, 20]},
-            {"enabled": True,  "model": 2,  "values": [60, 12, 30, 88]},
-            {"enabled": True,  "model": 0,  "values": [3, 0, 2, 2, 3, 52]},
+            {"enabled": True,  "model": 2,  "values": [42, 14, 30, 84]},
+            {"enabled": True,  "model": 0,  "values": [2, 0, 2, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
             {"enabled": True,  "model": 0,  "values": [14, 18, 28, 50]},
@@ -795,14 +795,14 @@ EXACT_TONE_PROFILES = [
         "role": "doom",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 7,  "values": [62, 46, 62]},
-            {"enabled": True,  "model": 24, "values": [66, 68, 56, 52, 48, 58]},
+            {"enabled": True,  "model": 7,  "values": [46, 40, 36]},
+            {"enabled": True,  "model": 24, "values": [48, 60, 42, 46, 42, 52]},
             {"enabled": True,  "model": 10, "values": [1, 2, 30, 24]},
-            {"enabled": True,  "model": 2,  "values": [56, 18, 42, 82]},
-            {"enabled": True,  "model": 0,  "values": [5, 3, 1, -2, -2, 52]},
+            {"enabled": True,  "model": 2,  "values": [40, 18, 38, 80]},
+            {"enabled": True,  "model": 0,  "values": [4, 2, 1, -2, -2, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [20, 28, 440, 1]},
-            {"enabled": True,  "model": 1,  "values": [18, 28, 46, 45]},
+            {"enabled": True,  "model": 1,  "values": [18, 24, 440, 1]},
+            {"enabled": True,  "model": 1,  "values": [16, 26, 44, 45]},
         ],
     },
     {
@@ -812,11 +812,11 @@ EXACT_TONE_PROFILES = [
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": False, "model": 1,  "values": [50, 50, 20]},
-            {"enabled": True,  "model": 8,  "values": [56, 52, 68, 64, 58, 66]},
+            {"enabled": False, "model": 1,  "values": [44, 46, 16]},
+            {"enabled": True,  "model": 8,  "values": [46, 50, 54, 52, 48, 58]},
             {"enabled": True,  "model": 5,  "values": [1, 0, 28, 22]},
-            {"enabled": True,  "model": 0,  "values": [34]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 1, 52]},
+            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 2, 2, 1, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [15, 20, 350, 0]},
             {"enabled": True,  "model": 0,  "values": [14, 18, 26, 50]},
@@ -829,13 +829,13 @@ EXACT_TONE_PROFILES = [
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [50, 55, 50]},
-            {"enabled": True,  "model": 1,  "values": [62, 54, 24]},
-            {"enabled": True,  "model": 6,  "values": [64, 60, 66, 60, 54, 64]},
+            {"enabled": True,  "model": 1,  "values": [44, 46, 18]},
+            {"enabled": True,  "model": 6,  "values": [50, 56, 54, 52, 48, 56]},
             {"enabled": True,  "model": 5,  "values": [1, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [40]},
+            {"enabled": True,  "model": 0,  "values": [34]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 3,  "values": [22, 28, 410, 1]},
+            {"enabled": True,  "model": 3,  "values": [20, 24, 410, 1]},
             {"enabled": True,  "model": 1,  "values": [16, 22, 34, 48]},
         ],
     },
@@ -846,44 +846,44 @@ EXACT_TONE_PROFILES = [
         "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 19, "values": [60, 56, 28]},
-            {"enabled": True,  "model": 8,  "values": [58, 56, 64, 62, 56, 64]},
+            {"enabled": True,  "model": 19, "values": [46, 48, 20]},
+            {"enabled": True,  "model": 8,  "values": [48, 52, 52, 52, 48, 56]},
             {"enabled": True,  "model": 5,  "values": [1, 2, 32, 26]},
-            {"enabled": True,  "model": 0,  "values": [35]},
+            {"enabled": True,  "model": 0,  "values": [32]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 3,  "values": [20, 24, 360, 1]},
+            {"enabled": True,  "model": 3,  "values": [18, 22, 360, 1]},
             {"enabled": True,  "model": 0,  "values": [18, 24, 34, 50]},
         ],
     },
     {
         "id": "van_halen",
         "keywords": ["van halen", "evh", "eruption", "panama", "ain't talkin", "brown sound"],
-        "tag": "DIST",
-        "role": "dist",
+        "tag": "CRUNCH",
+        "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 2,  "values": [64, 56, 32]},
-            {"enabled": True,  "model": 8,  "values": [68, 58, 68, 64, 58, 64]},
+            {"enabled": True,  "model": 2,  "values": [48, 48, 22]},
+            {"enabled": True,  "model": 8,  "values": [52, 54, 56, 52, 48, 56]},
             {"enabled": True,  "model": 5,  "values": [1, 0, 22, 18]},
-            {"enabled": True,  "model": 0,  "values": [42]},
-            {"enabled": True,  "model": 0,  "values": [2, 1, 3, 2, 2, 52]},
-            {"enabled": True,  "model": 0,  "values": [26, 42, 24]},
-            {"enabled": True,  "model": 3,  "values": [22, 24, 320, 1]},
-            {"enabled": True,  "model": 3,  "values": [20, 26, 40, 52]},
+            {"enabled": True,  "model": 0,  "values": [36]},
+            {"enabled": True,  "model": 0,  "values": [2, 1, 2, 2, 1, 52]},
+            {"enabled": True,  "model": 0,  "values": [24, 38, 24]},
+            {"enabled": True,  "model": 3,  "values": [20, 24, 320, 1]},
+            {"enabled": True,  "model": 3,  "values": [18, 24, 38, 50]},
         ],
     },
     {
         "id": "grunge_nirvana_aic",
         "keywords": ["nirvana", "cobain", "smells like", "alice in chains", "grunge", "pearl jam", "soundgarden"],
-        "tag": "DIST",
-        "role": "dist",
+        "tag": "CRUNCH",
+        "role": "crunch",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 5,  "values": [62, 52, 52]},
-            {"enabled": True,  "model": 2,  "values": [54, 62, 58, 62, 56, 62]},
+            {"enabled": True,  "model": 5,  "values": [46, 46, 30]},
+            {"enabled": True,  "model": 2,  "values": [46, 56, 48, 50, 46, 55]},
             {"enabled": True,  "model": 2,  "values": [2, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [44]},
+            {"enabled": True,  "model": 0,  "values": [36]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [38, 52, 50, 45]},
             {"enabled": False, "model": 0,  "values": [20, 24, 380, 1]},
@@ -910,18 +910,18 @@ EXACT_TONE_PROFILES = [
     {
         "id": "pink_floyd_gilmour",
         "keywords": ["pink floyd", "gilmour", "comfortably numb", "time", "shine on", "wish you were here", "ambient"],
-        "tag": "LEAD",
+        "tag": "AMBIENT",
         "role": "ambient",
         "modules": [
             {"enabled": False, "model": 0,  "values": [32, 46, 55, 68]},
-            {"enabled": True,  "model": 7,  "values": [64, 52, 56]},
-            {"enabled": True,  "model": 34, "values": [50, 60, 56, 62, 56, 72]},
+            {"enabled": False, "model": 7,  "values": [40, 44, 24]},
+            {"enabled": True,  "model": 34, "values": [36, 56, 48, 52, 46, 66]},
             {"enabled": True,  "model": 17, "values": [1, 1, 28, 24]},
-            {"enabled": True,  "model": 0,  "values": [36]},
-            {"enabled": True,  "model": 0,  "values": [2, 1, 3, 2, 1, 53]},
-            {"enabled": True,  "model": 10, "values": [36, 46, 35]},
-            {"enabled": True,  "model": 3,  "values": [30, 38, 490, 3]},
-            {"enabled": True,  "model": 1,  "values": [24, 32, 52, 52]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": True,  "model": 0,  "values": [2, 1, 2, 2, 1, 52]},
+            {"enabled": True,  "model": 10, "values": [32, 42, 32]},
+            {"enabled": True,  "model": 3,  "values": [26, 32, 460, 3]},
+            {"enabled": True,  "model": 1,  "values": [22, 28, 48, 50]},
         ],
     },
     {
@@ -931,14 +931,14 @@ EXACT_TONE_PROFILES = [
         "role": "blues",
         "modules": [
             {"enabled": False, "model": 0,  "values": [35, 45, 50, 60]},
-            {"enabled": True,  "model": 1,  "values": [72, 56, 26]},
-            {"enabled": True,  "model": 0,  "values": [52, 58, 56, 64, 54, 70]},
+            {"enabled": True,  "model": 1,  "values": [44, 48, 18]},
+            {"enabled": True,  "model": 0,  "values": [42, 56, 50, 54, 48, 64]},
             {"enabled": True,  "model": 1,  "values": [2, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 1,  "values": [20, 24, 340, 1]},
-            {"enabled": True,  "model": 4,  "values": [20, 30, 44, 52]},
+            {"enabled": True,  "model": 4,  "values": [18, 28, 40, 50]},
         ],
     },
     {
@@ -948,14 +948,14 @@ EXACT_TONE_PROFILES = [
         "role": "blues",
         "modules": [
             {"enabled": False, "model": 0,  "values": [30, 44, 48, 62]},
-            {"enabled": True,  "model": 25, "values": [62, 55, 32]},
-            {"enabled": True,  "model": 4,  "values": [46, 60, 62, 60, 52, 70]},
+            {"enabled": True,  "model": 25, "values": [42, 48, 20]},
+            {"enabled": True,  "model": 4,  "values": [38, 58, 52, 52, 46, 64]},
             {"enabled": True,  "model": 20, "values": [2, 1, 28, 24]},
-            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": True,  "model": 0,  "values": [26]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [22, 26, 390, 1]},
-            {"enabled": True,  "model": 4,  "values": [18, 28, 40, 52]},
+            {"enabled": True,  "model": 1,  "values": [20, 24, 390, 1]},
+            {"enabled": True,  "model": 4,  "values": [18, 26, 38, 50]},
         ],
     },
     {
@@ -965,14 +965,14 @@ EXACT_TONE_PROFILES = [
         "role": "fusion",
         "modules": [
             {"enabled": False, "model": 0,  "values": [28, 44, 46, 60]},
-            {"enabled": True,  "model": 19, "values": [60, 56, 30]},
-            {"enabled": True,  "model": 39, "values": [60, 58, 64, 62, 58, 66]},
+            {"enabled": True,  "model": 19, "values": [42, 48, 18]},
+            {"enabled": True,  "model": 39, "values": [46, 56, 52, 52, 48, 58]},
             {"enabled": True,  "model": 16, "values": [1, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [38]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 53]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 2, 2, 1, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 2,  "values": [26, 30, 430, 3]},
-            {"enabled": True,  "model": 3,  "values": [18, 24, 34, 52]},
+            {"enabled": True,  "model": 2,  "values": [22, 26, 430, 3]},
+            {"enabled": True,  "model": 3,  "values": [16, 22, 32, 50]},
         ],
     },
     {
@@ -982,14 +982,14 @@ EXACT_TONE_PROFILES = [
         "role": "lead",
         "modules": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 13, "values": [64, 58, 32]},
-            {"enabled": True,  "model": 18, "values": [66, 58, 62, 64, 60, 64]},
+            {"enabled": True,  "model": 13, "values": [42, 48, 18]},
+            {"enabled": True,  "model": 18, "values": [50, 56, 48, 50, 46, 54]},
             {"enabled": True,  "model": 16, "values": [1, 0, 24, 20]},
-            {"enabled": True,  "model": 2,  "values": [58, 14, 34, 86]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 4, 2, 2, 54]},
+            {"enabled": True,  "model": 2,  "values": [38, 14, 32, 84]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 2, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [28, 34, 450, 3]},
-            {"enabled": True,  "model": 3,  "values": [20, 26, 40, 52]},
+            {"enabled": True,  "model": 0,  "values": [24, 28, 440, 3]},
+            {"enabled": True,  "model": 3,  "values": [18, 24, 36, 50]},
         ],
     },
     {
@@ -1000,7 +1000,7 @@ EXACT_TONE_PROFILES = [
         "modules": [
             {"enabled": False, "model": 0,  "values": [56, 52, 12]},
             {"enabled": False, "model": 1,  "values": [45, 50, 20]},
-            {"enabled": True,  "model": 31, "values": [24, 62, 58, 44, 40, 80]},
+            {"enabled": True,  "model": 31, "values": [24, 62, 56, 48, 45, 80]},
             {"enabled": True,  "model": 15, "values": [2, 1, 32, 28]},
             {"enabled": True,  "model": 0,  "values": [24]},
             {"enabled": True,  "model": 0,  "values": [2, 2, 0, -3, -4, 54]},
@@ -1017,10 +1017,10 @@ EXACT_TONE_PROFILES = [
         "modules": [
             {"enabled": False, "model": 0,  "values": [22, 56, 68, 70]},
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
-            {"enabled": True,  "model": 1,  "values": [26, 54, 50, 68, 58, 80]},
+            {"enabled": True,  "model": 1,  "values": [26, 54, 50, 66, 54, 80]},
             {"enabled": True,  "model": 1,  "values": [2, 4, 24, 20]},
             {"enabled": True,  "model": 0,  "values": [30]},
-            {"enabled": True,  "model": 0,  "values": [-2, 0, -2, 3, 4, 55]},
+            {"enabled": True,  "model": 0,  "values": [-2, 0, -2, 2, 2, 55]},
             {"enabled": False, "model": 5,  "values": [48, 55, 50]},
             {"enabled": False, "model": 0,  "values": [18, 20, 320, 1]},
             {"enabled": True,  "model": 0,  "values": [14, 18, 26, 52]},
@@ -1034,7 +1034,7 @@ EXACT_TONE_PROFILES = [
         "modules": [
             {"enabled": False, "model": 0,  "values": [58, 56, 16]},
             {"enabled": False, "model": 19, "values": [58, 54, 22]},
-            {"enabled": True,  "model": 0,  "values": [30, 58, 56, 62, 54, 80]},
+            {"enabled": True,  "model": 0,  "values": [30, 58, 54, 60, 52, 80]},
             {"enabled": True,  "model": 0,  "values": [4, 1, 26, 22]},
             {"enabled": True,  "model": 0,  "values": [26]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
@@ -1054,7 +1054,7 @@ EXACT_TONE_PROFILES = [
             {"enabled": True,  "model": 52, "values": [22, 54, 46, 64, 56, 82]},
             {"enabled": True,  "model": 25, "values": [0, 4, 20, 22]},
             {"enabled": True,  "model": 0,  "values": [22]},
-            {"enabled": True,  "model": 0,  "values": [2, -2, -1, 3, 4, 56]},
+            {"enabled": True,  "model": 0,  "values": [1, -2, 0, 1, 2, 56]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": False, "model": 0,  "values": [18, 22, 410, 1]},
             {"enabled": True,  "model": 1,  "values": [20, 28, 42, 54]},
@@ -1167,33 +1167,41 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup
                 vals[3] = clamp_val(vals[3] - 4)
         elif pp.get("is_split_or_single"):
             if i == 1 and en and len(vals) >= 3:
-                vals[0] = clamp_val(vals[0] + 4)
-                vals[2] = clamp_val(vals[2] + 3)
+                vals[0] = clamp_val(vals[0] + 2)
+                vals[2] = clamp_val(vals[2] + 2)
             elif i == 2 and len(vals) >= 6:
-                vals[0] = clamp_val(vals[0] + 4)
-                vals[1] = clamp_val(vals[1] + 4)
-                vals[3] = clamp_val(vals[3] - 4)
-                vals[5] = clamp_val(vals[5] + 3)
+                vals[0] = clamp_val(vals[0] + 2)
+                vals[1] = clamp_val(vals[1] + 3)
+                vals[3] = clamp_val(vals[3] - 5)
+                vals[4] = clamp_val(vals[4] - 2)
+                vals[5] = clamp_val(vals[5] + 2)
             elif i == 4 and len(vals) >= 1:
                 en = True
-                vals[0] = clamp_val(max(vals[0], 34) + 5)
+                vals[0] = clamp_val(max(vals[0], 34) + 4)
         elif pp.get("is_hot_rail") or pp.get("is_active"):
+            # Hot Rails y pastillas activas tienen mucha salida: recortamos drive, agudos y presencia para evitar chillidos/pitidos
             if i == 1 and en and len(vals) >= 3:
-                vals[2] = clamp_val(vals[2] - 8)
+                vals[2] = clamp_val(vals[2] - 10)
             if i == 2 and len(vals) >= 6:
                 if role in ("clean", "jazz", "funk", "neosoul", "acoustic", "blues"):
+                    vals[0] = clamp_val(vals[0] - 9)
+                elif role in ("lead", "heavy", "dist", "djent", "doom"):
                     vals[0] = clamp_val(vals[0] - 8)
                 else:
-                    vals[0] = clamp_val(vals[0] - 4)
+                    vals[0] = clamp_val(vals[0] - 5)
                 vals[1] = clamp_val(vals[1] - 4)
-                vals[4] = clamp_val(vals[4] + 2)
+                vals[3] = clamp_val(vals[3] - 4)
+                vals[4] = clamp_val(vals[4] - 3)
             if i == 4 and len(vals) >= 1:
                 en = True
                 vals[0] = clamp_val(max(vals[0], 38))
         elif pp.get("is_humbucker"):
-            if i == 2 and len(vals) >= 6 and role in ("clean", "funk", "acoustic"):
-                vals[0] = clamp_val(vals[0] - 4)
-                vals[3] = clamp_val(vals[3] + 3)
+            if i == 2 and len(vals) >= 6:
+                if role in ("clean", "funk", "acoustic"):
+                    vals[0] = clamp_val(vals[0] - 4)
+                    vals[3] = clamp_val(vals[3] + 2)
+                elif role in ("lead", "heavy", "dist", "djent"):
+                    vals[3] = clamp_val(vals[3] - 3)
 
         if pp.get("is_extended_range"):
             if i == 2 and len(vals) >= 6:
@@ -1207,9 +1215,9 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup
 
 
 def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_profile: dict, notes_out: list) -> list:
-    """Evita auto-wah en acústicas, controla saturaciones y calibra NS (intel reducer) incluyendo amplis/cabinas acústicas."""
+    """Evita auto-wah en acústicas, controla saturaciones excesivas/chillidos en Lead y High Gain y calibra NS."""
     txt = (prompt_text or "").lower()
-    wants_extreme_gain = any(k in txt for k in ["thrash", "djent", "metalcore", "shred", "high gain", "alta ganancia", "doom", "fuzz"])
+    wants_extreme_gain = any(k in txt for k in ["thrash", "djent", "metalcore", "high gain", "alta ganancia", "doom", "fuzz"])
     pp = pickup_profile or {}
 
     out = []
@@ -1233,40 +1241,65 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
                 en = False
                 model = 0
 
+        # Control estricto de DS (evita apilar saturación extrema y chillidos)
         if i == 1 and en and len(vals) >= 3:
-            gain_cap = 68 if wants_extreme_gain else (44 if role in ("blues", "crunch") else 56)
+            if role == "lead":
+                gain_cap = 32
+            elif role in ("blues", "crunch"):
+                gain_cap = 36
+            elif wants_extreme_gain:
+                gain_cap = 48
+            else:
+                gain_cap = 42
+
             if pp.get("is_hot_rail") or pp.get("is_active"):
-                gain_cap = max(20, gain_cap - 8)
+                gain_cap = max(16, gain_cap - 8)
             if vals[2] > gain_cap:
                 vals[2] = gain_cap
-                notes_out.append(f"Ganancia DS contenida a {gain_cap} para evitar saturación excesiva y zumbido.")
+                notes_out.append(f"Ganancia DS contenida a {gain_cap} para evitar saturación excesiva y pitidos.")
 
+        # Control de AMP (gain, agudos y presencia moderados para evitar chillidos/feedback)
         if i == 2 and len(vals) >= 6:
-            amp_gain_cap = 74 if wants_extreme_gain else (54 if role in ("blues", "crunch") else 64)
+            if role == "lead":
+                amp_gain_cap = 54
+            elif role in ("blues", "crunch"):
+                amp_gain_cap = 50
+            elif wants_extreme_gain:
+                amp_gain_cap = 58
+            else:
+                amp_gain_cap = 54
+
             if pp.get("is_hot_rail") or pp.get("is_active"):
-                amp_gain_cap = max(25, amp_gain_cap - 6)
+                amp_gain_cap = max(24, amp_gain_cap - 6)
             if vals[0] > amp_gain_cap and role != "acoustic":
                 vals[0] = amp_gain_cap
-                notes_out.append(f"Gain de AMP moderado a {amp_gain_cap} para mantener definición sin empastar.")
+                notes_out.append(f"Gain de AMP moderado a {amp_gain_cap} para mantener cuerpo sin chillidos.")
 
+            if role in ("lead", "heavy", "dist", "djent", "doom"):
+                if vals[3] > 54:
+                    vals[3] = 54
+                if vals[4] > 50:
+                    vals[4] = 50
+
+        # Control del bloque NS / Intel Reducer
         if i == 4 and len(vals) >= 1:
             if role == "acoustic":
-                # Cuando hay amplis o cabinas acústicas, el NS (intel reducer) mitiga hiss/ruido sin cortar el sustain
                 en = True
                 ns_val = clamp_val(vals[0] if vals[0] > 0 else 22, 16, 30)
                 vals[0] = ns_val
                 notes_out.append(f"NS / Intel Reducer activo en {ns_val} para mitigar ruido en ampli/cabina acústica sin cortar colas.")
             else:
                 high_gain_active = (
-                    (len(modules) > 1 and modules[1]["enabled"] and len(modules[1]["values"]) >= 3 and modules[1]["values"][2] >= 35)
-                    or (len(modules) > 2 and len(modules[2]["values"]) >= 1 and modules[2]["values"][0] >= 55)
+                    (len(modules) > 1 and modules[1]["enabled"] and len(modules[1]["values"]) >= 3 and modules[1]["values"][2] >= 25)
+                    or (len(modules) > 2 and len(modules[2]["values"]) >= 1 and modules[2]["values"][0] >= 45)
                     or pp.get("is_split_or_single")
                     or pp.get("is_hot_rail")
                 )
                 if high_gain_active:
                     en = True
-                    vals[0] = clamp_val(max(vals[0], 32), 20, 65)
-                    notes_out.append(f"NS / Intel Reducer calibrado en {vals[0]} para cortar ruido de fondo sin comerse el sustain.")
+                    min_ns = 34 if role in ("lead", "heavy", "dist", "djent", "doom") else 30
+                    vals[0] = clamp_val(max(vals[0], min_ns), 24, 52)
+                    notes_out.append(f"NS / Intel Reducer calibrado en {vals[0]} para cortar ruido de fondo y evitar pitidos.")
 
         out.append({"enabled": en, "model": model, "values": vals})
 
@@ -1282,11 +1315,17 @@ def optimize_signal_chain_pro(modules: list, role: str, notes_out: list) -> list
 
     if role in ("djent", "heavy", "doom"):
         if len(out) > 7 and out[7]["enabled"] and len(out[7]["values"]) >= 2:
-            out[7]["values"][0] = clamp_val(min(out[7]["values"][0], 20))
-            out[7]["values"][1] = clamp_val(min(out[7]["values"][1], 25))
+            out[7]["values"][0] = clamp_val(min(out[7]["values"][0], 18))
+            out[7]["values"][1] = clamp_val(min(out[7]["values"][1], 22))
             notes_out.append("Delay en modo rítmico pesado mantenido discreto para no embarrar el riff.")
         if len(out) > 8 and out[8]["enabled"] and len(out[8]["values"]) >= 2:
-            out[8]["values"][1] = clamp_val(min(out[8]["values"][1], 24))
+            out[8]["values"][1] = clamp_val(min(out[8]["values"][1], 22))
+    elif role == "lead":
+        if len(out) > 7 and out[7]["enabled"] and len(out[7]["values"]) >= 2:
+            out[7]["values"][0] = clamp_val(min(out[7]["values"][0], 24))
+            out[7]["values"][1] = clamp_val(min(out[7]["values"][1], 28))
+        if len(out) > 8 and out[8]["enabled"] and len(out[8]["values"]) >= 2:
+            out[8]["values"][1] = clamp_val(min(out[8]["values"][1], 26))
     elif role == "acoustic":
         if len(out) > 0:
             out[0]["enabled"] = False
@@ -1317,7 +1356,6 @@ def apply_guitar_6string_eq(modules: list, brand: str, model_name: str, eq_mode_
     offset = (m_idx % 5) - 2
 
     if role == "acoustic":
-        # En acústica mantenemos ecualización natural y transparente sin empujes duros de medios/agudos
         eq_val = modules[5]["values"][-1] if len(modules[5]["values"]) >= 1 else 54
         return [
             {"enabled": True, "model": 0, "values": [1, -2, 0, 1, 2, clamp_val(eq_val, 48, 65)]}
@@ -1341,13 +1379,15 @@ def apply_guitar_6string_eq(modules: list, brand: str, model_name: str, eq_mode_
         if eq_mode_idx in (0, 1, 2):
             if idx_v < len(base_vals) - 1:
                 adj = v + (offset if idx_v in (3, 4) else 0)
-                final_vals.append(max(-18, min(18, adj)))
+                cap = 2 if (role in ("lead", "heavy", "dist", "djent") and idx_v == len(base_vals) - 2) else 18
+                final_vals.append(max(-18, min(cap, adj)))
             else:
                 final_vals.append(clamp_val(v))
         else:
             if idx_v in (0, 2, 4):
                 adj = v + (offset if idx_v == 4 else 0)
-                final_vals.append(max(-18, min(18, adj)))
+                cap = 2 if (role in ("lead", "heavy", "dist", "djent") and idx_v == 4) else 18
+                final_vals.append(max(-18, min(cap, adj)))
             else:
                 final_vals.append(v)
 
@@ -1448,7 +1488,7 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
 
 
 def apply_volume_balance(modules: list, role: str, target_balance: int, measured_db, notes_out: list = None):
-    """Sube Clean y Acústica con boost limpio (sin saturar) para igualar la salida de distorsiones."""
+    """Equilibra volúmenes: boost limpio en Clean/Acústica y recorte de master en Lead/High Gain para evitar pitidos."""
     delta = target_balance / 2.0
     audio_offset = 0.0
     if measured_db is not None and measured_db > -80.0:
@@ -1472,7 +1512,7 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
             elif i == 1:
                 enabled = False
             elif i == 2 and len(vals) >= 6:
-                vals[5] = clamp_val(vals[5] + 20 + max(0.0, target_balance) * 0.65 + audio_offset, 50, 92)
+                vals[5] = clamp_val(vals[5] + 20 + max(0.0, target_balance) * 0.65 + audio_offset, 50, 90)
             elif i == 5:
                 enabled = True
                 if len(vals) >= 1:
@@ -1484,14 +1524,14 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
 
         elif role in loud_roles:
             if i == 1 and len(vals) >= 1:
-                vals[0] = clamp_val(vals[0] - 8 - delta * 0.4 - audio_offset * 0.3, 35, 78)
+                vals[0] = clamp_val(vals[0] - 10 - delta * 0.4 - audio_offset * 0.3, 32, 62)
             elif i == 2 and len(vals) >= 6:
-                lead_boost = 3 if role in ("lead", "fusion") else 0
-                vals[5] = clamp_val(vals[5] - 8 + lead_boost - delta * 0.5 - audio_offset * 0.4, 42, 74)
+                lead_cap = 56 if role in ("lead", "fusion") else 54
+                vals[5] = clamp_val(vals[5] - 12 - delta * 0.5 - audio_offset * 0.4, 38, lead_cap)
 
         else:
             if i == 2 and len(vals) >= 6:
-                vals[5] = clamp_val(vals[5] + 4 + delta * 0.4 + audio_offset * 0.4, 48, 78)
+                vals[5] = clamp_val(vals[5] + 2 + delta * 0.3 + audio_offset * 0.3, 46, 68)
 
         balanced.append({
             "enabled": enabled,
@@ -1503,12 +1543,12 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         if role in clean_acoustic_boost_roles:
             amp_mst = balanced[2]["values"][5] if len(balanced) > 2 and len(balanced[2]["values"]) >= 6 else 75
             notes_out.append(
-                f"Boost limpio aplicado en {role.upper()} (AMP MST={amp_mst}, EQ activo, DS apagada) para alcanzar el nivel de distorsión sin perder limpieza."
+                f"Boost limpio aplicado en {role.upper()} (AMP MST={amp_mst}, EQ activo, DS apagada) para igualar la salida sin saturar."
             )
         elif role in loud_roles:
-            amp_mst = balanced[2]["values"][5] if len(balanced) > 2 and len(balanced[2]["values"]) >= 6 else 60
+            amp_mst = balanced[2]["values"][5] if len(balanced) > 2 and len(balanced[2]["values"]) >= 6 else 52
             notes_out.append(
-                f"Salida de {role.upper()} calibrada (AMP MST={amp_mst}) para no dispararse por encima de limpios/acústicas."
+                f"Salida de {role.upper()} contenida (AMP MST={amp_mst}) para evitar picos agudos, chillidos y pitidos."
             )
 
     return balanced
@@ -1540,23 +1580,23 @@ def build_sequence_and_ctrl_guide(
         )
     elif role in ("heavy", "dist", "djent", "doom"):
         seq = [
-            f"1. Entrada / Rítmica base: ataque firme en puente ({pickup_hint}){eq_txt}, NS activo y DLY/REV contenidos.",
+            f"1. Entrada / Rítmica controlada: ganancia y agudos medidos ({pickup_hint}){eq_txt} para evitar chillidos, con NS activo.",
             "2. Variación / Puente: alterna manualmente en CTRL para abrir espacio o sumar modulación/delay si la sección lo pide.",
-            "3. Cierre / Solo: activa DLY/REV en CTRL al pasar a la parte solista o remate.",
+            "3. Cierre / Remate: activa DLY/REV en CTRL con nivel contenido para no disparar acoples.",
         ]
         ctrl_note = (
             "CTRL manual (0x2A · Preset Eléctrica): Asigna DLY y REV al pulso de CTRL y actívalos manualmente solo cuando pases "
-            "de una rítmica seca a un arreglo o solo con más profundidad; mantén NS activo en tramos pesados."
+            "de una rítmica controlada a un arreglo con más profundidad; mantén NS activo para cortar ruido y pitidos."
         )
     elif role in ("lead", "fusion"):
         seq = [
-            f"1. Base armónica inicial: arranque articulado ({pickup_hint}){eq_txt} con cuerpo equilibrado.",
-            "2. Desarrollo melódico: presencia de medios y sustain controlado para frases ligadas y vibrato.",
-            "3. Clímax / Cierre: alterna en CTRL el bloque DLY/MOD al llegar a la frase principal.",
+            f"1. Base armónica inicial: arranque articulado ({pickup_hint}){eq_txt} con cuerpo equilibrado y sin saturación excesiva.",
+            "2. Desarrollo melódico: medios cantables, agudos domados y NS activo para evitar chillidos en notas largas o vibrato.",
+            "3. Clímax / Cierre: alterna en CTRL el bloque DLY/MOD manteniendo el master controlado.",
         ]
         ctrl_note = (
             "CTRL manual (0x2A · Preset Eléctrica): Selecciona DLY y MOD en CTRL para activarlos o desactivarlos manualmente "
-            "cuando pases de pasajes secos/rítmicos a frases solistas o armónicas."
+            "cuando pases de pasajes secos a frases solistas sin disparar volumen ni acoples."
         )
     elif role in ("clean", "jazz", "funk", "neosoul", "reggae", "country", "surf", "ambient"):
         seq = [
@@ -1570,13 +1610,13 @@ def build_sequence_and_ctrl_guide(
         )
     else:
         seq = [
-            f"1. Riff / Rítmica principal: crunch dinámico ({pickup_hint}){eq_txt} con pegada en graves y medios presentes.",
+            f"1. Riff / Rítmica principal: crunch dinámico ({pickup_hint}){eq_txt} con pegada controlada y agudos limpios.",
             "2. Transición / Estribillo: abre dinámica o alterna CTRL para dar mayor amplitud.",
             "3. Solo / Remate: activa DLY en CTRL de forma manual cuando el tema pida relieve.",
         ]
         ctrl_note = (
             "CTRL manual (0x2A · Preset Eléctrica): Asigna DLY o DS a CTRL y actívalo manualmente al pasar de rítmica crunch "
-            "a pasajes solistas o de mayor empuje."
+            "a pasajes solistas sin saturar de más."
         )
 
     if p_info.get("scenario") == "both":
@@ -1607,19 +1647,19 @@ def plan_bank_roles(
             ("AMBIENT", "ambient"),
         ]
 
-    if primary_role in ("clean", "jazz", "neosoul", "ambient"):
+    if primary_role in ("clean", "jazz", "neosoul", "ambient", "funk", "country", "reggae", "surf"):
         return [
+            (primary_role.upper(), primary_role),
             ("CLEAN", "clean"),
             ("NEOSOUL", "neosoul"),
             ("AMBIENT", "ambient"),
-            ("JAZZ", "jazz"),
         ]
 
     if is_random:
         random_banks = [
             [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("AMBIENT", "ambient"), ("JAZZ", "jazz")],
             [("CLEAN", "clean"), ("FUNK", "funk"), ("BLUES", "blues"), ("CRUNCH", "crunch")],
-            [("CRUNCH", "crunch"), ("BLUES", "blues"), ("CLEAN", "clean"), ("LEAD", "lead")],
+            [("CRUNCH", "crunch"), ("BLUES", "blues"), ("CLEAN", "clean"), ("AMBIENT", "ambient")],
         ]
         return random.choice(random_banks)
 
@@ -1628,9 +1668,12 @@ def plan_bank_roles(
         return [("ELEC", elec_role), ("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues")]
 
     if primary_role in ("djent", "heavy", "dist", "doom"):
-        return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", primary_role), ("LEAD", "lead")]
+        return [("CRUNCH", "crunch"), ("DIST", primary_role), ("CLEAN", "clean"), ("AMBIENT", "ambient")]
 
-    return [("CLEAN", "clean"), ("BLUES", "blues"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
+    if primary_role in ("lead", "fusion"):
+        return [("BLUES", "blues"), ("CRUNCH", "crunch"), ("LEAD", primary_role), ("CLEAN", "clean")]
+
+    return [("CLEAN", "clean"), ("BLUES", "blues"), ("CRUNCH", "crunch"), ("AMBIENT", "ambient")]
 
 
 def build_preset_payload(
@@ -1726,47 +1769,47 @@ def build_preset_payload(
         ],
         "blues": [
             {"enabled": False, "model": 0,  "values": [30, 45, 50, 60]},
-            {"enabled": True,  "model": 25, "values": [58, 56, 32]},
-            {"enabled": True,  "model": 5,  "values": [44, 58, 60, 62, 54, 68]},
+            {"enabled": True,  "model": 25, "values": [42, 48, 20]},
+            {"enabled": True,  "model": 5,  "values": [40, 56, 52, 52, 46, 64]},
             {"enabled": True,  "model": 4,  "values": [2, 0, 28, 22]},
-            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [24, 28, 380, 1]},
+            {"enabled": True,  "model": 1,  "values": [20, 24, 380, 1]},
             {"enabled": True,  "model": 4,  "values": [18, 26, 36, 52]},
         ],
         "djent": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 21, "values": [70, 60, 12]},
-            {"enabled": True,  "model": 10, "values": [66, 56, 48, 66, 62, 58]},
+            {"enabled": True,  "model": 21, "values": [50, 46, 8]},
+            {"enabled": True,  "model": 10, "values": [48, 50, 34, 52, 46, 52]},
             {"enabled": True,  "model": 6,  "values": [2, 0, 22, 18]},
-            {"enabled": True,  "model": 2,  "values": [68, 10, 28, 92]},
-            {"enabled": True,  "model": 1,  "values": [-2, -2, 1, 3, 4, 52]},
+            {"enabled": True,  "model": 2,  "values": [46, 12, 26, 88]},
+            {"enabled": True,  "model": 1,  "values": [-2, -2, 1, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [18, 22, 410, 3]},
-            {"enabled": True,  "model": 3,  "values": [14, 18, 26, 50]},
+            {"enabled": True,  "model": 0,  "values": [16, 20, 410, 3]},
+            {"enabled": True,  "model": 3,  "values": [12, 16, 24, 50]},
         ],
         "doom": [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 7,  "values": [60, 48, 56]},
-            {"enabled": True,  "model": 24, "values": [64, 66, 56, 52, 48, 58]},
+            {"enabled": True,  "model": 7,  "values": [46, 42, 34]},
+            {"enabled": True,  "model": 24, "values": [48, 60, 42, 46, 42, 52]},
             {"enabled": True,  "model": 10, "values": [1, 2, 28, 22]},
-            {"enabled": True,  "model": 2,  "values": [56, 20, 40, 80]},
-            {"enabled": True,  "model": 0,  "values": [4, 2, 0, -2, -1, 52]},
+            {"enabled": True,  "model": 2,  "values": [40, 18, 36, 80]},
+            {"enabled": True,  "model": 0,  "values": [4, 2, 0, -2, -1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [20, 28, 450, 2]},
-            {"enabled": True,  "model": 1,  "values": [18, 28, 46, 46]},
+            {"enabled": True,  "model": 1,  "values": [18, 24, 450, 2]},
+            {"enabled": True,  "model": 1,  "values": [16, 26, 44, 46]},
         ],
         "fusion": [
             {"enabled": False, "model": 0,  "values": [30, 45, 50, 60]},
-            {"enabled": True,  "model": 19, "values": [60, 56, 30]},
-            {"enabled": True,  "model": 39, "values": [60, 58, 64, 64, 58, 64]},
+            {"enabled": True,  "model": 19, "values": [42, 48, 18]},
+            {"enabled": True,  "model": 39, "values": [46, 56, 50, 52, 46, 56]},
             {"enabled": True,  "model": 16, "values": [1, 0, 26, 20]},
-            {"enabled": True,  "model": 0,  "values": [34]},
-            {"enabled": True,  "model": 0,  "values": [1, 0, 3, 2, 2, 54]},
+            {"enabled": True,  "model": 0,  "values": [30]},
+            {"enabled": True,  "model": 0,  "values": [1, 0, 2, 2, 1, 52]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 2,  "values": [26, 30, 440, 3]},
-            {"enabled": True,  "model": 3,  "values": [18, 24, 34, 52]},
+            {"enabled": True,  "model": 2,  "values": [22, 26, 440, 3]},
+            {"enabled": True,  "model": 3,  "values": [16, 22, 32, 50]},
         ],
         "ambient": [
             {"enabled": False, "model": 0,  "values": [58, 56, 14]},
@@ -1803,14 +1846,14 @@ def build_preset_payload(
         is_lead = role == "lead"
         base_modules = [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 1,  "values": [68 if is_lead else 66, 60, 16]},
-            {"enabled": True,  "model": 36, "values": [66, 58, 50 if is_lead else 46, 64, 60, 58]},
+            {"enabled": not is_lead, "model": 1, "values": [48, 46, 16]},
+            {"enabled": True,  "model": 36, "values": [52 if is_lead else 48, 56, 36 if is_lead else 32, 52, 46, 52]},
             {"enabled": True,  "model": 18, "values": [2, 0, 24, 20]},
-            {"enabled": True,  "model": 2,  "values": [62, 12, 30, 90]},
-            {"enabled": True,  "model": 0,  "values": [2, -1, 3 if is_lead else -2, 2, 4, 54 if is_lead else 52]},
+            {"enabled": True,  "model": 2,  "values": [40 if is_lead else 44, 14, 28, 86]},
+            {"enabled": True,  "model": 0,  "values": [2, -1, 2, 2, 1, 51]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 0,  "values": [26 if is_lead else 18, 30 if is_lead else 22, 440, 3]},
-            {"enabled": True,  "model": 3,  "values": [20 if is_lead else 14, 24 if is_lead else 18, 34, 52]},
+            {"enabled": True,  "model": 0,  "values": [22 if is_lead else 16, 26 if is_lead else 20, 430, 3]},
+            {"enabled": True,  "model": 3,  "values": [18 if is_lead else 14, 22 if is_lead else 18, 32, 50]},
         ]
     elif role in presets_by_role:
         base_modules = [
@@ -1820,13 +1863,13 @@ def build_preset_payload(
     else:
         base_modules = [
             {"enabled": False, "model": 0,  "values": [40, 50, 50, 50]},
-            {"enabled": True,  "model": 19, "values": [58, 54, 28]},
-            {"enabled": True,  "model": 8,  "values": [56, 56, 64, 62, 56, 64]},
+            {"enabled": True,  "model": 19, "values": [42, 48, 20]},
+            {"enabled": True,  "model": 8,  "values": [46, 54, 52, 52, 46, 56]},
             {"enabled": True,  "model": 5,  "values": [1, 0, 28, 22]},
-            {"enabled": True,  "model": 0,  "values": [32]},
+            {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": False, "model": 0,  "values": [0, 0, 0, 0, 0, 50]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
-            {"enabled": True,  "model": 1,  "values": [20, 24, 380, 1]},
+            {"enabled": True,  "model": 1,  "values": [18, 22, 380, 1]},
             {"enabled": True,  "model": 0,  "values": [16, 22, 32, 52]},
         ]
 
@@ -1866,8 +1909,14 @@ def build_preset_payload(
                 balanced_modules[4]["values"][0] = clamp_val(balanced_modules[4]["values"][0] if balanced_modules[4]["values"][0] > 0 else 22, 16, 30)
         elif role in ("dist", "heavy", "djent", "doom"):
             balanced_modules[1]["enabled"] = True
-            if len(balanced_modules[1]["values"]) >= 3 and balanced_modules[1]["values"][2] < 40:
-                balanced_modules[1]["values"][2] = 54
+            if len(balanced_modules[1]["values"]) >= 3:
+                balanced_modules[1]["values"][2] = clamp_val(min(balanced_modules[1]["values"][2], 46), 24, 48)
+        elif role == "lead":
+            balanced_modules[1]["enabled"] = False
+            if len(balanced_modules[2]["values"]) >= 6:
+                balanced_modules[2]["values"][0] = clamp_val(min(balanced_modules[2]["values"][0], 52), 30, 54)
+                balanced_modules[2]["values"][3] = clamp_val(min(balanced_modules[2]["values"][3], 52), 25, 54)
+                balanced_modules[2]["values"][4] = clamp_val(min(balanced_modules[2]["values"][4], 48), 20, 50)
 
     guitar_eq_label = f"{guitar_brand} · {guitar_model}"
     sequence_plan, ctrl_manual_guide = build_sequence_and_ctrl_guide(
@@ -1973,9 +2022,9 @@ def run_generation_with_verification(
             [base_role, "clean", "ambient"]
             if base_role == "acoustic"
             else (
-                [base_role, "blues", "lead"]
-                if base_role in ("clean", "ambient", "jazz", "funk", "neosoul")
-                else [base_role, "lead", "clean"]
+                [base_role, "clean", "ambient"]
+                if base_role in ("clean", "ambient", "jazz", "funk", "neosoul", "country", "reggae", "surf")
+                else [base_role, "crunch", "clean"]
             )
         )
 
@@ -2088,7 +2137,7 @@ render_hid_sync_bridge()
 
 st.markdown('<div class="hero-title">MooeRig AI - GE150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Sonidista Técnico & Analista DSP · Acústica Sin Auto-Wah + Intel Reducer (NS) · Pastillas · Boost Limpio</div>',
+    '<div class="hero-sub">Sonidista Técnico & Analista DSP · Lead & High Gain Sin Pitidos · Acústica Sin Auto-Wah + Intel Reducer (NS)</div>',
     unsafe_allow_html=True,
 )
 
@@ -2171,13 +2220,13 @@ with tab1:
             value=18,
         )
         if balance_val >= 15:
-            comp_label = "Boost limpio alto en Clean / Acústica para igualar distorsiones sin saturar"
+            comp_label = "Boost limpio alto en Clean / Acústica · Lead y High Gain domados sin pitidos"
             comp_color = "#38bdf8"
         elif balance_val >= 0:
-            comp_label = "Balance cauteloso entre limpios/acústicas y saturación"
+            comp_label = "Balance cauteloso entre limpios/acústicas y saturación controlada"
             comp_color = "#2dd4bf"
         else:
-            comp_label = "Prioridad de salida en Metal / Djent / Lead"
+            comp_label = "Salida controlada en Metal / Djent / Lead sin chillidos"
             comp_color = "#c084fc"
 
         st.markdown(
