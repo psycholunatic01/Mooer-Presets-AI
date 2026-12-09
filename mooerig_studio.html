@@ -175,7 +175,6 @@
 
     .content { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 
-    /* MINI MENÚ CTRL NEÓN (GE150 MAX LI) */
     .ctrl-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -871,7 +870,6 @@
   </style>
 </head>
 <body>
-  <!-- MINI MENÚ CTRL NEÓN (GE150 MAX LI · OPCODE 0x2A) -->
   <div id="ctrlMenuModal" class="ctrl-modal-backdrop" aria-live="polite">
     <div class="ctrl-modal-card">
       <div class="ctrl-modal-header">
@@ -909,7 +907,6 @@
     </div>
   </div>
 
-  <!-- MENÚ SYSTEM NEÓN ESTILO MOOERIG (GE150 MAX LI) -->
   <div id="sysMenuModal" class="sys-modal-backdrop" aria-live="polite">
     <div class="sys-modal-card">
       <div class="sys-modal-header">
@@ -1031,7 +1028,6 @@
     </div>
   </div>
 
-  <!-- MODAL DE IMPORTACIÓN DE 4 PRESETS (1 BANCO · AUTO-GUARDADO POR RENOMBRE) -->
   <div id="moStepModal" class="mo-modal-backdrop" aria-live="polite">
     <div class="mo-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1098,7 +1094,7 @@
           <h1 class="brand-title">MooeRig Studio</h1>
           <span class="v2-badge">GE150 MAX LI · V2</span>
         </div>
-        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · Pulso PC (B4 1F) · Auto-guardado por Guardar (0x97)</p>
+        <p class="brand-sub">CTRL (0x2A · 9 Bloques) · PC WebHID + APK USB OTG (MooeRigAndroid) · Auto-guardado (0x97)</p>
       </div>
       <div class="top-bar-right">
         <button id="btnOpenCtrlMenu" type="button" class="ctrl-top-btn" title="Abrir menú CTRL y enviar mapa 0x2A">
@@ -1174,7 +1170,7 @@
       </div>
 
       <div id="logBox" class="console-box">
-        <div class="log-entry log-sys">MooeRig Studio V2 listo · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía Guardar (0x97) activo.</div>
+        <div class="log-entry log-sys">MooeRig Studio V2 listo · Soporta WebHID en PC y USB OTG (MooeRigAndroid) en APK.</div>
       </div>
     </section>
   </main>
@@ -1183,10 +1179,6 @@
     const CHANNELS = ['A', 'B', 'C', 'D'];
     const MOOER_VID = 0x34DB, MOOER_PID = 0x000F;
     const DEFAULT_ENABLED = [true, false, true, true, true, false, true, true, true];
-
-    const CAPTURED_FRAMES = {
-      pulse: [0xAA, 0x55, 0x03, 0x00, 0xB4, 0x1F, 0x00, 0x20, 0x5F]
-    };
 
     const FX_MODELS_12 = [
       '01:Cry Wah', '02:535 Wah', '03:Auto Wah', '04:Talk Wah Ah', '05:Talk Wah Oh', '06:Touch Wah',
@@ -1433,7 +1425,12 @@
       '#38bdf8', '#60a5fa', '#a855f7', '#f43f5e', '#ef4444'
     ];
 
+    // Transportes: 'none' | 'webhid' | 'android'
+    let transportMode = 'none';
     let device = null;
+    let androidDeviceInfo = null;
+    let androidPollTimer = null;
+
     let currentSlot = 1;
     let selectedModIdx = 7;
     let selectedParamIdx = 0;
@@ -1485,6 +1482,38 @@
     const toHex = (b) => ('0' + (b & 0xFF).toString(16)).slice(-2).toUpperCase();
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+    function hasAndroidBridge() {
+      return typeof window !== 'undefined' && Boolean(window.MooeRigAndroid);
+    }
+
+    function hasWebHid() {
+      return typeof navigator !== 'undefined' && ('hid' in navigator) && Boolean(navigator.hid);
+    }
+
+    function isPedalConnected() {
+      if (transportMode === 'webhid') return Boolean(device && device.opened);
+      if (transportMode === 'android') return Boolean(hasAndroidBridge() && androidDeviceInfo);
+      return false;
+    }
+
+    function getConnectedDeviceName() {
+      if (transportMode === 'webhid' && device) return device.productName || 'GE150 Max Li';
+      if (transportMode === 'android' && androidDeviceInfo) return `${androidDeviceInfo.productName || 'GE150 Max Li'} (OTG)`;
+      return 'GE150Max';
+    }
+
+    function queryAndroidUsbDevices() {
+      if (!hasAndroidBridge()) return [];
+      try {
+        const raw = window.MooeRigAndroid.listDevices();
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        logHTML(`Error leyendo lista USB Android: ${err.message || err}`, 'log-err');
+        return [];
+      }
+    }
+
     const CRC_TABLE = (() => {
       const tbl = new Uint16Array(256);
       for (let i = 0; i < 256; i++) {
@@ -1523,7 +1552,7 @@
     }
 
     function renderCtrlMenuUI() {
-      const connected = Boolean(device?.opened);
+      const connected = isPedalConnected();
       const payload = getCtrlPayloadBytes();
       const fullFrame = encodeFrame(0x2A, payload);
       const assignedList = getAssignedBlocksSummary();
@@ -1538,8 +1567,8 @@
 
       if ($('ctrlConnHint')) {
         $('ctrlConnHint').textContent = connected
-          ? `Conectado (${device?.productName || 'GE150 Max Li'}) · Envío directo 0x2A`
-          : 'Sin conexión HID · Vista y edición local lista';
+          ? `Conectado (${getConnectedDeviceName()}) · Envío directo 0x2A`
+          : 'Sin conexión USB · Vista y edición local lista';
       }
       if ($('btnCtrlSendNow')) $('btnCtrlSendNow').disabled = !connected;
 
@@ -1560,7 +1589,7 @@
         btn.onclick = async () => {
           ctrlAssignments[i] = !ctrlAssignments[i];
           renderCtrlMenuUI();
-          if (device?.opened) {
+          if (isPedalConnected()) {
             await sendCtrlMapFrame(`CTRL toggle ${mod.code} -> ${ctrlAssignments[i] ? 'ON' : 'OFF'}`);
           } else {
             logHTML(`CTRL [${mod.code}] &rarr; ${ctrlAssignments[i] ? 'ASIGNADO (01)' : 'LIBRE (00)'} (local)`, 'log-ok');
@@ -1571,7 +1600,7 @@
     }
 
     async function sendCtrlMapFrame(reason = 'Mapa CTRL 0x2A') {
-      if (!device?.opened) return;
+      if (!isPedalConnected()) return;
       const payload = getCtrlPayloadBytes();
       await sendProtocolCommand(0x2A, payload, `${reason} [${getAssignedBlocksSummary()}]`, 140);
     }
@@ -1585,25 +1614,6 @@
       logHTML(`SYNC CTRL [${source}] &rarr; Asignado a: ${getAssignedBlocksSummary()} [${getCtrlPayloadBytes().map(toHex).join(' ')}]`, 'log-ok');
     }
 
-    function pad64Bytes(rawList) {
-      const slice = rawList.slice(0, 64).map(b => b & 0xFF);
-      while (slice.length < 64) slice.push(0x00);
-      return slice;
-    }
-
-    async function sendRaw64Frame(rawBytes, label) {
-      if (!device || !device.opened) return;
-      const packet64 = pad64Bytes(rawBytes);
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
-      const report = new Uint8Array(64);
-      report[0] = 63;
-      report.set(packet64.slice(0, 63), 1);
-      await device.sendReport(reportId, report);
-      logHTML(`TX PULSO PC [${label}] &rarr; ${packet64.slice(0, 18).map(toHex).join(' ')} ... (64B)`, 'log-tx');
-      await sleep(160);
-    }
-
     async function executeCtrlBarFunction() {
       const topBtn = $('btnOpenCtrlMenu');
       if (topBtn) {
@@ -1615,7 +1625,7 @@
         .map((on, idx) => (on ? idx : -1))
         .filter((idx) => idx >= 0);
 
-      if (assignedIndices.length > 0 && device?.opened) {
+      if (assignedIndices.length > 0 && isPedalConnected()) {
         const summary = [];
         for (const idx of assignedIndices) {
           const mod = MODULES[idx];
@@ -1725,7 +1735,7 @@
     }
 
     function renderSystemMenuUI() {
-      const enabled = Boolean(device?.opened);
+      const enabled = isPedalConnected();
       ['btnInputDown', 'btnInputUp', 'vRangeInputDb',
        'btnScreenDown', 'btnScreenUp', 'vRangeScreen',
        'btnOtgDown', 'btnOtgUp', 'vRangeOtg',
@@ -1856,7 +1866,7 @@
       const snapped = Math.max(-60.5, Math.min(6.0, Math.round(nextDb * 2) / 2));
       sysState.inputDb = snapped;
       renderSystemMenuUI();
-      if (device?.opened) {
+      if (isPedalConnected()) {
         const raw0to100 = snapped <= -60.0 ? 0 : Math.max(1, Math.min(100, Math.round(((snapped + 60.0) / 66.0) * 100)));
         await sendProtocolCommand(0xA4, [raw0to100 & 0xFF, (raw0to100 >> 8) & 0xFF], `Entrada ${snapped <= -60.0 ? '-∞ dB' : snapped.toFixed(1) + ' dB'}`);
       }
@@ -1866,7 +1876,7 @@
       const safe = Math.max(1, Math.min(20, Math.round(nextLevel)));
       sysState.screenLevel = safe;
       renderSystemMenuUI();
-      if (device?.opened) {
+      if (isPedalConnected()) {
         await sendProtocolCommand(0xA5, [safe & 0xFF, (safe >> 8) & 0xFF], `Brillo ${safe}`);
       }
     }
@@ -1875,7 +1885,7 @@
       const safe = Math.max(0, Math.min(100, Math.round(nextOtg)));
       sysState.otgLevel = safe;
       renderSystemMenuUI();
-      if (device?.opened) {
+      if (isPedalConnected()) {
         await sendProtocolCommand(0xA7, [safe & 0xFF, (safe >> 8) & 0xFF], `OTG ${safe}`);
       }
     }
@@ -1884,7 +1894,7 @@
       sysState.cabLeft = $('chkCabLeft').checked;
       sysState.cabRight = $('chkCabRight').checked;
       renderSystemMenuUI();
-      if (device?.opened) {
+      if (isPedalConnected()) {
         let code = 0;
         if (sysState.cabLeft && sysState.cabRight) code = 3;
         else if (sysState.cabLeft && !sysState.cabRight) code = 1;
@@ -1896,7 +1906,7 @@
     async function setSpilloverValue(enabled) {
       sysState.spillover = Boolean(enabled);
       renderSystemMenuUI();
-      if (device?.opened) {
+      if (isPedalConnected()) {
         await sendProtocolCommand(0xA8, [sysState.spillover ? 1 : 0, 0x00], `Spillover ${sysState.spillover ? 'ON' : 'OFF'}`);
       }
     }
@@ -1966,7 +1976,7 @@
           if (selectedModIdx === modIndex) selectedParamIdx = rateIdx;
         }
       }
-      if (device?.opened) await sendProtocolCommand(mod.writeOp, buildModulePayload(modIndex), `${mod.code} TAP ${msValue} ms`);
+      if (isPedalConnected()) await sendProtocolCommand(mod.writeOp, buildModulePayload(modIndex), `${mod.code} TAP ${msValue} ms`);
     }
 
     async function handleTapTempo() {
@@ -2003,7 +2013,7 @@
           st.model = mIdx; st.enabled = true; st.values = []; selectedParamIdx = 0;
           ensureModuleValues(selectedModIdx); popoverOpen = false;
           renderChain(); renderMiniEditor();
-          if (device?.opened) await sendProtocolCommand(mod.writeOp, buildModulePayload(selectedModIdx), `${mod.code} -> ${mod.models[mIdx]}`);
+          if (isPedalConnected()) await sendProtocolCommand(mod.writeOp, buildModulePayload(selectedModIdx), `${mod.code} -> ${mod.models[mIdx]}`);
         };
       });
     }
@@ -2018,7 +2028,7 @@
       st.values[pIdx] = snapped; selectedParamIdx = pIdx;
       if (mod.code === 'DLY' && spec.key === 'timeMs') { tapDelayMs = snapped; restartTapBlink(); }
       renderMiniEditor();
-      if (device?.opened) await sendProtocolCommand(mod.writeOp, buildModulePayload(modIndex), `${mod.code} ${spec.label}=${formatKnobValue(spec, snapped)}`);
+      if (isPedalConnected()) await sendProtocolCommand(mod.writeOp, buildModulePayload(modIndex), `${mod.code} ${spec.label}=${formatKnobValue(spec, snapped)}`);
     }
 
     function renderMiniEditor() {
@@ -2027,6 +2037,7 @@
       const modelName = getActiveModelName(selectedModIdx);
       const specs = ensureModuleValues(selectedModIdx);
       if (selectedParamIdx >= specs.length) selectedParamIdx = 0;
+      const conn = isPedalConnected();
 
       const wrap = $('miniEditorWrap');
       wrap.style.setProperty('--accent', mod.color);
@@ -2040,7 +2051,7 @@
 
       const tapBtn = $('btnTapTempo');
       tapBtn.style.display = mod.tap ? 'inline-block' : 'none';
-      tapBtn.disabled = !device?.opened;
+      tapBtn.disabled = !conn;
 
       const gearArt = $('miniGearArt');
       const knobsHtml = specs.slice(0, 4).map((sp, idx) => {
@@ -2052,12 +2063,12 @@
       }).join('');
 
       gearArt.innerHTML = mod.code === 'AMP'
-        ? `<div class="gear-amp"><div class="amp-grille"><button type="button" id="btnPickEffect" class="effect-picker-btn" ${!device?.opened ? 'disabled' : ''}>${modelName} ▾</button><span>${st.enabled ? 'ON' : 'STBY'}</span></div><div class="amp-knobs-row">${knobsHtml}</div></div>`
-        : `<div class="gear-pedal"><div class="pedal-header"><button type="button" id="btnPickEffect" class="effect-picker-btn" ${!device?.opened ? 'disabled' : ''}>${modelName} ▾</button><span id="pedalLed" class="pedal-led ${st.enabled ? 'on' : ''}"></span></div><div class="amp-knobs-row">${knobsHtml}</div></div>`;
+        ? `<div class="gear-amp"><div class="amp-grille"><button type="button" id="btnPickEffect" class="effect-picker-btn" ${!conn ? 'disabled' : ''}>${modelName} ▾</button><span>${st.enabled ? 'ON' : 'STBY'}</span></div><div class="amp-knobs-row">${knobsHtml}</div></div>`
+        : `<div class="gear-pedal"><div class="pedal-header"><button type="button" id="btnPickEffect" class="effect-picker-btn" ${!conn ? 'disabled' : ''}>${modelName} ▾</button><span id="pedalLed" class="pedal-led ${st.enabled ? 'on' : ''}"></span></div><div class="amp-knobs-row">${knobsHtml}</div></div>`;
 
       const pickBtn = $('btnPickEffect');
       if (pickBtn) {
-        pickBtn.onclick = (e) => { e.stopPropagation(); if (!device?.opened) return; popoverOpen = !popoverOpen; renderEffectPopover(); };
+        pickBtn.onclick = (e) => { e.stopPropagation(); if (!conn) return; popoverOpen = !popoverOpen; renderEffectPopover(); };
       }
       renderEffectPopover();
 
@@ -2072,14 +2083,14 @@
         card.className = `pedal-dial-card ${selectedParamIdx === pIdx ? 'focused' : ''}`;
         card.innerHTML = `
           <div class="pedal-dial-title">${spec.label}</div>
-          <div class="dial-ring ${!device?.opened ? 'disabled' : ''}" tabindex="0">
+          <div class="dial-ring ${!conn ? 'disabled' : ''}" tabindex="0">
             <div class="dial-leds">${buildRainbowLedRing(pct)}</div>
             <div class="dial-cap" style="transform:rotate(${rot.toFixed(1)}deg);"><div class="dial-indicator"></div></div>
           </div>
           <div class="pedal-dial-num" style="color:${numColor};">${formatKnobValue(spec, val)}</div>`;
         const ring = card.querySelector('.dial-ring');
         ring.onclick = () => { selectedParamIdx = pIdx; renderMiniEditor(); };
-        if (device?.opened) {
+        if (conn) {
           ring.onpointerdown = (e) => {
             e.preventDefault(); isDraggingDial = true; selectedParamIdx = pIdx;
             const startY = e.clientY, startVal = st.values[pIdx], span = spec.max - spec.min;
@@ -2101,11 +2112,12 @@
     function renderChain() {
       const grid = $('chainGrid');
       grid.innerHTML = '';
+      const conn = isPedalConnected();
       MODULES.forEach((mod, i) => {
         const st = modStates[i];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.disabled = !device?.opened;
+        btn.disabled = !conn;
         btn.className = `mod-btn ${mod.cls} ${st.enabled ? 'active' : ''} ${selectedModIdx === i ? 'selected' : ''}`;
         btn.innerHTML = `<span>${mod.code}</span><small>${st.enabled ? 'ACTIVO' : 'APAGADO'}</small>`;
         btn.onclick = () => { selectedModIdx = i; selectedParamIdx = 0; popoverOpen = false; renderChain(); renderMiniEditor(); };
@@ -2160,9 +2172,9 @@
     }
 
     function emitConnectionState() {
-      const isConn = Boolean(device && device.opened);
-      const devName = (device && device.productName) ? device.productName : 'GE150Max';
-      const info = { connected: isConn, deviceName: devName, updatedAt: Date.now() };
+      const isConn = isPedalConnected();
+      const devName = getConnectedDeviceName();
+      const info = { connected: isConn, deviceName: devName, transport: transportMode, updatedAt: Date.now() };
       try { localStorage.setItem('mooerig_hid_connected', JSON.stringify(info)); } catch (e) {}
       try { const bc = new BroadcastChannel('mooerig_sync'); bc.postMessage({ type: 'HID_STATUS', payload: info }); bc.close(); } catch (e) {}
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'MOOERIG_HID_STATUS', payload: info }, '*'); } catch (e) {}
@@ -2172,7 +2184,7 @@
       ['btnConnect', 'btnConnectAll'].forEach(id => $(id).disabled = connected);
       ['btnDisconnect', 'btnSyncNow', 'btnPrev', 'slotInput', 'btnNext', 'btnExportJson', 'btnImportJson',
        'btnToggleMod', 'presetNameInput', 'btnRenamePreset', 'btnSavePreset'].forEach(id => $(id).disabled = !connected);
-      $('statusBadge').textContent = connected ? `Conectado: ${device?.productName || 'GE150Max'}` : 'Desconectado';
+      $('statusBadge').textContent = connected ? `Conectado: ${getConnectedDeviceName()}` : 'Desconectado';
       $('statusBadge').classList.toggle('connected', connected);
       if (!connected) {
         popoverOpen = false;
@@ -2180,6 +2192,8 @@
         $('livePresetBank').textContent = '--';
         $('livePresetSlot').textContent = '--';
         $('livePresetName').textContent = '--';
+      } else {
+        setDisplayedPreset(currentSlot);
       }
       renderChain();
       renderMiniEditor();
@@ -2189,20 +2203,39 @@
     }
 
     async function sendProtocolCommandRaw(opcode, data, label, stepPauseMs) {
-      if (!device || !device.opened) return;
+      if (!isPedalConnected()) return;
       const frame = encodeFrame(opcode, data);
-      const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
-      const reportId = outCol ? outCol.outputReports[0].reportId : 0;
-      for (let offset = 0; offset < frame.length; offset += 63) {
-        const chunk = frame.slice(offset, offset + 63);
-        const report = new Uint8Array(64);
-        report[0] = chunk.length;
-        report.set(chunk, 1);
-        await device.sendReport(reportId, report);
-        if (offset + 63 < frame.length) await sleep(75);
+
+      if (transportMode === 'android' && hasAndroidBridge()) {
+        const hexStr = frame.map(toHex).join('');
+        const res = window.MooeRigAndroid.sendHex(hexStr);
+        logHTML(`TX OTG [${label}] &rarr; ${frame.map(toHex).join(' ')} (bytes:${res})`, 'log-tx');
+        await sleep(stepPauseMs);
+        const rxHex = window.MooeRigAndroid.readHex(128, 120);
+        if (rxHex && rxHex.trim()) {
+          const rxBytes = rxHex.trim().split(/\s+/).map(h => parseInt(h, 16)).filter(n => !Number.isNaN(n));
+          if (rxBytes.length) {
+            rxBuffer.push(...rxBytes);
+            await drainIncomingStream();
+          }
+        }
+        return;
       }
-      logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
-      await sleep(stepPauseMs);
+
+      if (transportMode === 'webhid' && device && device.opened) {
+        const outCol = device.collections.find(c => c.outputReports && c.outputReports.length > 0);
+        const reportId = outCol ? outCol.outputReports[0].reportId : 0;
+        for (let offset = 0; offset < frame.length; offset += 63) {
+          const chunk = frame.slice(offset, offset + 63);
+          const report = new Uint8Array(64);
+          report[0] = chunk.length;
+          report.set(chunk, 1);
+          await device.sendReport(reportId, report);
+          if (offset + 63 < frame.length) await sleep(75);
+        }
+        logHTML(`TX [${label}] &rarr; ${frame.map(toHex).join(' ')}`, 'log-tx');
+        await sleep(stepPauseMs);
+      }
     }
 
     function sendProtocolCommand(opcode, data, label, stepPauseMs = 180) {
@@ -2315,7 +2348,7 @@
       const name = String(customName || $('presetNameInput').value || $('livePresetName').textContent || formatBankName(slot)).slice(0, 15);
       setPresetNameDisplay(name);
 
-      if (!device?.opened) throw new Error('Pedalera no conectada');
+      if (!isPedalConnected()) throw new Error('Pedalera no conectada');
       suppressLiveSync = true;
       try {
         setMoBar(22, `Seleccionando ${formatBankName(slot)} (#${slot})...`);
@@ -2326,7 +2359,7 @@
           const expectedAck = mod.writeOp - 0x7C;
           let confirmed = false;
           for (let attempt = 1; attempt <= 3 && !confirmed; attempt++) {
-            const ackPromise = waitForRx(0x34, (d) => d[0] === expectedAck, 2000);
+            const ackPromise = transportMode === 'webhid' ? waitForRx(0x34, (d) => d[0] === expectedAck, 2000) : Promise.resolve(true);
             await sendProtocolCommand(mod.writeOp, buildModulePayload(i), `Bloque ${mod.code}${attempt > 1 ? ' (reintento ' + attempt + ')' : ''}`, 110);
             confirmed = Boolean(await ackPromise);
             if (!confirmed) logHTML(`Sin confirmación del bloque ${mod.code} (esperaba RX 34 ${toHex(expectedAck)}). Intento ${attempt}/3.`, 'log-err');
@@ -2397,6 +2430,7 @@
 
     function renderCurrentMoStep() {
       $('moStepModal').classList.add('open');
+      const conn = isPedalConnected();
 
       if (moIndex >= moQueue.length) {
         $('moStepBadge').textContent = `Completado (${moQueue.length} / ${moQueue.length})`;
@@ -2419,9 +2453,9 @@
       moSelectedSwitch = info.sw;
 
       $('moTargetSlotInput').disabled = moBusy;
-      $('moBtnAccept').disabled = moBusy || !device?.opened;
+      $('moBtnAccept').disabled = moBusy || !conn;
       $('moBtnSkip').disabled = moBusy;
-      $('moBtnImportAll4').disabled = moBusy || !device?.opened;
+      $('moBtnImportAll4').disabled = moBusy || !conn;
 
       applyPresetObjectToEditor(item);
 
@@ -2465,7 +2499,7 @@
     });
 
     $('moBtnAccept').onclick = async () => {
-      if (moBusy || moIndex >= moQueue.length || !device?.opened) return;
+      if (moBusy || moIndex >= moQueue.length || !isPedalConnected()) return;
       moBusy = true;
       renderCurrentMoStep();
 
@@ -2493,7 +2527,7 @@
     };
 
     $('moBtnImportAll4').onclick = async () => {
-      if (moBusy || !moQueue.length || !device?.opened) return;
+      if (moBusy || !moQueue.length || !isPedalConnected()) return;
       moBusy = true;
       renderCurrentMoStep();
 
@@ -2539,7 +2573,7 @@
     };
 
     async function toggleSelectedModule() {
-      if (!device?.opened) return;
+      if (!isPedalConnected()) return;
       const mod = MODULES[selectedModIdx];
       const nextState = !modStates[selectedModIdx].enabled;
       setModuleEnabledLive(selectedModIdx, nextState, 'MooeRig Web');
@@ -2547,7 +2581,7 @@
     }
 
     async function syncAllFromPedal() {
-      if (!device?.opened) return;
+      if (!isPedalConnected()) return;
       await sendProtocolCommand(0x96, [currentSlot & 0xFF], `Refrescar slot #${currentSlot}`, 320);
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset y LEDs actuales', 260);
       await sendProtocolCommand(0x31, [0x01], 'Leer ajustes globales', 220);
@@ -2680,22 +2714,98 @@
       await sendProtocolCommand(0xB0, [0x01], 'Leer preset actual');
     }
 
+    function startAndroidUsbWatcher() {
+      if (androidPollTimer) clearInterval(androidPollTimer);
+      androidPollTimer = setInterval(() => {
+        if (!hasAndroidBridge()) return;
+        const list = queryAndroidUsbDevices();
+        const found = list.find(d => d.vendorId === MOOER_VID && d.productId === MOOER_PID) || list[0] || null;
+        if (!found && transportMode === 'android') {
+          androidDeviceInfo = null;
+          transportMode = 'none';
+          setConnectedUI(false);
+          logHTML('USB OTG desconectado en Android.', 'log-sys');
+        }
+      }, 2000);
+    }
+
+    async function connectAndroidUsb(strict) {
+      const list = queryAndroidUsbDevices();
+      if (!list.length) {
+        logHTML('Android USB OTG: no se detectan dispositivos conectados. Revisa el adaptador/cable OTG y que la pedalera esté encendida.', 'log-err');
+        setConnectedUI(false);
+        return false;
+      }
+
+      const target = strict
+        ? (list.find(d => d.vendorId === MOOER_VID && d.productId === MOOER_PID) || null)
+        : (list.find(d => d.vendorId === MOOER_VID && d.productId === MOOER_PID) || list[0]);
+
+      if (!target) {
+        logHTML('Android USB OTG: no se encontró la Mooer GE150 Max Li (VID 0x34DB). Prueba «Todos los dispositivos».', 'log-err');
+        return false;
+      }
+
+      const vid = Number(target.vendorId || 0);
+      const pid = Number(target.productId || 0);
+      const ok = Boolean(window.MooeRigAndroid.connectDevice(vid, pid));
+
+      if (!ok) {
+        logHTML(`Solicitando permiso USB en Android para ${target.productName || 'USB Device'} (${target.vendorHex || vid}:${target.productHex || pid}). Si sale el aviso, acéptalo y toca Conectar de nuevo.`, 'log-sys');
+        return false;
+      }
+
+      transportMode = 'android';
+      androidDeviceInfo = target;
+      setConnectedUI(true);
+      logHTML(`Conectado por USB OTG en APK a ${target.productName || 'GE150 Max Li'} (${target.vendorHex || vid}:${target.productHex || pid}).`, 'log-ok');
+      startAndroidUsbWatcher();
+      await syncAllFromPedal();
+      return true;
+    }
+
     async function connectDevice(strict) {
-      if (!('hid' in navigator)) { logHTML('WebHID no disponible en este navegador.', 'log-err'); return; }
+      // 1) Si estamos dentro de la APK Android con puente nativo, usar USB OTG
+      if (hasAndroidBridge()) {
+        await connectAndroidUsb(strict);
+        return;
+      }
+
+      // 2) En PC / navegador compatible, usar WebHID
+      if (!hasWebHid()) {
+        logHTML('Ni puente Android (MooeRigAndroid) ni WebHID están disponibles en este entorno.', 'log-err');
+        return;
+      }
+
       try {
         if (device && device.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); device = null; }
         const devices = await navigator.hid.requestDevice({ filters: strict ? [{ vendorId: MOOER_VID, productId: MOOER_PID }] : [] });
         if (!devices || !devices.length) return;
         device = devices[0];
         if (!device.opened) await device.open();
+        transportMode = 'webhid';
         setConnectedUI(true);
-        logHTML(`Conectado a ${device.productName || 'GE150 Max Li'}.`, 'log-ok');
+        logHTML(`Conectado vía WebHID a ${device.productName || 'GE150 Max Li'}.`, 'log-ok');
         device.addEventListener('inputreport', onInputReport);
         await syncAllFromPedal();
       } catch (err) {
         logHTML(`Error al conectar: ${err.name} — ${err.message}`, 'log-err');
+        transportMode = 'none';
         setConnectedUI(false);
       }
+    }
+
+    async function disconnectCurrentTransport() {
+      if (androidPollTimer) { clearInterval(androidPollTimer); androidPollTimer = null; }
+      if (transportMode === 'android' && hasAndroidBridge()) {
+        try { window.MooeRigAndroid.disconnect(); } catch (e) {}
+      } else if (transportMode === 'webhid' && device?.opened) {
+        try { device.removeEventListener('inputreport', onInputReport); await device.close(); } catch (e) {}
+      }
+      device = null;
+      androidDeviceInfo = null;
+      transportMode = 'none';
+      setConnectedUI(false);
     }
 
     function parseUploadedPresets(parsedList) {
@@ -2729,10 +2839,8 @@
 
     document.addEventListener('click', () => { if (popoverOpen) { popoverOpen = false; renderEffectPopover(); } });
 
-    // Botón CTRL en la barra (antes del menú): ejecuta la función CTRL (envía mapa 0x2A o abre menú)
     $('btnOpenCtrlMenu').onclick = executeCtrlBarFunction;
 
-    // Botón dentro del menú CTRL: alterna (activa/desactiva) en la cadena y pedalera los bloques asignados a CTRL
     $('btnCtrlActionSwap').onclick = async () => {
       const assignedIndices = ctrlAssignments
         .map((on, idx) => (on ? idx : -1))
@@ -2749,11 +2857,11 @@
         const nextVal = !modStates[idx].enabled;
         setModuleEnabledLive(idx, nextVal, 'CTRL Toggle');
         summary.push(`${mod.code}:${nextVal ? 'ON' : 'OFF'}`);
-        if (device?.opened) {
+        if (isPedalConnected()) {
           await sendProtocolCommand(mod.writeOp, buildModulePayload(idx), `CTRL ${mod.code} ${nextVal ? 'ON' : 'OFF'}`, 110);
         }
       }
-      if (device?.opened) {
+      if (isPedalConnected()) {
         await sendCtrlMapFrame('CTRL estado actualizado');
       }
       logHTML(`CTRL ACT/DESACT &rarr; ${summary.join(' · ')}`, 'log-ok');
@@ -2766,10 +2874,10 @@
     $('btnCtrlClearAll').onclick = async () => {
       ctrlAssignments = [false, false, false, false, false, false, false, false, false];
       renderCtrlMenuUI();
-      if (device?.opened) await sendCtrlMapFrame('CTRL limpiar bloques');
+      if (isPedalConnected()) await sendCtrlMapFrame('CTRL limpiar bloques');
     };
     $('btnCtrlSendNow').onclick = async () => {
-      if (!device?.opened) return;
+      if (!isPedalConnected()) return;
       await sendCtrlMapFrame('CTRL envío manual');
     };
 
@@ -2818,7 +2926,7 @@
 
     $('btnSysRecall').onclick = async () => {
       const snap = sysState.backupSnapshot;
-      if (!snap || !device?.opened) return;
+      if (!snap || !isPedalConnected()) return;
       modStates = JSON.parse(JSON.stringify(snap.modStates));
       if (Array.isArray(snap.ctrl) && snap.ctrl.length === 9) ctrlAssignments = snap.ctrl.slice();
       Object.assign(sysState, JSON.parse(JSON.stringify(snap.sys)), { backupSnapshot: snap });
@@ -2832,10 +2940,10 @@
       logHTML(`RECALL restaurado y guardado desde respaldo (${snap.time}).`, 'log-ok');
     };
 
-    logHTML('MooeRig Studio V2 · CTRL (0x2A · 9 bloques) intercambiado con acción del botón de barra · Auto-guardado vía botón Guardar (0x97) activado.', 'log-ok');
+    logHTML(`MooeRig Studio V2 iniciado · Entorno detectado: ${hasAndroidBridge() ? 'APK Android (MooeRigAndroid)' : (hasWebHid() ? 'Navegador con WebHID' : 'Estándar')}.`, 'log-ok');
     $('btnConnect').onclick = () => connectDevice(true);
     $('btnConnectAll').onclick = () => connectDevice(false);
-    $('btnDisconnect').onclick = async () => { if (device?.opened) { device.removeEventListener('inputreport', onInputReport); await device.close(); } device = null; setConnectedUI(false); };
+    $('btnDisconnect').onclick = disconnectCurrentTransport;
     $('btnSyncNow').onclick = syncAllFromPedal;
     $('btnPrev').onclick = () => goToSlot(currentSlot > 1 ? currentSlot - 1 : 200);
     $('btnNext').onclick = () => goToSlot(currentSlot < 200 ? currentSlot + 1 : 1);
@@ -2896,7 +3004,7 @@
         if ($('ctrlMenuModal')?.classList.contains('open')) { $('ctrlMenuModal').classList.remove('open'); return; }
         if ($('sysMenuModal')?.classList.contains('open')) { $('sysMenuModal').classList.remove('open'); return; }
       }
-      if (!device?.opened || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (!isPedalConnected() || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (e.key === 'ArrowLeft') $('btnPrev').click();
       if (e.key === 'ArrowRight') $('btnNext').click();
     });
