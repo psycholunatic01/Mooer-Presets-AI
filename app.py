@@ -2383,4 +2383,4 @@ with tab2:
         components.html(studio_html, height=1120, scrolling=True)
     else:
         st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
-```[cite: 16]
+[cite: 16]
