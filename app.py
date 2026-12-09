@@ -642,89 +642,59 @@ def detect_guitar_and_pickup_profile(guitar_info: str, brand: str, model_name: s
 
 
 def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_analysis: dict, has_audio: bool) -> dict:
-    """Identifica diferencias acústica vs. eléctrica, si están en el audio/referencia y si coexisten ambas."""
+    """Identifica acústica vs. eléctrica evitando falsos positivos de guitarra eléctrica en piezas acústicas."""
     combined = f"{prompt_text or ''} {guitar_info or ''}".lower()
 
-    acoustic_kw = [
-        "acust", "acúst", "acoustic", "flamenco", "clasica", "clásica", "classical",
-        "fingerstyle", "nylon", "cuerdas de nylon", "folk", "unplugged", "bolero",
-        "tango", "vallenato", "trova", "bossa",
-    ]
-    electric_kw = [
-        "electric", "eléctric", "distorsion", "distorsión", "distortion", "overdrive",
-        "crunch", "fuzz", "riff", "solo", "lead", "shred", "metal", "thrash", "djent",
-        "doom", "blues", "rock", "funk", "jazz", "fusión", "fusion", "ampli", "amp",
-        "humbucker", "strat", "tele", "les paul", "sg", "prs", "ibanez", "jackson", "gretsch",
-    ]
-    no_guitar_kw = ["sin guitarra", "no guitar", "solo voz", "acappella", "a capella", "bateria sola", "batería sola"]
+    acoustic_pattern = r"\b(acust\w*|acúst\w*|acoustic\w*|flamenco\w*|clasic\w*|clásic\w*|classical\w*|fingerstyle\w*|nylon\w*|folk\w*|unplugged\w*|bolero\w*|tango\w*|vallenato\w*|trova\w*|bossa\w*)\b"
+    electric_pattern = r"\b(electric\w*|eléctric\w*|distorsion\w*|distorsión\w*|distortion\w*|overdrive\w*|high\s*gain|fuzz\w*|riff\w*|solo\w*|lead\w*|shred\w*|metal\w*|thrash\w*|djent\w*|doom\w*|blues\w*|rock\w*|funk\w*|jazz\w*|fusión\w*|fusion\w*|ampli\w*|humbucker\w*|strat\w*|tele\w*|les\s*paul\w*|ibanez\w*|jackson\w*|gretsch\w*)\b"
+    no_guitar_pattern = r"\b(sin\s+guitarra|no\s+guitar|solo\s+voz|acappella|a\s+capella)\b"
 
-    has_acoustic_text = any(k in combined for k in acoustic_kw)
-    has_electric_text = any(k in combined for k in electric_kw)
-    explicit_no_guitar = any(k in combined for k in no_guitar_kw)
+    has_acoustic_text = bool(re.search(acoustic_pattern, combined))
+    has_electric_text = bool(re.search(electric_pattern, combined))
+    explicit_no_guitar = bool(re.search(no_guitar_pattern, combined))
 
     rms_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
     crest_db = audio_analysis.get("crest_db") if isinstance(audio_analysis, dict) else None
     hf_ratio = audio_analysis.get("hf_ratio") if isinstance(audio_analysis, dict) else None
-    contrast_db = audio_analysis.get("section_contrast_db") if isinstance(audio_analysis, dict) else None
 
-    has_acoustic_audio = False
+    has_acoustic_audio = has_acoustic_text
     has_electric_audio = False
 
-    if has_audio:
+    if has_audio and not has_acoustic_text:
         if rms_db is not None and crest_db is not None and hf_ratio is not None:
-            if crest_db >= 11.5 and rms_db <= -16.5 and hf_ratio <= 0.58:
+            if rms_db > -15.0 and crest_db < 9.5:
+                has_electric_audio = True
+            elif crest_db >= 11.0 and not has_electric_text:
                 has_acoustic_audio = True
-            if (rms_db > -17.5 and crest_db < 11.5) or hf_ratio > 0.58:
-                has_electric_audio = True
-            if (contrast_db or 0.0) >= 8.5 and not (has_acoustic_audio and has_electric_audio):
-                if crest_db >= 10.0:
-                    has_acoustic_audio = True
-                if rms_db >= -20.0:
-                    has_electric_audio = True
-        else:
-            if not has_acoustic_text and not has_electric_text:
-                has_electric_audio = True
-
-    acoustic_present = has_acoustic_text or has_acoustic_audio
-    electric_present = has_electric_text or has_electric_audio
+        elif has_electric_text:
+            has_electric_audio = True
 
     if explicit_no_guitar and not (has_acoustic_audio or has_electric_audio):
         scenario = "none"
-        summary = "No se detecta presencia clara de guitarra acústica ni eléctrica en la referencia/audio."
-    elif acoustic_present and electric_present:
+        summary = "No se detecta guitarra en el audio ni en la referencia."
+    elif has_acoustic_audio and has_electric_audio:
         scenario = "both"
-        summary = (
-            "Se detectan AMBAS guitarras (eléctrica y acústica): la acústica aporta transitorios naturales, "
-            "cuerpo de caja y dinámica abierta; la eléctrica aporta sustain, respuesta de ampli/pastillas "
-            "y mayor compresión/pegada en medios-agudos."
-        )
-    elif acoustic_present:
+        summary = "Se detectan guitarra acústica y eléctrica: se separan limpios/cuerpo acústico de la respuesta eléctrica."
+    elif has_acoustic_audio:
         scenario = "acoustic_only"
-        summary = (
-            "Predomina GUITARRA ACÚSTICA: respuesta orgánica de caja/cuerdas, ataque percusivo natural "
-            "y dinámica amplia sin saturación de amplificador eléctrico."
-        )
-    elif electric_present:
+        summary = "Referencia acústica/clásica detectada: se prioriza respuesta limpia y natural sin distorsión ni modulación invasiva."
+    elif has_electric_audio or has_electric_text:
         scenario = "electric_only"
-        summary = (
-            "Predomina GUITARRA ELÉCTRICA: señal magnética enfocada en pastillas, carácter de amplificador "
-            "y mayor control de gain/medios/presencia."
-        )
+        summary = "Referencia de guitarra eléctrica detectada: se ajusta ganancia, EQ y dinámica según el estilo pedido."
     else:
         scenario = "none"
-        summary = "No se detecta presencia de guitarra en el audio/texto (se tomará referencia general)."
+        summary = "Referencia general sin indicación explícita de guitarra eléctrica saturada."
 
     differences = [
-        "Acústica vs. Eléctrica (Física y señal): la acústica resuena por caja/tapa y transitorios de cuerda; la eléctrica depende de pastillas, EQ y amplificador.",
-        "Dinámica y saturación: la acústica mantiene picos transitorios limpios y abiertos; la eléctrica comprime y satura con más facilidad según gain/overdrive.",
-        "Rango espectral y espacio: la eléctrica suele concentrar carácter en medios y presencia; la acústica requiere cuerpo limpio sin retumbo ni exceso de brillo artificial.",
+        "Acústica / Clásica: evita saturación (DS/AMP high-gain) y modulación cíclica (phaser/chorus) salvo petición expresa.",
+        "Eléctrica: regula gain, medios y ruido (NS) según pastillas y estilo sin disparar volumen ni saturar en limpio.",
     ]
 
     return {
         "scenario": scenario,
         "has_guitar": scenario != "none",
-        "acoustic_present": acoustic_present,
-        "electric_present": electric_present,
+        "acoustic_present": has_acoustic_audio,
+        "electric_present": has_electric_audio or has_electric_text,
         "summary": summary,
         "differences": differences,
     }
@@ -1085,7 +1055,7 @@ EXACT_TONE_PROFILES = [
             {"enabled": False, "model": 1,  "values": [50, 50, 20]},
             {"enabled": True,  "model": 52, "values": [22, 54, 46, 64, 56, 82]},
             {"enabled": True,  "model": 25, "values": [0, 4, 20, 22]},
-            {"enabled": True,  "model": 0,  "values": [22]},
+            {"enabled": False, "model": 0,  "values": [20]},
             {"enabled": True,  "model": 0,  "values": [2, -2, -1, 3, 4, 56]},
             {"enabled": False, "model": 11, "values": [30, 40, 50, 30]},
             {"enabled": True,  "model": 0,  "values": [18, 22, 410, 1]},
@@ -1104,7 +1074,7 @@ def match_exact_profile(prompt_text: str):
     for prof in EXACT_TONE_PROFILES:
         score = 0
         for kw in prof["keywords"]:
-            if kw in txt:
+            if re.search(r"\b" + re.escape(kw), txt):
                 score += len(kw) * 2
         if score > best_score:
             best_score = score
@@ -1114,16 +1084,16 @@ def match_exact_profile(prompt_text: str):
 
 def detect_explicit_type_override(prompt_text: str):
     txt = (prompt_text or "").lower()
-    has_ac = bool(re.search(r"\b(acust|acúst|acoustic|flamenco|clasica|clásica|fingerstyle|nylon|folk)\b", txt))
-    has_el = bool(re.search(r"\b(electric|eléctric|dist|distorsion|distorsión|distortion|overdrive|fuzz|crunch|clean|limpia|limpio)\b", txt))
+    has_ac = bool(re.search(r"\b(acust\w*|acúst\w*|acoustic\w*|flamenco\w*|clasic\w*|clásic\w*|fingerstyle\w*|nylon\w*|folk\w*)\b", txt))
+    has_el = bool(re.search(r"\b(electric\w*|eléctric\w*|dist\w*|distorsion\w*|distorsión\w*|distortion\w*|overdrive\w*|fuzz\w*|crunch\w*|clean\w*|limpia\w*|limpio\w*)\b", txt))
     if has_ac and has_el:
         return None
     if has_ac:
         return "acoustic"
     if has_el:
-        if re.search(r"\b(dist|distorsion|distorsión|distortion|overdrive|fuzz)\b", txt):
+        if re.search(r"\b(dist\w*|distorsion\w*|distorsión\w*|distortion\w*|overdrive\w*|fuzz\w*)\b", txt):
             return "dist"
-        if re.search(r"\b(clean|limpia|limpio|limpios)\b", txt):
+        if re.search(r"\b(clean\w*|limpia\w*|limpio\w*|limpios\w*)\b", txt):
             return "clean"
         return "crunch"
     return None
@@ -1306,6 +1276,8 @@ def optimize_signal_chain_pro(modules: list, role: str, notes_out: list) -> list
     elif role in ("clean", "acoustic", "jazz", "neosoul", "ambient"):
         if len(out) > 0:
             out[0]["enabled"] = True
+        if role == "acoustic" and len(out) > 6:
+            out[6]["enabled"] = False
         if len(out) > 8:
             out[8]["enabled"] = True
             if len(out[8]["values"]) >= 2:
@@ -1594,40 +1566,41 @@ def plan_bank_roles(
     seq_preference: str = "Auto",
     presence_info: dict = None,
 ) -> list:
-    measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
     primary_role = detect_role_from_prompt(prompt_text, audio_analysis, seq_preference=seq_preference)
     scenario = presence_info.get("scenario") if isinstance(presence_info, dict) else None
 
+    if primary_role == "acoustic" or scenario == "acoustic_only":
+        return [
+            ("ACOUSTIC", "acoustic"),
+            ("CLEAN", "clean"),
+            ("AMBIENT", "ambient"),
+            ("ACOUSTIC", "acoustic"),
+        ]
+
+    if primary_role in ("clean", "jazz", "neosoul", "ambient"):
+        return [
+            ("CLEAN", "clean"),
+            ("NEOSOUL", "neosoul"),
+            ("AMBIENT", "ambient"),
+            ("JAZZ", "jazz"),
+        ]
+
     if is_random:
         random_banks = [
-            [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist")],
-            [("CLEAN", "clean"), ("FUNK", "funk"), ("CRUNCH", "crunch"), ("DJENT", "djent")],
-            [("ACOUSTIC", "acoustic"), ("NEOSOUL", "neosoul"), ("BLUES", "blues"), ("LEAD", "lead")],
-            [("CLEAN", "clean"), ("BLUES", "blues"), ("DOOM", "doom"), ("DIST", "heavy")],
-            [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("LEAD", "lead")],
+            [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("AMBIENT", "ambient"), ("JAZZ", "jazz")],
+            [("CLEAN", "clean"), ("FUNK", "funk"), ("BLUES", "blues"), ("CRUNCH", "crunch")],
+            [("CRUNCH", "crunch"), ("BLUES", "blues"), ("CLEAN", "clean"), ("LEAD", "lead")],
         ]
         return random.choice(random_banks)
 
     if scenario == "both":
         elec_role = primary_role if primary_role != "acoustic" else "crunch"
-        return [("ELEC", elec_role), ("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("LEAD", "lead")]
-
-    if seq_preference == "Rítmica primero":
-        return [("CRUNCH", "crunch"), ("DIST", primary_role if primary_role in ("dist", "heavy", "djent", "doom") else "dist"), ("CLEAN", "clean"), ("LEAD", "lead")]
-    if seq_preference == "Limpio / Arpegio primero":
-        return [("CLEAN", "clean"), ("ACOUSTIC", "acoustic"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
-    if seq_preference == "Lead / Solo primero":
-        return [("LEAD", "lead"), ("CRUNCH", "crunch"), ("DIST", "dist"), ("CLEAN", "clean")]
+        return [("ELEC", elec_role), ("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues")]
 
     if primary_role in ("djent", "heavy", "dist", "doom"):
         return [("CLEAN", "clean"), ("CRUNCH", "crunch"), ("DIST", primary_role), ("LEAD", "lead")]
-    if primary_role in ("jazz", "fusion", "neosoul", "funk"):
-        return [("CLEAN", "clean"), ("NEOSOUL", "neosoul"), ("FUNK", "funk"), ("FUSION", "fusion")]
-    if primary_role in ("acoustic", "country", "reggae", "surf"):
-        return [("ACOUSTIC", "acoustic"), ("CLEAN", "clean"), ("BLUES", "blues"), ("LEAD", "lead")]
 
-    first_role = ("ACOUSTIC", "acoustic") if (measured_db is not None and measured_db < -26.0) else ("CLEAN", "clean")
-    return [first_role, ("BLUES", "blues"), ("CRUNCH", "crunch"), ("DIST", "dist")]
+    return [("CLEAN", "clean"), ("BLUES", "blues"), ("CRUNCH", "crunch"), ("LEAD", "lead")]
 
 
 def build_preset_payload(
@@ -1673,7 +1646,7 @@ def build_preset_payload(
             {"enabled": True,  "model": 0,  "values": [2, 0, 24, 20]},
             {"enabled": True,  "model": 0,  "values": [28]},
             {"enabled": True,  "model": 0,  "values": [2, 0, -1, 3, 4, 56]},
-            {"enabled": True,  "model": 5,  "values": [48, 55, 50]},
+            {"enabled": False, "model": 5,  "values": [48, 55, 50]},
             {"enabled": False, "model": 0,  "values": [20, 25, 350, 1]},
             {"enabled": True,  "model": 0,  "values": [16, 22, 30, 52]},
         ],
@@ -2410,3 +2383,4 @@ with tab2:
         components.html(studio_html, height=1120, scrolling=True)
     else:
         st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
+```[cite: 16]
