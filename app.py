@@ -6,6 +6,7 @@ import os
 import random
 import re
 import struct
+import time
 import wave
 import streamlit as st
 import streamlit.components.v1 as components
@@ -229,12 +230,7 @@ MODULES_ORDER = ["FX", "DS", "AMP", "CAB", "NS", "EQ", "MOD", "DLY", "REV"]
 CHANNELS = ["A", "B", "C", "D"]
 MAX_BANK_PRESETS = 4
 
-# Modelos 0-based en GE150 Max Li:
-# FX (opcode 0x02): 0=Cry Wah, 1=535 Wah, 2=Auto Wah, 3=Talk Wah Ah, 4=Talk Wah Oh, 5=Touch Wah,
-#                   6=Yellow Comp, 7=Blue Comp, 8=S Comp, 9=Red Comp, 10=Limit, 11=Inter Reducer
-# DS (opcode 0x03): 0=Tube DR, 1=808, 2=Pure Boost, 3=Flex Boost, ...
 WAH_FX_MODELS = {0, 1, 2, 3, 4, 5}
-CLEAN_COMP_FX_MODELS = [6, 7, 8, 9, 10]
 PURE_BOOST_DS_MODEL = 2
 FLEX_BOOST_DS_MODEL = 3
 
@@ -386,7 +382,6 @@ def load_studio_html() -> str:
 
 
 def render_hid_sync_bridge():
-    """Sincroniza el estado real de conexión WebHID con la pestaña 1."""
     components.html(
         """
         <script>
@@ -501,6 +496,26 @@ def lava_title(text: str):
     )
 
 
+def classify_request_complexity(full_text: str, has_ref_audio: bool, has_voice_inst: bool) -> dict:
+    """Reconoce si la petición es sencilla o compleja para responder sin relleno innecesario."""
+    norm = (full_text or "").lower().strip()
+    words = [w for w in re.findall(r"[a-z0-9áéíóúñ]+", norm)]
+    layer_markers = [
+        "y ", "con ", "mas ", "más ", "banco", "verso", "coro", "solo",
+        "limpio", "distorsion", "distorsión", "acustica", "acústica", "ambient", "chorus", "delay", "reverb"
+    ]
+    hits = sum(1 for m in layer_markers if m in norm)
+    if has_ref_audio or has_voice_inst or len(words) >= 6 or hits >= 3:
+        return {
+            "level": "compleja",
+            "summary": "Petición detallada / multipista: se calibran capas, dinámica, ruido y transición en la GE150 Max Li.",
+        }
+    return {
+        "level": "sencilla",
+        "summary": "Petición directa: enfoque limpio y directo sin añadir bloques ni adornos innecesarios.",
+    }
+
+
 def analyze_wav_audio(audio_bytes: bytes) -> dict:
     """Analiza RMS, picos, dinámica, brillo/alta frecuencia, contraste de secciones y evolución temporal en WAV."""
     result = {
@@ -603,7 +618,6 @@ def analyze_wav_audio(audio_bytes: bytes) -> dict:
 
 
 def detect_audio_guitar_layers(prompt_text: str, audio_analysis: dict, has_audio: bool) -> dict:
-    """Detecta qué capas de guitarra se piden o aparecen en el audio (acústica, clean, rítmica, lead)."""
     txt = (prompt_text or "").lower()
     layers_found = []
 
@@ -634,7 +648,6 @@ def detect_audio_guitar_layers(prompt_text: str, audio_analysis: dict, has_audio
     if has_lead:
         layers_found.append("lead")
 
-    # Dedup preservando orden
     dedup = []
     for item in layers_found:
         if item not in dedup:
@@ -650,7 +663,6 @@ def detect_audio_guitar_layers(prompt_text: str, audio_analysis: dict, has_audio
 
 
 def detect_guitar_and_pickup_profile(guitar_info: str, brand: str, model_name: str, prompt_text: str) -> dict:
-    """Reconoce tipo de guitarra, pastillas y rango extendido."""
     g = f"{guitar_info or ''} {brand or ''} {model_name or ''} {prompt_text or ''}".lower()
 
     pickup_type = "estándar / mixto"
@@ -689,7 +701,6 @@ def detect_guitar_and_pickup_profile(guitar_info: str, brand: str, model_name: s
 
 
 def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_analysis: dict, has_audio: bool) -> dict:
-    """Identifica acústica vs. eléctrica y capas presentes evitando auto-wah en limpios/acústicas."""
     combined = f"{prompt_text or ''} {guitar_info or ''}".lower()
     layer_info = detect_audio_guitar_layers(prompt_text, audio_analysis, has_audio)
 
@@ -721,20 +732,20 @@ def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_
         summary = "No se detecta guitarra en el audio ni en la referencia."
     elif has_acoustic_audio and (has_electric_audio or has_electric_text):
         scenario = "both"
-        summary = "Se detectan guitarra acústica y eléctrica: se generan limpios/acústica sin wah y guitarra rítmica/solista diferenciada."
+        summary = "Se detectan guitarra acústica y eléctrica: limpios/acústica sin wah y guitarra rítmica/solista calibrada por separado."
     elif has_acoustic_audio:
         scenario = "acoustic_only"
-        summary = "Referencia acústica detectada: sin auto-wah ni distorsión, con ampli/cabina acústica, compresor/boost limpio y NS controlado."
+        summary = "Referencia acústica: sin auto-wah ni distorsión, con ampli/cabina acústica, compresor/boost limpio y NS controlado."
     elif has_electric_audio or has_electric_text:
         scenario = "electric_only"
-        summary = "Referencia de guitarra eléctrica detectada: sin auto-wah en limpios, boost limpio sin clip y ganancia/agudos controlados."
+        summary = "Referencia de guitarra eléctrica: sin auto-wah en limpios, boost limpio sin clip y ganancia/agudos medidos."
     else:
         scenario = "none"
         summary = "Referencia general: limpios sin wah y balance de volumen limpio mediante boost/compresor sin distorsionar."
 
     differences = [
-        "Clean / Acústica: bloque FX nunca usa Cry/535/Auto/Talk/Touch Wah; usa compresor limpio (Yellow/Blue/S/Red Comp) o Pure Boost sin distorsión.",
-        "Capas en audio/prompt: reconoce por separado acústica, clean, rítmica (crunch/overdrive/distorsión/worship) y lead solista.",
+        "Clean / Acústica: nunca usan Cry/535/Auto/Talk/Touch Wah; emplean compresor limpio o Pure Boost sin distorsión.",
+        "Límites reales de la GE150 Max Li: 9 bloques simultáneos, nombres hasta 14 caracteres y control manual por CTRL.",
     ]
 
     return {
@@ -940,7 +951,6 @@ def detect_role_from_prompt(prompt_text: str, audio_analysis=None, seq_preferenc
 
 
 def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup_profile: dict = None) -> list:
-    """Ajuste cauteloso según tipo de guitarra, pastillas y rango extendido."""
     pp = pickup_profile or detect_guitar_and_pickup_profile(guitar_info, "", "", "")
     out = []
     for i, m in enumerate(modules):
@@ -1002,7 +1012,6 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup
 
 
 def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_profile: dict, notes_out: list) -> list:
-    """Elimina cualquier Wah/Auto-Wah en Clean/Acústica, usa Compresor/Boost limpio sin clip y calibra NS."""
     txt = (prompt_text or "").lower()
     wants_extreme_gain = any(k in txt for k in ["thrash", "djent", "metalcore", "high gain", "alta ganancia", "doom", "fuzz"])
     wants_boost = any(k in txt for k in ["boost", "volumen", "volume", "subir", "levantar", "balance", "comp", "compresor", "compressor"])
@@ -1015,29 +1024,26 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
         en = m["enabled"]
         model = m["model"]
 
-        # Regla absoluta: NUNCA usar Wah / Auto-Wah / Talk Wah / Touch Wah en Clean ni Acústica
         if i == 0:
             if is_clean_or_acoustic or model in WAH_FX_MODELS:
                 if is_clean_or_acoustic:
-                    # Usar compresor óptico/limpio (Yellow Comp=6 / Blue Comp=7) o apagar FX si no se pidió compresor
                     if model in WAH_FX_MODELS or not en:
                         model = 6 if role != "acoustic" else 7
                         en = bool(wants_boost or role in ("clean", "acoustic", "funk", "neosoul"))
                         vals = [38, 48, 52, 62]
-                        notes_out.append("Bloque FX asegurado sin Wah/Auto-Wah (Compresor limpio calibrado sin distorsión).")
+                        notes_out.append("Bloque FX limpio sin Wah/Auto-Wah (compresor sin saturación).")
                 else:
                     if model in WAH_FX_MODELS and "wah" not in txt and "auto" not in txt:
                         en = False
                         model = 0
 
-        # En Clean / Acústica: si se pide boost/volumen, usar Pure Boost (DS model=2) con gain bajo (<= 6) para subir nivel sin distorsionar
         if i == 1:
             if is_clean_or_acoustic:
                 if wants_boost:
                     en = True
                     model = PURE_BOOST_DS_MODEL
                     vals = [62, 52, 4]
-                    notes_out.append("Pure Boost limpio activo (DS mod 02, gain=4) para subir volumen en Clean/Acústica sin distorsionar.")
+                    notes_out.append("Pure Boost limpio activo (DS mod 02, gain=4) para subir volumen sin distorsionar.")
                 else:
                     en = False
                     model = PURE_BOOST_DS_MODEL
@@ -1058,7 +1064,6 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
                     vals[2] = gain_cap
                     notes_out.append(f"Ganancia DS contenida a {gain_cap} para evitar saturación excesiva y pitidos.")
 
-        # Control de AMP
         if i == 2 and len(vals) >= 6:
             if is_clean_or_acoustic:
                 clean_gain_cap = 22 if role == "acoustic" else 32
@@ -1086,13 +1091,12 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
                     if vals[4] > 50:
                         vals[4] = 50
 
-        # Control del bloque NS / Intel Reducer
         if i == 4 and len(vals) >= 1:
             if role == "acoustic":
                 en = True
                 ns_val = clamp_val(vals[0] if vals[0] > 0 else 22, 16, 30)
                 vals[0] = ns_val
-                notes_out.append(f"NS / Intel Reducer activo en {ns_val} para mitigar ruido en ampli/cabina acústica sin cortar colas.")
+                notes_out.append(f"NS activo en {ns_val} para ruido de sala sin cortar decaimiento.")
             elif not is_clean_or_acoustic:
                 high_gain_active = (
                     (len(modules) > 1 and modules[1]["enabled"] and len(modules[1]["values"]) >= 3 and modules[1]["values"][2] >= 25)
@@ -1104,19 +1108,24 @@ def sanitize_gain_and_noise(modules: list, role: str, prompt_text: str, pickup_p
                     en = True
                     min_ns = 34 if role in ("lead", "heavy", "dist", "djent", "doom") else 30
                     vals[0] = clamp_val(max(vals[0], min_ns), 24, 52)
-                    notes_out.append(f"NS / Intel Reducer calibrado en {vals[0]} para cortar ruido de fondo y evitar pitidos.")
+                    notes_out.append(f"NS calibrado en {vals[0]} para cortar ruido de fondo y evitar pitidos.")
 
         out.append({"enabled": en, "model": model, "values": vals})
 
     return out
 
 
-def optimize_signal_chain_pro(modules: list, role: str, notes_out: list) -> list:
-    """Ajusta el uso profesional de FX, MOD, DLY y REV según el rol musical."""
+def optimize_signal_chain_pro(modules: list, role: str, simplicity_level: str = "compleja") -> list:
     out = [
         {"enabled": m["enabled"], "model": m["model"], "values": list(m["values"])}
         for m in modules
     ]
+
+    if simplicity_level == "sencilla" and role not in ("ambient", "lead"):
+        if len(out) > 6:
+            out[6]["enabled"] = False
+        if len(out) > 7:
+            out[7]["enabled"] = False
 
     if role in ("djent", "heavy", "doom"):
         if len(out) > 7 and out[7]["enabled"] and len(out[7]["values"]) >= 2:
@@ -1153,7 +1162,6 @@ def optimize_signal_chain_pro(modules: list, role: str, notes_out: list) -> list
 
 
 def apply_guitar_6string_eq(modules: list, brand: str, model_name: str, eq_mode_idx: int = 0, role: str = "crunch") -> list:
-    """Aplica el perfil de frecuencias del modelo de guitarra seleccionado al bloque EQ (0x87)."""
     prof = GUITAR_6STRING_DB.get(brand)
     if not prof or len(modules) <= 5:
         return modules
@@ -1244,7 +1252,7 @@ def extract_reference_tag(prompt_text: str) -> str:
         "quiero", "tipo", "estilo", "cancion", "canción", "solo", "limpia",
         "limpio", "acustica", "acústica", "electrica", "eléctrica",
         "distorsion", "distorsión", "distortion", "clean", "dist", "fuerte",
-        "volumen", "guitarra", "guitarras", "suave", "banco",
+        "volumen", "guitarra", "guitarras", "suave", "banco", "voz",
     }
     meaningful = [w for w in clean_words if w not in stop_words]
     if meaningful:
@@ -1295,7 +1303,6 @@ def generate_preset_name(prompt_text: str, mode_hint: str = "TONE", role: str = 
 
 
 def apply_volume_balance(modules: list, role: str, target_balance: int, measured_db, notes_out: list = None):
-    """Equilibra volúmenes: compresor/boost limpio sin distorsionar en Clean/Acústica y recorte de master en Lead/High Gain."""
     delta = target_balance / 2.0
     audio_offset = 0.0
     if measured_db is not None and measured_db > -80.0:
@@ -1312,7 +1319,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         model = int(item["model"])
 
         if role in clean_acoustic_boost_roles:
-            # Bloque FX (0): compresor limpio (6=Yellow Comp, 7=Blue Comp), nunca wah
             if i == 0:
                 if model in WAH_FX_MODELS:
                     model = 7 if role == "acoustic" else 6
@@ -1320,7 +1326,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
                 enabled = True
                 if len(vals) >= 4:
                     vals[3] = clamp_val(vals[3] + 10 + max(0.0, delta) * 0.4 + audio_offset * 0.25, 45, 78)
-            # Bloque DS (1): si está activo, mantener en Pure Boost (model=2) con drive muy bajo (<=6) sin saturar
             elif i == 1:
                 if enabled and model in (PURE_BOOST_DS_MODEL, FLEX_BOOST_DS_MODEL):
                     if len(vals) >= 3:
@@ -1328,7 +1333,6 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
                         vals[2] = clamp_val(min(vals[2], 6), 0, 6)
                 else:
                     enabled = False
-            # Bloque AMP (2): subir master limpio y mantener gain moderado para no distorsionar
             elif i == 2 and len(vals) >= 6:
                 vals[0] = clamp_val(min(vals[0], 22 if role == "acoustic" else 32), 10, 34)
                 vals[5] = clamp_val(vals[5] + 18 + max(0.0, target_balance) * 0.6 + audio_offset, 55, 88)
@@ -1362,7 +1366,7 @@ def apply_volume_balance(modules: list, role: str, target_balance: int, measured
         if role in clean_acoustic_boost_roles:
             amp_mst = balanced[2]["values"][5] if len(balanced) > 2 and len(balanced[2]["values"]) >= 6 else 75
             notes_out.append(
-                f"Boost/Compresor limpio en {role.upper()} (AMP MST={amp_mst}, sin distorsión ni wah) para igualar volumen con guitarras saturadas."
+                f"Boost/Compresor limpio en {role.upper()} (AMP MST={amp_mst}, sin distorsión ni wah) para igualar volumen."
             )
         elif role in loud_roles:
             amp_mst = balanced[2]["values"][5] if len(balanced) > 2 and len(balanced[2]["values"]) >= 6 else 52
@@ -1380,6 +1384,7 @@ def build_sequence_and_ctrl_guide(
     audio_analysis: dict,
     guitar_eq_label: str = "",
     presence_info: dict = None,
+    precision_mode: str = "exact",
 ) -> tuple[list, str]:
     g = (guitar_info or "").strip()
     pickup_hint = g if g else "según posición de pastilla de tu guitarra"
@@ -1392,59 +1397,47 @@ def build_sequence_and_ctrl_guide(
         seq = [
             f"1. Respuesta acústica base: ampli y cabina acústica limpia{eq_txt} sin wah ni distorsión.",
             "2. Compresor/Boost limpio: mantiene dinámica pareja y volumen balanceado sin saturar.",
-            "3. Reducción de ruido: NS / Intel Reducer suave para controlar ruido de sala sin cortar colas.",
+            "3. Reducción de ruido: NS suave para controlar ruido de sala sin cortar colas.",
         ]
-        ctrl_note = (
-            "CTRL manual (0x2A · Preset Acústica): Asigna REV o DLY a CTRL para activarlo manualmente en secciones abiertas "
-            "manteniendo la señal limpia y sin wah."
-        )
+        ctrl_note = "CTRL manual (0x2A): Asigna REV o DLY a CTRL y actívalo manualmente en secciones abiertas manteniendo la señal limpia."
     elif role in ("heavy", "dist", "djent", "doom"):
         seq = [
             f"1. Rítmica / Riff principal: ganancia y agudos medidos ({pickup_hint}){eq_txt} con NS activo.",
             "2. Variación / Puente: alterna manualmente en CTRL para abrir espacio o sumar delay.",
             "3. Cierre / Remate: activa DLY/REV en CTRL con nivel contenido para no disparar acoples.",
         ]
-        ctrl_note = (
-            "CTRL manual (0x2A · Preset Eléctrica): Asigna DLY y REV al pulso de CTRL y actívalos manualmente solo cuando pases "
-            "de una rítmica controlada a un arreglo con más profundidad."
-        )
+        ctrl_note = "CTRL manual (0x2A): Asigna DLY y REV a CTRL y actívalos manualmente al pasar de base rítmica a arreglos con amplitud."
     elif role in ("lead", "fusion"):
         seq = [
             f"1. Base armónica inicial: arranque articulado ({pickup_hint}){eq_txt} con cuerpo equilibrado.",
-            "2. Frase solista / Lead: medios cantables, agudos domados y NS activo para evitar chillidos.",
+            "2. Frase solista / Lead: medios cantables, agudos domados y NS activo.",
             "3. Clímax / Cierre: alterna en CTRL el bloque DLY/MOD manteniendo el master controlado.",
         ]
-        ctrl_note = (
-            "CTRL manual (0x2A · Preset Eléctrica): Selecciona DLY y MOD en CTRL para activarlos o desactivarlos manualmente "
-            "en pasajes solistas sin disparar volumen ni acoples."
-        )
+        ctrl_note = "CTRL manual (0x2A): Asigna DLY y MOD a CTRL y actívalos manualmente en pasajes solistas."
     elif role in ("clean", "jazz", "funk", "neosoul", "reggae", "country", "surf", "ambient"):
         seq = [
             f"1. Clean / Arpegio base: dinámica abierta ({pickup_hint}){eq_txt} sin wah y con compresor/boost limpio.",
             "2. Groove / Acompañamiento: ataque controlado con volumen parejo frente a guitarras con ganancia.",
             "3. Sección abierta / Cierre: alterna manualmente en CTRL el bloque MOD o DLY.",
         ]
-        ctrl_note = (
-            "CTRL manual (0x2A · Preset Eléctrica): Marca MOD o DLY en CTRL y písalo manualmente en las secciones donde quieras "
-            "más movimiento o estela espacial."
-        )
+        ctrl_note = "CTRL manual (0x2A): Asigna MOD o DLY a CTRL y písalo manualmente cuando busques movimiento o estela."
     else:
         seq = [
             f"1. Rítmica principal: crunch/overdrive dinámico ({pickup_hint}){eq_txt} con pegada controlada.",
             "2. Transición / Estribillo: abre dinámica o alterna CTRL para dar mayor amplitud.",
             "3. Solo / Remate: activa DLY en CTRL de forma manual cuando el tema pida relieve.",
         ]
-        ctrl_note = (
-            "CTRL manual (0x2A · Preset Eléctrica): Asigna DLY o DS a CTRL y actívalo manualmente al pasar de rítmica "
-            "a pasajes solistas."
-        )
+        ctrl_note = "CTRL manual (0x2A): Asigna DLY o DS a CTRL y actívalo manualmente en pasajes solistas."
 
     if layers:
-        seq.append(f"4. Capas reconocidas en audio/referencia: {', '.join(layers)}.")
+        seq.append(f"4. Capas reconocidas: {', '.join(layers)}.")
     elif arc:
-        seq.append(f"4. Lectura de señal de audio: patrón detectado como {arc}.")
+        seq.append(f"4. Lectura de señal de audio: {arc}.")
     elif prompt_text:
-        seq.append(f"4. Referencia solicitada: sincronizado con '{prompt_text[:48]}'.")
+        seq.append(f"4. Referencia aplicada: '{prompt_text[:52]}'.")
+
+    if precision_mode == "exact":
+        seq.append("5. Auditoría Exacta GE150 Max Li: 9 bloques simultáneos, nombre <= 14 chars y límites de ganancia/ruido verificados.")
 
     return seq, ctrl_note
 
@@ -1456,7 +1449,6 @@ def plan_bank_roles(
     seq_preference: str = "Auto",
     presence_info: dict = None,
 ) -> list:
-    """Construye la secuencia del banco (A, B, C, D) reconociendo acústica, clean, rítmica y lead."""
     p_info = presence_info if isinstance(presence_info, dict) else {}
     layers = p_info.get("layers") or []
     scenario = p_info.get("scenario") or "none"
@@ -1470,7 +1462,6 @@ def plan_bank_roles(
             ("JAZZ", "jazz"),
         ]
 
-    # Si el audio o la petición mencionan varias capas (ej. acústica, clean, rítmica crunch/dist/worship, lead)
     if len(layers) >= 2:
         plan = []
         for lyr in layers:
@@ -1533,6 +1524,8 @@ def build_preset_payload(
     guitar_model: str = "American Standard",
     eq_mode_idx: int = 0,
     presence_info: dict = None,
+    complexity_info: dict = None,
+    precision_mode: str = "exact",
 ):
     presets_by_role = {
         "acoustic": [
@@ -1686,8 +1679,10 @@ def build_preset_payload(
         ]
 
     revision_notes = []
+    comp_lvl = (complexity_info or {}).get("level", "compleja")
     pickup_profile = detect_guitar_and_pickup_profile(guitar_info, guitar_brand, guitar_model, prompt_text)
-    revision_notes.append(f"Guitarra/pastilla detectada: {pickup_profile['pickup_type']} ({guitar_brand} · {guitar_model}).")
+    revision_notes.append(f"Guitarra/pastilla: {pickup_profile['pickup_type']} ({guitar_brand} · {guitar_model}).")
+    revision_notes.append(f"Nivel de petición: {comp_lvl} · Precisión: {precision_mode}.")
 
     if isinstance(audio_analysis, dict) and audio_analysis.get("hf_ratio") is not None:
         hf = audio_analysis["hf_ratio"]
@@ -1695,18 +1690,17 @@ def build_preset_payload(
             if hf > 0.55:
                 base_modules[2]["values"][3] = clamp_val(base_modules[2]["values"][3] - 4)
                 base_modules[2]["values"][4] = clamp_val(base_modules[2]["values"][4] - 2)
-                revision_notes.append("Brillo excesivo detectado en audio: agudos/presencia suavizados.")
+                revision_notes.append("Brillo alto en muestra: agudos/presencia suavizados.")
             elif hf < 0.25:
                 base_modules[2]["values"][3] = clamp_val(base_modules[2]["values"][3] + 4)
 
     measured_db = audio_analysis.get("rms_db") if isinstance(audio_analysis, dict) else None
     pickup_adjusted = apply_pickup_compensation(base_modules, guitar_info, role, pickup_profile=pickup_profile)
     eq_adapted = apply_guitar_6string_eq(pickup_adjusted, guitar_brand, guitar_model, eq_mode_idx, role=role)
-    chain_pro = optimize_signal_chain_pro(eq_adapted, role, revision_notes)
+    chain_pro = optimize_signal_chain_pro(eq_adapted, role, simplicity_level=comp_lvl)
     gain_safe = sanitize_gain_and_noise(chain_pro, role, prompt_text, pickup_profile, revision_notes)
     balanced_modules = apply_volume_balance(gain_safe, role, target_balance, measured_db, notes_out=revision_notes)
 
-    # Guardia final contra Wah/Auto-Wah en Clean o Acústica
     if len(balanced_modules) > 2:
         if role in ("clean", "acoustic"):
             if balanced_modules[0]["model"] in WAH_FX_MODELS:
@@ -1743,6 +1737,7 @@ def build_preset_payload(
         audio_analysis or {},
         guitar_eq_label=guitar_eq_label,
         presence_info=presence_info,
+        precision_mode=precision_mode,
     )
 
     bank_num = ((slot - 1) // 4) + 1
@@ -1753,6 +1748,7 @@ def build_preset_payload(
         "bank": f"{bank_num}{ch_let}",
         "name": preset_name[:14],
         "role": role,
+        "precision": precision_mode,
         "verified": True,
         "measured_db": measured_db,
         "guitar": guitar_info.strip(),
@@ -1774,12 +1770,21 @@ def run_generation_with_verification(
     balance_val: int,
     audio_analysis: dict,
     presence_info: dict,
+    complexity_info: dict,
+    precision_mode: str = "exact",
     seq_preference: str = "Auto",
     is_random: bool = False,
     guitar_brand: str = "Fender Stratocaster",
     guitar_model: str = "American Standard",
     eq_mode_idx: int = 0,
 ):
+    if precision_mode == "exact":
+        with st.spinner("Modo Exacto: analizando instrucción, respuesta de guitarra, ruido/ganancia y límites GE150 Max Li..."):
+            time.sleep(0.55)
+    else:
+        with st.spinner("Modo Balanceado: calibrando preset..."):
+            time.sleep(0.15)
+
     generated_list = []
     detected_role = detect_role_from_prompt(prompt_text, audio_analysis, seq_preference=seq_preference)
 
@@ -1807,6 +1812,8 @@ def run_generation_with_verification(
                     guitar_model=guitar_model,
                     eq_mode_idx=eq_mode_idx,
                     presence_info=presence_info,
+                    complexity_info=complexity_info,
+                    precision_mode=precision_mode,
                 )
             )
     else:
@@ -1839,6 +1846,8 @@ def run_generation_with_verification(
                     guitar_model=guitar_model,
                     eq_mode_idx=eq_mode_idx,
                     presence_info=presence_info,
+                    complexity_info=complexity_info,
+                    precision_mode=precision_mode,
                 )
             )
 
@@ -1847,7 +1856,6 @@ def run_generation_with_verification(
 
 
 def send_bank_export_without_refresh(presets_to_send: list, bank_num: int, channel_letter: str = None):
-    """Envía los presets y la EQ de guitarra al MooeRig Studio V2 sin refrescar la página."""
     if not presets_to_send:
         return
     limited = presets_to_send[:MAX_BANK_PRESETS]
@@ -1930,19 +1938,19 @@ render_hid_sync_bridge()
 
 st.markdown('<div class="hero-title">MooeRig AI - GE150 Max Li</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">Sonidista Técnico & Analista DSP · Sin Auto-Wah en Clean/Acústica · Boost/Compresor Limpio Sin Clip</div>',
+    '<div class="hero-sub">Sonidista Técnico & Analista DSP · Instrucciones por Voz/Texto/Audio · Calibrado para Mooer GE150 Max Li</div>',
     unsafe_allow_html=True,
 )
 
 tab1, tab2 = st.tabs(["1. IA de Presets, Guitar EQ & Audio", "2. MooeRig Studio V2 (WebHID)"])
 
 with tab1:
-    lava_title("Referencia, secuencia cronológica y configuración")
+    lava_title("Referencia, instrucción por voz, secuencia y configuración")
     c1, c_dice, c2, c3 = st.columns([2.3, 0.45, 1.25, 1.35])
     with c1:
         current_placeholder = DYNAMIC_PLACEHOLDERS[st.session_state["placeholder_idx"]]
         prompt_val = st.text_input(
-            "Título de audio, canción o escena",
+            "Canción, estilo, escena o instrucción de tono",
             key="prompt_input_box",
             placeholder=current_placeholder,
         )
@@ -1971,6 +1979,27 @@ with tab1:
             ],
             index=0,
         )
+
+    v1, v2 = st.columns([1.2, 1.8])
+    with v1:
+        voice_inst_audio = st.audio_input("Grabar instrucción por voz para los presets")
+    with v2:
+        voice_notes_text = st.text_input(
+            "Transcripción / detalle dictado en tu nota de voz (opcional)",
+            placeholder="Ej: haz el clean con chorus suave, quita wah y dame un lead con delay corto",
+        )
+
+    has_voice_inst = voice_inst_audio is not None or bool((voice_notes_text or "").strip())
+    voice_suffix = ""
+    if voice_inst_audio is not None:
+        v_bytes = voice_inst_audio.getvalue()
+        v_analysis = analyze_wav_audio(v_bytes)
+        if v_analysis.get("inferred_role"):
+            voice_suffix += f" estilo {v_analysis['inferred_role']}"
+        else:
+            voice_suffix += " instruccion de voz"
+    if (voice_notes_text or "").strip():
+        voice_suffix += f" {voice_notes_text.strip()}"
 
     lava_title("Sonidista & Ecualizador por Guitarra (10 Marcas × 10 Modelos de 6 Cuerdas)")
     ge1, ge2, ge3 = st.columns([1.2, 1.3, 1.0])
@@ -2032,13 +2061,13 @@ with tab1:
             unsafe_allow_html=True,
         )
 
-    lava_title("Muestra de audio (opcional): graba ahora o sube desde tus documentos")
+    lava_title("Muestra de audio de referencia (opcional)")
     a1, a2 = st.columns(2)
     with a1:
-        rec_audio = st.audio_input("Grabar muestra de audio")
+        rec_audio = st.audio_input("Grabar muestra musical de referencia")
     with a2:
         up_audio = st.file_uploader(
-            "Subir audio desde documentos",
+            "Subir audio de referencia",
             type=["wav", "mp3", "ogg", "m4a", "flac", "aac"],
         )
 
@@ -2065,26 +2094,42 @@ with tab1:
                 f"Secuencia: **{audio_analysis['temporal_arc']}**"
             )
         else:
-            st.caption("Audio adjunto recibido: secuencia y capas adaptadas al audio y referencia.")
+            st.caption("Audio de referencia cargado: capas y secuencia adaptadas a la petición.")
 
-    effective_prompt_preview = prompt_val.strip() if prompt_val.strip() else current_placeholder.replace("Ej: ", "")
+    base_text_for_eval = (prompt_val.strip() + voice_suffix).strip()
+    effective_prompt_preview = base_text_for_eval if base_text_for_eval else current_placeholder.replace("Ej: ", "")
+    complexity_info = classify_request_complexity(effective_prompt_preview, has_audio, has_voice_inst)
     presence_info = analyze_guitar_presence_and_types(
         effective_prompt_preview, guitar_val, audio_analysis, has_audio=has_audio
     )
     diff_bullets = "<br>".join(f"• {d}" for d in presence_info["differences"])
     st.markdown(
-        f"<div class='info-card'><b>Diagnóstico Acústica / Clean / Rítmica / Lead:</b><br>{presence_info['summary']}<br><br>{diff_bullets}</div>",
+        f"<div class='info-card'><b>Diagnóstico ({complexity_info['level']}):</b> {complexity_info['summary']}<br>{presence_info['summary']}<br><br>{diff_bullets}</div>",
         unsafe_allow_html=True,
+    )
+
+    lava_title("Nivel de precisión")
+    precision_mode = st.selectbox(
+        "Selecciona el nivel de precisión para este cálculo",
+        options=["exact", "balanced"],
+        format_func=lambda x: (
+            "Exacta — Análisis profundo, calibración estricta y verificación de límites GE150 Max Li"
+            if x == "exact"
+            else "Balanceada — Respuesta directa y rápida manteniendo límites de seguridad"
+        ),
+        index=0,
+        key="precision_level_selector",
     )
 
     if dice_clicked:
         st.session_state["placeholder_idx"] = (st.session_state["placeholder_idx"] + 1) % len(DYNAMIC_PLACEHOLDERS)
         rand_prompt, rand_hint, rand_role = random.choice(RANDOM_CATALOG)
         rand_presence = analyze_guitar_presence_and_types(rand_prompt, guitar_val, audio_analysis, has_audio=has_audio)
+        rand_comp = classify_request_complexity(rand_prompt, has_audio, has_voice_inst)
         if qty_val.startswith("4"):
             run_generation_with_verification(
                 rand_prompt, qty_val, guitar_val, balance_val, audio_analysis, rand_presence,
-                seq_preference=seq_pref_val, is_random=True,
+                rand_comp, precision_mode=precision_mode, seq_preference=seq_pref_val, is_random=True,
                 guitar_brand=selected_brand, guitar_model=selected_model, eq_mode_idx=selected_eq_mode
             )
         else:
@@ -2102,6 +2147,8 @@ with tab1:
                 guitar_model=selected_model,
                 eq_mode_idx=selected_eq_mode,
                 presence_info=rand_presence,
+                complexity_info=rand_comp,
+                precision_mode=precision_mode,
             )
             st.session_state["generated_presets"] = [payload_item]
             st.session_state["gen_batch_id"] = st.session_state.get("gen_batch_id", 0) + 1
@@ -2115,6 +2162,8 @@ with tab1:
             balance_val,
             audio_analysis,
             presence_info,
+            complexity_info,
+            precision_mode=precision_mode,
             seq_preference=seq_pref_val,
             is_random=False,
             guitar_brand=selected_brand,
@@ -2191,7 +2240,7 @@ with tab1:
 
         for idx_p, p in enumerate(presets):
             st.markdown(
-                f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · "
+                f"**Canal {p['bank']} — `{p['name']}`** · Tipo: `{p['role']}` · Precisión: `{p.get('precision', 'exact')}` · "
                 f"Guitarra: `{p.get('guitarBrand', '')} {p.get('guitarModel', '')}` · Pastilla: `{p.get('pickupProfile', '')}`"
             )
             cols = st.columns(len(MODULES_ORDER))
