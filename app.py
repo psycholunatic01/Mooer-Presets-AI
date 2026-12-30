@@ -241,10 +241,10 @@ GUITAR_6STRING_DB = {
             "Eric Johnson", "Gilmour Black", "Ultra II", "Highway One", "JV Modified"
         ],
         "freq_profile": {"low_hz": 120, "mid_hz": 2200, "high_hz": 4500},
-        "eq_g_5band": [2, 1, -1, 2, 1, 52],
-        "eq_hm_5band": [1, 0, -1, 2, 2, 52],
-        "eq_g6_6band": [2, 1, 0, -1, 2, 2, 52],
-        "note": "Realza chime moderado (1.6k–4.5kHz) sin picos chillones y controla graves fofos (<120Hz)."
+        "eq_g_5band": [2, 1, -1, 2, 2, 52],
+        "eq_hm_5band": [1, 0, -1, 2, 3, 52],
+        "eq_g6_6band": [2, 1, 0, -1, 2, 3, 52],
+        "note": "Realza chime y 1ª cuerda (mi agudo) sin picos chillones y controla graves fofos (<120Hz)."
     },
     "Fender Telecaster": {
         "models": [
@@ -375,9 +375,14 @@ def _read_text_file(path: str, mtime: float) -> str:
 
 
 def load_studio_html() -> str:
-    html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), STUDIO_FILENAME)
-    if os.path.exists(html_path):
-        return _read_text_file(html_path, os.path.getmtime(html_path))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(base_dir, STUDIO_FILENAME),
+        os.path.join(base_dir, "mooerig_studio (34)_5.html"),
+    ]
+    for html_path in candidates:
+        if os.path.exists(html_path):
+            return _read_text_file(html_path, os.path.getmtime(html_path))
     return ""
 
 
@@ -390,7 +395,8 @@ def render_hid_sync_bridge():
 
             function applyStatusToParentUI(info) {
                 const isConn = Boolean(info && info.connected);
-                const devName = (info && info.deviceName) ? info.deviceName : 'GE150Max';
+                const devName = (info && info.deviceName) ? info.deviceName : 'GE150 Max Li';
+                const transport = (info && info.transport) ? ` · ${String(info.transport).toUpperCase()}` : '';
                 const box = parentDoc.getElementById('pedalStatusBoxEl');
                 const txt = parentDoc.getElementById('pedalLiveIndicatorText');
 
@@ -400,7 +406,7 @@ def render_hid_sync_bridge():
                 }
                 if (txt) {
                     txt.textContent = isConn
-                        ? `● Pedalera conectada (${devName}) — Lista para enviar los presets al banco`
+                        ? `● Pedalera conectada (${devName}${transport}) — Lista para enviar los presets al banco`
                         : '○ Pedalera desconectada — Esta función solo está disponible si la pedalera está conectada';
                 }
 
@@ -421,9 +427,16 @@ def render_hid_sync_bridge():
                     for (const frame of iframes) {
                         const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
                         if (!doc) continue;
-                        const textAll = (doc.body && doc.body.innerText) ? doc.body.innerText : '';
-                        if (textAll.includes('Conectado: GE150Max') || textAll.includes('Conectado: GE150')) {
-                            const info = { connected: true, deviceName: 'GE150Max', updatedAt: Date.now() };
+                        const badge = doc.getElementById('statusBadge');
+                        const badgeText = badge ? (badge.innerText || '') : '';
+                        if (badgeText.includes('Conectado:')) {
+                            const isOtg = badgeText.includes('(OTG)');
+                            const info = {
+                                connected: true,
+                                deviceName: badgeText.replace('Conectado:', '').trim(),
+                                transport: isOtg ? 'android' : 'webhid',
+                                updatedAt: Date.now()
+                            };
                             localStorage.setItem('mooerig_hid_connected', JSON.stringify(info));
                             applyStatusToParentUI(info);
                             return true;
@@ -470,7 +483,7 @@ def render_hid_sync_bridge():
             } catch (e) {}
 
             readStoredStatus();
-            setInterval(readStoredStatus, 2500);
+            setInterval(readStoredStatus, 2200);
         })();
         </script>
         """,
@@ -497,7 +510,6 @@ def lava_title(text: str):
 
 
 def classify_request_complexity(full_text: str, has_ref_audio: bool, has_voice_inst: bool) -> dict:
-    """Reconoce si la petición es sencilla o compleja para responder sin relleno innecesario."""
     norm = (full_text or "").lower().strip()
     words = [w for w in re.findall(r"[a-z0-9áéíóúñ]+", norm)]
     layer_markers = [
@@ -517,7 +529,6 @@ def classify_request_complexity(full_text: str, has_ref_audio: bool, has_voice_i
 
 
 def analyze_wav_audio(audio_bytes: bytes) -> dict:
-    """Analiza RMS, picos, dinámica, brillo/alta frecuencia, contraste de secciones y evolución temporal en WAV."""
     result = {
         "rms_db": None,
         "peak_db": None,
@@ -669,7 +680,7 @@ def detect_guitar_and_pickup_profile(guitar_info: str, brand: str, model_name: s
     if any(k in g for k in ["nylon", "clásica", "clasica", "flamenco", "piezo", "acúst", "acust"]):
         pickup_type = "piezo / acústica-clásica"
     elif any(k in g for k in ["hot rail", "hotrail", "rail"]):
-        pickup_type = "hot rail (alta salida en formato single)"
+        pickup_type = "hot rail + humbucker split (alta salida)"
     elif any(k in g for k in ["activa", "active", "emg", "fishman fluence"]):
         pickup_type = "pastillas activas (alta salida / headroom limpio)"
     elif any(k in g for k in ["split", "coil split", "coil-split", "tap"]):
@@ -745,7 +756,7 @@ def analyze_guitar_presence_and_types(prompt_text: str, guitar_info: str, audio_
 
     differences = [
         "Clean / Acústica: nunca usan Cry/535/Auto/Talk/Touch Wah; emplean compresor limpio o Pure Boost sin distorsión.",
-        "Límites reales de la GE150 Max Li: 9 bloques simultáneos, nombres hasta 14 caracteres y control manual por CTRL.",
+        "Límites reales de la GE150 Max Li: 9 bloques simultáneos, nombres hasta 14 caracteres y control manual por CTRL (0x2A).",
     ]
 
     return {
@@ -970,8 +981,8 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup
             elif i == 2 and len(vals) >= 6:
                 vals[0] = clamp_val(vals[0] + 2)
                 vals[1] = clamp_val(vals[1] + 3)
-                vals[3] = clamp_val(vals[3] - 5)
-                vals[4] = clamp_val(vals[4] - 2)
+                vals[3] = clamp_val(vals[3] - 3)
+                vals[4] = clamp_val(vals[4] - 1)
                 vals[5] = clamp_val(vals[5] + 2)
             elif i == 4 and len(vals) >= 1:
                 en = True
@@ -987,8 +998,8 @@ def apply_pickup_compensation(modules: list, guitar_info: str, role: str, pickup
                 else:
                     vals[0] = clamp_val(vals[0] - 5)
                 vals[1] = clamp_val(vals[1] - 4)
-                vals[3] = clamp_val(vals[3] - 4)
-                vals[4] = clamp_val(vals[4] - 3)
+                vals[3] = clamp_val(vals[3] - 2)
+                vals[4] = clamp_val(vals[4] - 1)
             if i == 4 and len(vals) >= 1:
                 en = True
                 vals[0] = clamp_val(max(vals[0], 38))
@@ -1194,14 +1205,14 @@ def apply_guitar_6string_eq(modules: list, brand: str, model_name: str, eq_mode_
         if eq_mode_idx in (0, 1, 2):
             if idx_v < len(base_vals) - 1:
                 adj = v + (offset if idx_v in (3, 4) else 0)
-                cap = 2 if (role in ("lead", "heavy", "dist", "djent") and idx_v == len(base_vals) - 2) else 18
+                cap = 3 if (role in ("lead", "heavy", "dist", "djent") and idx_v == len(base_vals) - 2) else 18
                 final_vals.append(max(-18, min(cap, adj)))
             else:
                 final_vals.append(clamp_val(v))
         else:
             if idx_v in (0, 2, 4):
                 adj = v + (offset if idx_v == 4 else 0)
-                cap = 2 if (role in ("lead", "heavy", "dist", "djent") and idx_v == 4) else 18
+                cap = 3 if (role in ("lead", "heavy", "dist", "djent") and idx_v == 4) else 18
                 final_vals.append(max(-18, min(cap, adj)))
             else:
                 final_vals.append(v)
@@ -1780,10 +1791,10 @@ def run_generation_with_verification(
 ):
     if precision_mode == "exact":
         with st.spinner("Modo Exacto: analizando instrucción, respuesta de guitarra, ruido/ganancia y límites GE150 Max Li..."):
-            time.sleep(0.55)
+            time.sleep(0.35)
     else:
         with st.spinner("Modo Balanceado: calibrando preset..."):
-            time.sleep(0.15)
+            time.sleep(0.1)
 
     generated_list = []
     detected_role = detect_role_from_prompt(prompt_text, audio_analysis, seq_preference=seq_preference)
@@ -1801,24 +1812,15 @@ def run_generation_with_verification(
             p_name = generate_preset_name(prompt_text, hint_label, role=role_code)
             generated_list.append(
                 build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_code,
-                    target_balance=balance_val,
-                    audio_analysis=audio_analysis,
-                    guitar_brand=guitar_brand,
-                    guitar_model=guitar_model,
-                    eq_mode_idx=eq_mode_idx,
-                    presence_info=presence_info,
-                    complexity_info=complexity_info,
-                    precision_mode=precision_mode,
+                    prompt_text, guitar_text, slot_num, p_name, role=role_code,
+                    target_balance=balance_val, audio_analysis=audio_analysis,
+                    guitar_brand=guitar_brand, guitar_model=guitar_model,
+                    eq_mode_idx=eq_mode_idx, presence_info=presence_info,
+                    complexity_info=complexity_info, precision_mode=precision_mode,
                 )
             )
     else:
-        count = 1 if qty_choice.startswith("1") else (2 if qty_choice.startswith("2") else 3)
-        count = min(MAX_BANK_PRESETS, max(1, count))
+        count = min(MAX_BANK_PRESETS, max(1, int(qty_choice[0])))
         layers = (presence_info or {}).get("layers") or []
         seq_roles = [detected_role]
         for lyr in layers:
@@ -1835,19 +1837,11 @@ def run_generation_with_verification(
             p_name = generate_preset_name(prompt_text, hint, role=role_use)
             generated_list.append(
                 build_preset_payload(
-                    prompt_text,
-                    guitar_text,
-                    slot_num,
-                    p_name,
-                    role=role_use,
-                    target_balance=balance_val,
-                    audio_analysis=audio_analysis,
-                    guitar_brand=guitar_brand,
-                    guitar_model=guitar_model,
-                    eq_mode_idx=eq_mode_idx,
-                    presence_info=presence_info,
-                    complexity_info=complexity_info,
-                    precision_mode=precision_mode,
+                    prompt_text, guitar_text, slot_num, p_name, role=role_use,
+                    target_balance=balance_val, audio_analysis=audio_analysis,
+                    guitar_brand=guitar_brand, guitar_model=guitar_model,
+                    eq_mode_idx=eq_mode_idx, presence_info=presence_info,
+                    complexity_info=complexity_info, precision_mode=precision_mode,
                 )
             )
 
@@ -1942,7 +1936,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab1, tab2 = st.tabs(["1. IA de Presets, Guitar EQ & Audio", "2. MooeRig Studio V2 (WebHID)"])
+tab1, tab2 = st.tabs(["1. IA de Presets, Guitar EQ & Audio", "2. MooeRig Studio V2 (WebHID / OTG)"])
 
 with tab1:
     lava_title("Referencia, instrucción por voz, secuencia y configuración")
@@ -1960,23 +1954,13 @@ with tab1:
     with c2:
         qty_val = st.selectbox(
             "Cantidad (máx. 4)",
-            [
-                "4 Presets (Banco A, B, C, D)",
-                "1 Preset",
-                "2 Presets",
-                "3 Presets",
-            ],
+            ["4 Presets (Banco A, B, C, D)", "1 Preset", "2 Presets", "3 Presets"],
             index=0,
         )
     with c3:
         seq_pref_val = st.selectbox(
             "Orden / arranque musical",
-            [
-                "Auto",
-                "Rítmica primero",
-                "Limpio / Arpegio primero",
-                "Lead / Solo primero",
-            ],
+            ["Auto", "Rítmica primero", "Limpio / Arpegio primero", "Lead / Solo primero"],
             index=0,
         )
 
@@ -1992,30 +1976,18 @@ with tab1:
     has_voice_inst = voice_inst_audio is not None or bool((voice_notes_text or "").strip())
     voice_suffix = ""
     if voice_inst_audio is not None:
-        v_bytes = voice_inst_audio.getvalue()
-        v_analysis = analyze_wav_audio(v_bytes)
-        if v_analysis.get("inferred_role"):
-            voice_suffix += f" estilo {v_analysis['inferred_role']}"
-        else:
-            voice_suffix += " instruccion de voz"
+        v_analysis = analyze_wav_audio(voice_inst_audio.getvalue())
+        voice_suffix += f" estilo {v_analysis['inferred_role']}" if v_analysis.get("inferred_role") else " instruccion de voz"
     if (voice_notes_text or "").strip():
         voice_suffix += f" {voice_notes_text.strip()}"
 
     lava_title("Sonidista & Ecualizador por Guitarra (10 Marcas × 10 Modelos de 6 Cuerdas)")
     ge1, ge2, ge3 = st.columns([1.2, 1.3, 1.0])
     with ge1:
-        selected_brand = st.selectbox(
-            "Marca de guitarra (6 cuerdas)",
-            options=list(GUITAR_6STRING_DB.keys()),
-            key="ai_guitar_brand",
-        )
+        selected_brand = st.selectbox("Marca de guitarra (6 cuerdas)", options=list(GUITAR_6STRING_DB.keys()), key="ai_guitar_brand")
     with ge2:
         brand_models = GUITAR_6STRING_DB[selected_brand]["models"]
-        selected_model = st.selectbox(
-            "Modelo específico (10 por marca)",
-            options=brand_models,
-            key="ai_guitar_model",
-        )
+        selected_model = st.selectbox("Modelo específico (10 por marca)", options=brand_models, key="ai_guitar_model")
     with ge3:
         selected_eq_mode = st.selectbox(
             "Modo EQ en GE150 (0x87)",
@@ -2032,24 +2004,17 @@ with tab1:
     with g_col:
         guitar_val = st.text_input(
             "Detalle de pastillas / wiring / afinación (opcional)",
+            value="2 Hot Rails + Humbucker con coil-split",
             placeholder="Ej: 2 Hot Rails + Humbucker con coil-split, single, P90, activas o 7 cuerdas",
         )
     with b_col:
-        balance_val = st.slider(
-            "Boost limpio Clean / Acústica vs. Distorsión",
-            min_value=-20,
-            max_value=30,
-            value=18,
-        )
+        balance_val = st.slider("Boost limpio Clean / Acústica vs. Distorsión", min_value=-20, max_value=30, value=18)
         if balance_val >= 15:
-            comp_label = "Boost/Compresor limpio en Clean / Acústica sin distorsión"
-            comp_color = "#38bdf8"
+            comp_label, comp_color = "Boost/Compresor limpio en Clean / Acústica sin distorsión", "#38bdf8"
         elif balance_val >= 0:
-            comp_label = "Balance cauteloso entre limpios/acústicas y saturación controlada"
-            comp_color = "#2dd4bf"
+            comp_label, comp_color = "Balance cauteloso entre limpios/acústicas y saturación controlada", "#2dd4bf"
         else:
-            comp_label = "Salida controlada en Metal / Djent / Lead sin chillidos"
-            comp_color = "#c084fc"
+            comp_label, comp_color = "Salida controlada en Metal / Djent / Lead sin chillidos", "#c084fc"
 
         st.markdown(
             f"""
@@ -2066,26 +2031,16 @@ with tab1:
     with a1:
         rec_audio = st.audio_input("Grabar muestra musical de referencia")
     with a2:
-        up_audio = st.file_uploader(
-            "Subir audio de referencia",
-            type=["wav", "mp3", "ogg", "m4a", "flac", "aac"],
-        )
+        up_audio = st.file_uploader("Subir audio de referencia", type=["wav", "mp3", "ogg", "m4a", "flac", "aac"])
 
     audio_analysis = {
-        "rms_db": None,
-        "peak_db": None,
-        "crest_db": None,
-        "hf_ratio": None,
-        "section_contrast_db": None,
-        "inferred_role": None,
-        "temporal_arc": None,
-        "detected_layers": [],
+        "rms_db": None, "peak_db": None, "crest_db": None, "hf_ratio": None,
+        "section_contrast_db": None, "inferred_role": None, "temporal_arc": None, "detected_layers": [],
     }
     audio_source = rec_audio or up_audio
     has_audio = audio_source is not None
     if has_audio:
-        raw_bytes = audio_source.getvalue()
-        audio_analysis = analyze_wav_audio(raw_bytes)
+        audio_analysis = analyze_wav_audio(audio_source.getvalue())
         if audio_analysis["rms_db"] is not None:
             st.caption(
                 f"Análisis WAV: RMS **{audio_analysis['rms_db']} dBFS** · "
@@ -2093,15 +2048,11 @@ with tab1:
                 f"Estilo: **{audio_analysis['inferred_role'].upper()}** · "
                 f"Secuencia: **{audio_analysis['temporal_arc']}**"
             )
-        else:
-            st.caption("Audio de referencia cargado: capas y secuencia adaptadas a la petición.")
 
     base_text_for_eval = (prompt_val.strip() + voice_suffix).strip()
     effective_prompt_preview = base_text_for_eval if base_text_for_eval else current_placeholder.replace("Ej: ", "")
     complexity_info = classify_request_complexity(effective_prompt_preview, has_audio, has_voice_inst)
-    presence_info = analyze_guitar_presence_and_types(
-        effective_prompt_preview, guitar_val, audio_analysis, has_audio=has_audio
-    )
+    presence_info = analyze_guitar_presence_and_types(effective_prompt_preview, guitar_val, audio_analysis, has_audio=has_audio)
     diff_bullets = "<br>".join(f"• {d}" for d in presence_info["differences"])
     st.markdown(
         f"<div class='info-card'><b>Diagnóstico ({complexity_info['level']}):</b> {complexity_info['summary']}<br>{presence_info['summary']}<br><br>{diff_bullets}</div>",
@@ -2136,18 +2087,9 @@ with tab1:
             role_single = "clean" if rand_role == "worship" else rand_role
             p_name = generate_preset_name(rand_prompt, rand_hint, role=role_single)
             payload_item = build_preset_payload(
-                rand_prompt,
-                guitar_val,
-                1,
-                p_name,
-                role=role_single,
-                target_balance=balance_val,
-                audio_analysis=audio_analysis,
-                guitar_brand=selected_brand,
-                guitar_model=selected_model,
-                eq_mode_idx=selected_eq_mode,
-                presence_info=rand_presence,
-                complexity_info=rand_comp,
+                rand_prompt, guitar_val, 1, p_name, role=role_single, target_balance=balance_val,
+                audio_analysis=audio_analysis, guitar_brand=selected_brand, guitar_model=selected_model,
+                eq_mode_idx=selected_eq_mode, presence_info=rand_presence, complexity_info=rand_comp,
                 precision_mode=precision_mode,
             )
             st.session_state["generated_presets"] = [payload_item]
@@ -2156,19 +2098,10 @@ with tab1:
 
     if st.button("Generar preset", type="primary"):
         run_generation_with_verification(
-            effective_prompt_preview,
-            qty_val,
-            guitar_val,
-            balance_val,
-            audio_analysis,
-            presence_info,
-            complexity_info,
-            precision_mode=precision_mode,
-            seq_preference=seq_pref_val,
-            is_random=False,
-            guitar_brand=selected_brand,
-            guitar_model=selected_model,
-            eq_mode_idx=selected_eq_mode,
+            effective_prompt_preview, qty_val, guitar_val, balance_val, audio_analysis,
+            presence_info, complexity_info, precision_mode=precision_mode,
+            seq_preference=seq_pref_val, is_random=False, guitar_brand=selected_brand,
+            guitar_model=selected_model, eq_mode_idx=selected_eq_mode,
         )
 
     if "generated_presets" in st.session_state and st.session_state["generated_presets"]:
@@ -2190,7 +2123,6 @@ with tab1:
 
         bank_options = list(range(50, 0, -1))
         b_col1, b_col2, b_col3 = st.columns([1.4, 1.2, 1.8])
-
         with b_col1:
             selected_bank = st.selectbox(
                 "Banco destino (A, B, C, D)",
@@ -2198,15 +2130,10 @@ with tab1:
                 format_func=lambda b: f"Banco {b} ({b}A, {b}B, {b}C, {b}D)",
                 key="bank_selector_50_to_1",
             )
-
         with b_col2:
             if len(presets) == 4:
                 chosen_channel = None
-                st.text_input(
-                    "Canales a llenar",
-                    value="A, B, C, D (4/4)",
-                    disabled=True,
-                )
+                st.text_input("Canales a llenar", value="A, B, C, D (4/4)", disabled=True)
             else:
                 chosen_channel = st.selectbox(
                     f"Canal en Banco {selected_bank}",
@@ -2214,7 +2141,6 @@ with tab1:
                     format_func=lambda ch: f"{selected_bank}{ch}",
                     key="single_channel_in_bank",
                 )
-
         with b_col3:
             st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
             btn_label = (
@@ -2222,12 +2148,7 @@ with tab1:
                 if len(presets) == 4
                 else f"Importar en {selected_bank}{chosen_channel} (Banco {selected_bank})"
             )
-            if st.button(
-                btn_label,
-                type="primary",
-                help="Esta función solo está disponible si la pedalera está conectada por WebHID.",
-                use_container_width=True,
-            ):
+            if st.button(btn_label, type="primary", use_container_width=True):
                 send_bank_export_without_refresh(presets, selected_bank, chosen_channel)
 
         st.download_button(
@@ -2246,28 +2167,16 @@ with tab1:
             cols = st.columns(len(MODULES_ORDER))
             for i, code in enumerate(MODULES_ORDER):
                 m = p["modules"][i] if i < len(p["modules"]) else {"enabled": False, "model": 0}
-                state_txt = "ON" if m["enabled"] else "OFF"
-                cols[i].caption(f"**{code}**\n{state_txt} · Mod {m['model']}")
+                cols[i].caption(f"**{code}**\n{'ON' if m['enabled'] else 'OFF'} · Mod {m['model']}")
 
             if p.get("revision_notes"):
                 rev_bullets = "<br>".join(f"• {r}" for r in p["revision_notes"])
-                st.markdown(
-                    f"<div class='audit-card'><b>Revisión de sonidista (petición, pastilla, ruido y nivel):</b><br>{rev_bullets}</div>",
-                    unsafe_allow_html=True,
-                )
-
+                st.markdown(f"<div class='audit-card'><b>Revisión de sonidista:</b><br>{rev_bullets}</div>", unsafe_allow_html=True)
             if p.get("sequence_plan"):
                 seq_bullets = "<br>".join(f"• {step}" for step in p["sequence_plan"])
-                st.markdown(
-                    f"<div class='info-card'><b>Secuencia cronológica y relación con la referencia:</b><br>{seq_bullets}</div>",
-                    unsafe_allow_html=True,
-                )
-
+                st.markdown(f"<div class='info-card'><b>Secuencia cronológica:</b><br>{seq_bullets}</div>", unsafe_allow_html=True)
             if p.get("ctrl_manual_guide"):
-                st.markdown(
-                    f"<div class='ctrl-note-box'><b>Instrucción manual CTRL:</b> {p['ctrl_manual_guide']}</div>",
-                    unsafe_allow_html=True,
-                )
+                st.markdown(f"<div class='ctrl-note-box'><b>Instrucción manual CTRL:</b> {p['ctrl_manual_guide']}</div>", unsafe_allow_html=True)
 
             st.download_button(
                 label=f"Descargar {p['bank']} - {p['name']} (.json)",
@@ -2278,11 +2187,9 @@ with tab1:
             )
 
 with tab2:
-    lava_title("MooeRig Studio V2 — Editor Completo y WebHID")
+    lava_title("MooeRig Studio V2 — Editor Completo (WebHID / USB OTG)")
     studio_html = load_studio_html()
     if studio_html:
-        _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), STUDIO_FILENAME)
-        st.caption(f"Archivo cargado: {STUDIO_FILENAME} · modificado {_dt.datetime.fromtimestamp(os.path.getmtime(_p)):%Y-%m-%d %H:%M:%S}")
         components.html(studio_html, height=1120, scrolling=True)
     else:
-        st.warning("No se encontró `mooerig_studio.html` junto a `app.py` en el repositorio.")
+        st.warning("No se encontró `mooerig_studio.html` junto a `app.py`.")
